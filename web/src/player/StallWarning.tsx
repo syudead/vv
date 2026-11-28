@@ -32,8 +32,7 @@ export default function StallWarning({
               size="icon-sm"
               aria-label={text.dismiss}
               onClick={onDismiss}
-              shape="compact"
-              className="pointer-events-auto -mr-1.5 size-6 text-muted-foreground [&_svg]:size-3"
+              className="pointer-events-auto -mr-1.5 size-6 rounded-sm text-muted-foreground [&_svg]:size-3"
             >
               <X aria-hidden="true" />
             </Button>

@@ -305,8 +305,7 @@ export default function SynonymsDialog({
                           if (removing.has(name)) return;
                           void removeSynonym(name);
                         }}
-                        shape="compact"
-                        className="size-5"
+                        className="size-5 rounded-sm"
                       >
                         <X aria-hidden="true" />
                       </Button>

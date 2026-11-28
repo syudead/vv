@@ -67,7 +67,7 @@ function InterestChip({ interest }: { interest: Interest }) {
           : undefined
       }
       title={interest.synonym}
-      className="px-3"
+      className="flex-none rounded-md px-3 data-[variant=outline]:border-l"
     >
       {interest.name}
     </ToggleGroupItem>
@@ -228,8 +228,7 @@ export default function InterestsStep({ frame, write }: StepProps) {
           onValueChange={(values) =>
             setPicked(values.filter((id) => !hasFolder.includes(id)))
           }
-          spacing="separate"
-          className="w-full flex-wrap"
+          className="w-full flex-wrap gap-2"
         >
           {interests.map((interest) => (
             <InterestChip key={interest.id} interest={interest} />

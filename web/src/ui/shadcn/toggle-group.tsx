@@ -6,41 +6,29 @@ import { cn } from "@/lib/cn";
 import { toggleVariants } from "@/ui/shadcn/toggle";
 
 // Adapted from shadcn/ui Radix ToggleGroup; single items expose radio semantics.
-// spacing="separate" stands the items apart as chips, each with its own radius and border (components.md, Toggle and ToggleGroup).
 
-type Spacing = "joined" | "separate";
-
-const ToggleGroupContext = createContext<
-  VariantProps<typeof toggleVariants> & { spacing?: Spacing }
->({
+const ToggleGroupContext = createContext<VariantProps<typeof toggleVariants>>({
   size: "default",
   variant: "default",
-  spacing: "joined",
 });
 
 function ToggleGroup({
   className,
   variant,
   size,
-  spacing = "joined",
   children,
   ...props
 }: ComponentProps<typeof ToggleGroupPrimitive.Root> &
-  VariantProps<typeof toggleVariants> & { spacing?: Spacing }) {
+  VariantProps<typeof toggleVariants>) {
   return (
     <ToggleGroupPrimitive.Root
       data-slot="toggle-group"
       data-variant={variant}
       data-size={size}
-      data-spacing={spacing}
-      className={cn(
-        "group/toggle-group flex w-fit items-center rounded-md",
-        spacing === "separate" && "gap-2",
-        className,
-      )}
+      className={cn("group/toggle-group flex w-fit items-center rounded-md", className)}
       {...props}
     >
-      <ToggleGroupContext.Provider value={{ variant, size, spacing }}>
+      <ToggleGroupContext.Provider value={{ variant, size }}>
         {children}
       </ToggleGroupContext.Provider>
     </ToggleGroupPrimitive.Root>
@@ -67,10 +55,7 @@ function ToggleGroupItem({
           variant: context.variant ?? variant,
           size: context.size ?? size,
         }),
-        "min-w-0 shrink-0 focus:z-10 focus-visible:z-10",
-        context.spacing === "separate"
-          ? "flex-none"
-          : "flex-1 rounded-none first:rounded-l-md last:rounded-r-md data-[variant=outline]:border-l-0 data-[variant=outline]:first:border-l",
+        "min-w-0 flex-1 shrink-0 rounded-none first:rounded-l-md last:rounded-r-md focus:z-10 focus-visible:z-10 data-[variant=outline]:border-l-0 data-[variant=outline]:first:border-l",
         className,
       )}
       {...props}

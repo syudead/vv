@@ -95,8 +95,7 @@ function PickedChip({
           onClick={() => {
             if (!disabled) onRemove();
           }}
-          shape="chip-end"
-          className="size-6 [&_svg]:size-3"
+          className="size-6 rounded-l-none [&_svg]:size-3"
         >
           <X aria-hidden="true" />
         </Button>

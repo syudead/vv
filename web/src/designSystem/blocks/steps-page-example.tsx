@@ -41,11 +41,14 @@ export function StepsPageExample() {
         size="sm"
         aria-label={p.topics}
         defaultValue={["travel"]}
-        spacing="separate"
-        className="w-full flex-wrap"
+        className="w-full flex-wrap gap-2"
       >
         {topics.map(([key, name]) => (
-          <ToggleGroupItem key={key} value={key} className="px-3">
+          <ToggleGroupItem
+            key={key}
+            value={key}
+            className="flex-none rounded-md px-3 data-[variant=outline]:border-l"
+          >
             {name}
           </ToggleGroupItem>
         ))}

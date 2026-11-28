@@ -21,6 +21,7 @@ import { type ReactNode, useId } from "react";
 import type { VideoSort } from "../api/client";
 import { useAudience } from "../auth/audience";
 import { t, type UiText } from "../i18n";
+import { cn } from "../lib/cn";
 import { Button } from "../ui/shadcn/button";
 import {
   DropdownMenu,
@@ -260,7 +261,7 @@ export function SortMenuView<T extends string>({
             size="sm"
             aria-label={currentLabel}
             disabled={disabled}
-            shape={toggle === undefined ? "default" : "group-start"}
+            className={cn(toggle !== undefined && "rounded-r-none")}
           >
             {label}
             <ChevronDown aria-hidden="true" className="text-muted-foreground" />
@@ -289,7 +290,8 @@ export function SortMenuView<T extends string>({
               size="icon-sm"
               aria-label={toggle.label}
               disabled={disabled}
-              shape="group-end"
+              // Join the controls with only one border between them.
+              className="rounded-l-none border-l-0"
               onClick={toggle.onClick}
             >
               {toggle.icon}

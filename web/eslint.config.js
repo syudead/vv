@@ -250,9 +250,6 @@ const unknownClassesRule = "better-tailwindcss/no-unknown-classes";
 
 const componentRoles =
   "checkbox|switch|tab|tablist|menu|menuitem|dialog|listbox|option|slider|radio|radiogroup|progressbar";
-const radiusControls =
-  "Button|Toggle|ToggleGroupItem|Input|Textarea|SelectTrigger|Badge|Checkbox|Switch";
-const roundedClass = String.raw`/(^|[\s:!])rounded(-|\s|!|$)/`;
 
 const controlRestrictedSyntax = [
   {
@@ -273,11 +270,6 @@ const controlRestrictedSyntax = [
     selector: `JSXAttribute[name.name="role"][value.value=/^(${componentRoles})$/]`,
     message:
       "A design-system component already has this role: Checkbox, Switch, Tabs, DropdownMenu, Dialog, Select, Command, Slider, RadioGroup or Progress (web/registry/rules/components.md).",
-  },
-  {
-    selector: `JSXOpeningElement[name.name=/^(${radiusControls})$/] > JSXAttribute[name.name="className"] :matches(Literal[value=${roundedClass}], TemplateElement[value.raw=${roundedClass}])`,
-    message:
-      "A screen never sets a radius on a design-system control; use its shape or variant (web/registry/rules/components.md, Button).",
   },
   // Reserve style for runtime measurements and positions; fixed values must use tokens and classes.
   {
