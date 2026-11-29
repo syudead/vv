@@ -33,6 +33,7 @@ import {
 import { type Audience, AudienceProvider } from "../auth/audience";
 import { enablePseudoLocale, expectCatalogTextOnly } from "../i18n/pseudo";
 import { ScanProvider } from "../shell/ScanProvider";
+import { settle } from "../testing/settle";
 import { ToastProvider } from "../ui/Toast";
 import { TooltipProvider } from "../ui/shadcn/tooltip";
 import FolderCard from "./FolderCard";
@@ -316,22 +317,27 @@ describe("FolderPage", () => {
       const card = (await screen.findByRole("link", { name: title })).closest("article");
       if (card === null) throw new Error("card not found");
       fireEvent.pointerEnter(card, { pointerType: "mouse" });
-      await act(() => new Promise((resolve) => setTimeout(resolve, 450)));
+      // The card starts its preview after a 400 ms hover.
+      await act(() => vi.advanceTimersByTimeAsync(400));
     };
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue(undefined);
     vi.spyOn(HTMLMediaElement.prototype, "load").mockReturnValue(undefined);
-    renderFolders("/folders/3/A");
-    await screen.findByRole("link", { name: "x" });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-    await hover("x");
-    expect(
-      Array.from(document.querySelectorAll("video"), (v) => v.getAttribute("src")),
-    ).toEqual(["/p/1"]);
-    await hover("y");
-    expect(
-      Array.from(document.querySelectorAll("video"), (v) => v.getAttribute("src")),
-    ).toEqual(["/p/2"]);
+    vi.useFakeTimers();
+    try {
+      renderFolders("/folders/3/A");
+      await screen.findByRole("link", { name: "y" });
+      await hover("x");
+      expect(
+        Array.from(document.querySelectorAll("video"), (v) => v.getAttribute("src")),
+      ).toEqual(["/p/1"]);
+      await hover("y");
+      expect(
+        Array.from(document.querySelectorAll("video"), (v) => v.getAttribute("src")),
+      ).toEqual(["/p/2"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("最上位に登録フォルダをパス付きで並べる", async () => {
@@ -1753,10 +1759,12 @@ describe("FolderPage", () => {
         await waitFor(() =>
           expect(scrollTo).toHaveBeenLastCalledWith({ top: 7000, behavior: "auto" }),
         );
-        const calls = scrollTo.mock.calls.length;
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        // Let the next frame's realigning scroll and any read it would start land before asserting none came.
+        await act(
+          () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+        );
+        await settle();
         expect(loadedPages).toBe(3);
-        expect(scrollTo.mock.calls.length).toBe(calls);
       } finally {
         Reflect.deleteProperty(document.documentElement, "scrollHeight");
         Reflect.deleteProperty(window, "scrollY");

@@ -55,7 +55,7 @@ func TestTaggingAMixedSelectionTagsThePeersVideosByName(t *testing.T) {
 		}
 	}
 
-	// The fixture tags every video of both nodes with 秘密の名前, which joins by name like 星 now does.
+	// The fixture tags every video of both nodes with `秘密の名前`, which joins by name like `星` now does.
 	rec := b.owner(http.MethodPost, "/api/video-tags/summary", fmt.Sprintf(`{"videoIds":[%d,%d,%d]}`,
 		fb.ids["a"], fb.ids["b"], domain.RemoteID(1, fa.ids["a"])))
 	if rec.Code != http.StatusOK {

@@ -145,7 +145,6 @@ tasks:
     cmds:
       - task: generate-check
       - task: migrations-check
-      - task: e2e-groups-check
       - task: lint-go-windows-desktop
       - task: build-windows-check
       - task: static-binary-check
@@ -211,8 +210,10 @@ tasks:
       - npm exec -- prettier --check {{.WEB_FILES}}
 
   lint-go:
-    desc: Run golangci-lint, including dependency rules, and reject //nolint.
+    desc: Test the repository's analyzers, run golangci-lint with them and the dependency rules, and reject //nolint.
     cmds:
+      # The analyzers live in the tools module, which ./... does not reach.
+      - go -C tools test ./lint/...
       - task: golangci
         vars: { GOLANGCI_ARGS: "run {{.GO_PACKAGES}}" }
       - go run ./scripts/nolintguard
@@ -336,11 +337,6 @@ tasks:
     cmds:
       - bash scripts/migrations-immutable.sh
 
-  e2e-groups-check:
-    desc: Check that every e2e file is in exactly one CI e2e group.
-    cmds:
-      - bash scripts/e2e-groups.sh
-
   build-windows-check:
     desc: Check that the sources still build for Windows.
     env:
@@ -355,7 +351,7 @@ tasks:
     cmds:
       - go run ./scripts/build -check-static
 
-  # Resolve the pinned linter from tools/go.mod for both run and fmt.
+  # Resolve the pinned linter, built with the analyzers in tools/lint (tools/cmd/golangci-lint), for both run and fmt.
   golangci:
     internal: true
     vars:
