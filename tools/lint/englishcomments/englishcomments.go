@@ -51,19 +51,23 @@ func firstJapanese(group *ast.CommentGroup) *ast.Comment {
 	return nil
 }
 
-// isJapanese reports Japanese prose: an ideographic comma or full stop, or two Hiragana in a row.
+// isJapanese reports Japanese prose: an ideographic comma or full stop, two Hiragana in a row,
+// or a Hiragana beside a Kanji, as the Web rule web/eslint-rules/english-comments.js does.
 // Kanji or Katakana alone may be a quoted name, so they do not count.
 func isJapanese(text string) bool {
 	if strings.ContainsAny(text, "、。") {
 		return true
 	}
-	previous := false
+	var previous rune
 	for _, r := range text {
-		hiragana := unicode.Is(unicode.Hiragana, r)
-		if hiragana && previous {
+		if isHiragana(r) && (isHiragana(previous) || isKanji(previous)) || isKanji(r) && isHiragana(previous) {
 			return true
 		}
-		previous = hiragana
+		previous = r
 	}
 	return false
 }
+
+func isHiragana(r rune) bool { return unicode.Is(unicode.Hiragana, r) }
+
+func isKanji(r rune) bool { return unicode.Is(unicode.Han, r) }

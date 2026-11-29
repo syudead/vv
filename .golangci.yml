@@ -82,7 +82,7 @@ linters:
           pkg: ^github\.com/syudead/vv/internal/eventbus$
           msg: >-
             Only cmd/mdm/events.go registers event subscribers (ARCHITECTURE.md#composition-root).
-        - pattern: ^os\.(Chmod|Chtimes|Create|CreateTemp|Link|Mkdir|MkdirAll|MkdirTemp|OpenFile|Remove|RemoveAll|Rename|Symlink|Truncate|WriteFile)$
+        - pattern: ^os\.(Chmod|Chown|Chtimes|CopyFS|Create|CreateTemp|Lchown|Link|Mkdir|MkdirAll|MkdirTemp|OpenFile|OpenInRoot|OpenRoot|Remove|RemoveAll|Rename|Symlink|Truncate|WriteFile)$
           pkg: ^os$
           msg: >-
             internal/app writes no files: it hands bytes or a write callback to internal/artifacts through
@@ -276,10 +276,12 @@ linters:
             - $all
             - "!**/internal/password/**"
           deny:
-            - pkg: golang.org/x/crypto/argon2
+            - pkg: crypto/pbkdf2$
               desc: &password-desc >-
                 Only internal/password hashes passwords; other packages reach it through an interface
                 (docs/design-docs/authentication.md "Account and credentials").
+            - pkg: golang.org/x/crypto/argon2
+              desc: *password-desc
             - pkg: golang.org/x/crypto/bcrypt
               desc: *password-desc
             - pkg: golang.org/x/crypto/pbkdf2

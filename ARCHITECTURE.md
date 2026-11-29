@@ -95,7 +95,7 @@ subpackage, and the rest of the repository has rules of its own.
 | Peer decoding | `internal/peer` | `internal/httpapi/gen` (below) |
 | Broadcast metadata | `internal/media` | `internal/media/arib` |
 | SQL stays in the store | Every file except the composition tests in `cmd/mdm` | `database/sql` and the SQLite driver only in `internal/store` |
-| Password hashing | Every file | `golang.org/x/crypto/{argon2,bcrypt,scrypt,pbkdf2}` only in `internal/password` |
+| Password hashing | Every file | `crypto/pbkdf2` and `golang.org/x/crypto/{argon2,bcrypt,scrypt,pbkdf2}` only in `internal/password` |
 | Logging | Non-test files outside `scripts/` | The `log` package only in `cmd/mdm-face`; the rest use `log/slog` |
 
 forbidigo keeps calls with the package that owns them in product code, which

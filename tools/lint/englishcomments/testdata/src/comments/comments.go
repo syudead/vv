@@ -5,6 +5,9 @@ package comments
 func a() {}
 
 // せめてひらがなが続けば日本語の文 // want "write this comment in English"
+
+// One particle between Kanji is prose.
+// 一時ファイルを削除 // want "write this comment in English"
 func b() {}
 
 /* 読点だけ、でも報告する */ // want "write this comment in English"
