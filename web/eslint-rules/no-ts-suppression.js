@@ -1,5 +1,5 @@
-// A directive starts the comment, or a line of a block comment after its leading asterisk.
-const directive = /(?:^|\n)[\s*]*@ts-(ignore|expect-error|nocheck)\b/u;
+// A directive starts the comment, also after the extra slash of `///`, or a line of a block comment after its leading asterisk.
+const directive = /(?:^|\n)[\s*/]*@ts-(ignore|expect-error|nocheck)\b/u;
 
 /** @type {import("eslint").Rule.RuleModule} */
 export default {

@@ -42,6 +42,10 @@ tester.run("no-ts-suppression", noTsSuppression, {
       errors: [{ messageId: "suppressed", data: { name: "expect-error" } }],
     },
     {
+      code: "/// @ts-ignore\nconst a = 1;",
+      errors: [{ messageId: "suppressed" }],
+    },
+    {
       code: "/* @ts-nocheck */\nconst a = 1;",
       errors: [{ messageId: "suppressed", data: { name: "nocheck" } }],
     },

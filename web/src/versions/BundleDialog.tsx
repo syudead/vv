@@ -253,7 +253,7 @@ function RepresentativeRow({
   return (
     <Label
       className={cn(
-        "items-start gap-3 py-2 font-normal",
+        "items-start gap-3 py-2 font-normal select-text",
         disabled ? "cursor-default" : "cursor-pointer",
       )}
     >

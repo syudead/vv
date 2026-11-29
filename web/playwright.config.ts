@@ -36,7 +36,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   // Onboarding needs an empty library and runs after account setup, before the other tests. The assistant
-  // spec saves an Ollama connection that cannot be removed, so it runs last, and CI gives it its own server.
+  // spec saves an Ollama connection that cannot be removed: it is the last project, so a local full run (one worker) reaches it last, and CI gives it its own server.
   projects: [
     {
       name: "owner-setup",

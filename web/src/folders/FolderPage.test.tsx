@@ -33,6 +33,7 @@ import {
 import { type Audience, AudienceProvider } from "../auth/audience";
 import { enablePseudoLocale, expectCatalogTextOnly } from "../i18n/pseudo";
 import { ScanProvider } from "../shell/ScanProvider";
+import { settle } from "../testing/settle";
 import { ToastProvider } from "../ui/Toast";
 import { TooltipProvider } from "../ui/shadcn/tooltip";
 import FolderCard from "./FolderCard";
@@ -1758,10 +1759,12 @@ describe("FolderPage", () => {
         await waitFor(() =>
           expect(scrollTo).toHaveBeenLastCalledWith({ top: 7000, behavior: "auto" }),
         );
-        const calls = scrollTo.mock.calls.length;
-        // The restoring layout effect requests the next page synchronously, so a fourth read would already show.
+        // Let the next frame's realigning scroll and any read it would start land before asserting none came.
+        await act(
+          () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+        );
+        await settle();
         expect(loadedPages).toBe(3);
-        expect(scrollTo.mock.calls.length).toBe(calls);
       } finally {
         Reflect.deleteProperty(document.documentElement, "scrollHeight");
         Reflect.deleteProperty(window, "scrollY");
