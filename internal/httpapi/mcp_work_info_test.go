@@ -41,8 +41,11 @@ func TestMCPWorkInfoTools(t *testing.T) {
 		t.Errorf("list_people の外部 ID の検索 = %+v", found)
 	}
 	var updated extgen.Person
-	if callTool(t, session, "update_person", map[string]any{"id": created.Id, "names": []any{map[string]any{"name": "出演者"}}}, &updated) ||
-		updated.Name != "出演者" || len(updated.Names) != 1 || len(updated.ExternalIds) != 1 {
+	// A partial body and a partial profile must pass the tool's input schema.
+	if callTool(t, session, "update_person", map[string]any{
+		"id": created.Id, "names": []any{map[string]any{"name": "出演者"}}, "profile": map[string]any{"bio": "経歴"},
+	}, &updated) || updated.Name != "出演者" || len(updated.Names) != 1 || len(updated.ExternalIds) != 1 ||
+		updated.Profile.Bio == nil || *updated.Profile.Bio != "経歴" {
 		t.Errorf("update_person の names = %+v", updated)
 	}
 
