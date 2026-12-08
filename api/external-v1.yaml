@@ -1947,26 +1947,33 @@ components:
       properties:
         code:
           type: [string, "null"]
+          x-omitempty: true
         description:
           type: [string, "null"]
+          x-omitempty: true
         dates:
           type: [array, "null"]
+          x-omitempty: true
           items:
             $ref: "#/components/schemas/WorkDate"
         people:
           type: [array, "null"]
+          x-omitempty: true
           items:
             $ref: "#/components/schemas/WorkPersonInput"
         organizations:
           type: [array, "null"]
+          x-omitempty: true
           items:
             $ref: "#/components/schemas/WorkOrganizationInput"
         urls:
           type: [array, "null"]
+          x-omitempty: true
           items:
             type: string
         externalIds:
           type: [array, "null"]
+          x-omitempty: true
           items:
             $ref: "#/components/schemas/ExternalId"
 
@@ -2062,46 +2069,60 @@ components:
       properties:
         gender:
           type: [string, "null"]
+          x-omitempty: true
           description: "female, male or other."
         birthDate:
           type: [string, "null"]
+          x-omitempty: true
           description: "YYYY, YYYY-MM or YYYY-MM-DD, not after today in UTC."
           examples: ["1990", "1990-05", "1990-05-17"]
         deathDate:
           type: [string, "null"]
+          x-omitempty: true
           description: "Same format as birthDate; not before it at the precision both share."
         birthplace:
           type: [string, "null"]
+          x-omitempty: true
           description: "1-200 code points."
         heightCm:
           type: [integer, "null"]
+          x-omitempty: true
           description: "50-300."
         bustCm:
           type: [integer, "null"]
+          x-omitempty: true
           description: "30-300."
         waistCm:
           type: [integer, "null"]
+          x-omitempty: true
           description: "30-300."
         hipsCm:
           type: [integer, "null"]
+          x-omitempty: true
           description: "30-300."
         cup:
           type: [string, "null"]
+          x-omitempty: true
           description: "1-3 Latin letters, stored upper case."
         bloodType:
           type: [string, "null"]
+          x-omitempty: true
           description: "A, B, O or AB."
         careerStartYear:
           type: [integer, "null"]
+          x-omitempty: true
           description: "1900-9999."
         careerEndYear:
           type: [integer, "null"]
+          x-omitempty: true
           description: "1900-9999; not before careerStartYear."
         bio:
           type: [string, "null"]
+          x-omitempty: true
           description: "1-5,000 code points; line breaks are kept."
         links:
           type: [array, "null"]
+          x-omitempty: true
           description: "HTTP(S) URLs in order, at most 20 and unique; omitted when empty."
           items:
             type: string
@@ -2184,15 +2205,18 @@ components:
           description: "Respells the display name, keeping its language and the other names; on a provisional person it becomes the only name. A spelling another entry holds returns 400 work_info_duplicate with field name. The list is not counted, so a stored list over 50 names survives. Sending it with names returns 400 invalid_request."
         names:
           type: [array, "null"]
+          x-omitempty: true
           description: "Replaces the whole list, the display name first; null is []. Over 50 entries return 400 work_info_too_many with field names. A person's empty list makes it provisional; an organization's returns 400 work_info_empty with field names."
           items:
             $ref: "#/components/schemas/CreditName"
         externalIds:
           type: [array, "null"]
+          x-omitempty: true
           items:
             $ref: "#/components/schemas/ExternalId"
         parentId:
           type: [integer, "null"]
+          x-omitempty: true
           format: int64
           description: "Parent organization ID; null detaches it. Sending this for a person returns 400 invalid_request."
         profile:
