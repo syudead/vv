@@ -1,10 +1,11 @@
 // clefrelay adapts Ollama judging and chat requests to Workers AI for development without a local Ollama server.
-// Run CLOUDFLARE_ACCOUNT_ID=<id> go run ./scripts/clefrelay, then select http://127.0.0.1:11434 and clef or clef-flash.
+// Run CLOUDFLARE_ACCOUNT_ID=<id> go run ./scripts/clefrelay, then select http://127.0.0.1:11434 and clef, clef-flash
+// or clef-2.
 // The assistant's generation model is one of the function calling chat models in chat.go, such as llama3.3:70b;
 // /api/show reports which of them take tools and images.
 //
 // Set CLOUDFLARE_API_TOKEN unless the proxy supplies authentication. Connection checks stay local; use "Test judging" to verify Workers AI.
-// The adapter tiles more than four images, drops keep_alive, relays tools and tool calls as OpenAI-style function
+// The adapter tiles more images than the model takes (four, or 32 for clef-2), drops keep_alive, relays tools and tool calls as OpenAI-style function
 // calling (reading the Gemma calls Workers AI leaves in the reasoning), logs every chat answer, and converts Workers AI
 // responses and errors to Ollama format.
 package main
@@ -30,8 +31,11 @@ import (
 	"github.com/syudead/vv/internal/ollama"
 )
 
-// Workers AI accepts at most four images per request.
-const maxImages = 4
+// decisionModels maps each Clef model on Workers AI to the most images it accepts on one request.
+var decisionModels = map[string]int{"clef": 4, "clef-flash": 4, "clef-2": 32}
+
+// models lists the decision models in the order /api/tags reports them.
+var models = []string{"clef", "clef-flash", "clef-2"}
 
 // Workers AI normally responds in seconds, well below the product Ollama timeout.
 const requestTimeout = 2 * time.Minute
@@ -104,8 +108,6 @@ type workersResponse struct {
 // The product recognizes any nonempty /api/version response as Ollama.
 const relayVersion = "0.0.0-clefrelay"
 
-var models = []string{"clef", "clef-flash"}
-
 func newRelay(cfg config, client *http.Client) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/version", func(w http.ResponseWriter, _ *http.Request) {
@@ -156,11 +158,13 @@ func relay(w http.ResponseWriter, r *http.Request, cfg config, client *http.Clie
 		return
 	}
 	model := strings.TrimSuffix(strings.TrimSpace(in.Model), ":latest")
-	if model != "clef" && model != "clef-flash" {
-		writeError(w, http.StatusBadRequest, fmt.Sprintf("model %q is not on Workers AI; use clef or clef-flash", in.Model))
+	maxImages, ok := decisionModels[model]
+	if !ok {
+		writeError(w, http.StatusBadRequest, fmt.Sprintf("model %q is not on Workers AI; use one of %s", in.Model,
+			strings.Join(models, ", ")))
 		return
 	}
-	images, err := workersImages(in.Images)
+	images, err := workersImages(in.Images, maxImages)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -237,8 +241,8 @@ func errorStatus(status int) int {
 	return status
 }
 
-// Tile more than four images instead of discarding later scenes.
-func workersImages(encoded []string) ([]workersImage, error) {
+// Tile more images than the model takes instead of discarding later scenes.
+func workersImages(encoded []string, maxImages int) ([]workersImage, error) {
 	if len(encoded) == 0 {
 		return nil, nil
 	}

@@ -131,6 +131,33 @@ func TestRelayPassesUpToFourImagesUnchanged(t *testing.T) {
 	}
 }
 
+// Clef 2 reads up to 32 images, so the relay stops tiling the eight the product sends at most.
+func TestRelayPassesEightImagesToClef2Unchanged(t *testing.T) {
+	images := make([][]byte, 8)
+	for i := range images {
+		images[i] = solidJPEG(t, 32, 18, color.Gray{Y: uint8(i * 30)})
+	}
+	var got workersRequest
+	var path string
+	classifier := relayTo(t, "clef-2", func(w http.ResponseWriter, r *http.Request) {
+		path = r.URL.Path
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		_, _ = io.WriteString(w, `{"result":{"answers":{}},"success":true}`)
+	})
+	if _, err := classifier.Classify(context.Background(), domain.ClassifierRequest{
+		Input:     domain.ClassifierInput{Images: images},
+		Questions: []domain.ClassifierQuestion{{Key: "q", Text: "?"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if path != "/accounts/acct/ai/run/@cf/cloudflare/clef-2" {
+		t.Errorf("path = %q", path)
+	}
+	if len(got.Images) != 8 || got.Images[7].Base64 != base64.StdEncoding.EncodeToString(images[7]) {
+		t.Fatalf("images = %d, want the eight images unchanged", len(got.Images))
+	}
+}
+
 func TestRelayPassesTheWorkersAIErrorText(t *testing.T) {
 	classifier := relayTo(t, "clef-flash", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusUnprocessableEntity)
@@ -158,7 +185,7 @@ func TestRelayRejectsAModelWorkersAIDoesNotHave(t *testing.T) {
 
 // Connection checks stay local and reject models other than Clef.
 func TestRelayAnswersTheOllamaConnectionCheck(t *testing.T) {
-	for _, model := range []string{"clef", "clef-flash", "clef-flash:latest"} {
+	for _, model := range []string{"clef", "clef-flash", "clef-flash:latest", "clef-2"} {
 		classifier := relayTo(t, model, func(http.ResponseWriter, *http.Request) {
 			t.Error("the connection check reached Workers AI")
 		})

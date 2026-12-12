@@ -410,7 +410,9 @@ Without a local Ollama, `scripts/clefrelay` stands in for it during
 development: run `CLOUDFLARE_ACCOUNT_ID=<id> go run ./scripts/clefrelay`
 (with `CLOUDFLARE_API_TOKEN` unless a proxy adds the credentials), save
 `http://127.0.0.1:11434` as the Ollama URL, and choose one of the chat models
-it lists as the generation model. The relay maps only Workers AI models whose
+it lists as the generation model. For the decision model, the relay offers
+`clef`, `clef-flash` and `clef-2` (`@cf/cloudflare/clef-2`, which reads up to
+32 images on one request). The relay maps only Workers AI models whose
 catalog entry lists function calling, and answers `/api/show` with `tools` for
 each of them and `vision` for those that also take images:
 

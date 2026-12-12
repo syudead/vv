@@ -112,12 +112,15 @@ func answerCall(pending []workersToolCall, name string, index int) (string, []wo
 	return id, append(pending[:at:at], pending[at+1:]...)
 }
 
+// Workers AI vision chat models accept at most four images per request.
+const chatMaxImages = 4
+
 // messageContent sends images as data URLs beside the text, tiling more than four as Clef requests do.
 func messageContent(m ollama.ChatMessage) (any, error) {
 	if len(m.Images) == 0 {
 		return m.Content, nil
 	}
-	images, err := workersImages(m.Images)
+	images, err := workersImages(m.Images, chatMaxImages)
 	if err != nil {
 		return nil, err
 	}
