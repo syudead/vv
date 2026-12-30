@@ -28,16 +28,17 @@ type mcpListCredits struct {
 const mcpListCreditsDefaultLimit = 100
 
 type mcpCreditTools struct {
-	path                                string
-	one, many                           string
-	list, create, update, merge, remove string
+	path                                       string
+	one, many                                  string
+	list, create, update, image, merge, remove string
 }
 
 var mcpCreditKinds = []mcpCreditTools{
 	{path: "/people", one: "person", many: "people",
-		list: "list_people", create: "create_person", update: "update_person", merge: "merge_people", remove: "delete_people"},
+		list: "list_people", create: "create_person", update: "update_person", image: "set_person_image", merge: "merge_people", remove: "delete_people"},
 	{path: "/organizations", one: "organization", many: "organizations",
 		list: "list_organizations", create: "create_organization", update: "update_organization",
+		image: "set_organization_image",
 		merge: "merge_organizations", remove: "delete_organizations"},
 }
 
@@ -62,15 +63,17 @@ func (t *mcpTools) registerWorkInfo(server *mcp.Server) {
 }
 
 func (t *mcpTools) registerCreditTools(server *mcp.Server, kind mcpCreditTools, destructive, notDestructive *bool) {
-	parent, profile, profileUpdate, ageSorts := "", "", "", ""
+	parent, profile, ageSorts := "", "", ""
 	if kind.one == "organization" {
 		parent = " parentId sets the parent organization."
+		profile = " organizationProfile holds foundedDate and dissolvedDate (YYYY, YYYY-MM or YYYY-MM-DD), location, bio " +
+			"and links."
 	} else {
 		profile = " profile holds gender, birthDate and deathDate (YYYY, YYYY-MM or YYYY-MM-DD), birthplace, heightCm, " +
 			"bustCm, waistCm, hipsCm, cup, bloodType, careerStartYear, careerEndYear, bio and up to 20 links."
-		profileUpdate = profile + " Inside profile, each property given replaces that field and null clears it."
 		ageSorts = ", or ageAsc (youngest first) or ageDesc, with people without a birth date last"
 	}
+	profileUpdate := profile + " Inside it, each property given replaces that field and null clears it."
 	mcp.AddTool(server, &mcp.Tool{
 		Name: kind.list,
 		Description: "List " + kind.many + " with their names, external IDs and video count, one page at a time " +
@@ -104,6 +107,14 @@ func (t *mcpTools) registerCreditTools(server *mcp.Server, kind mcpCreditTools, 
 		InputSchema: inputSchemaFor[extgen.CreditUpdateRequest](kind.update),
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: destructive, IdempotentHint: true},
 	}, t.post(kind.path+"/update"))
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: kind.image,
+		Description: "Set the image of the " + kind.one + " named by id from a file's Base64 text, a PNG, JPEG or still " +
+			"WebP, or remove it with null (POST /api/v1" + kind.path + "/image).",
+		InputSchema: inputSchemaFor[extgen.CreditImageRequest](kind.image),
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: destructive, IdempotentHint: true},
+	}, t.post(kind.path+"/image"))
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: kind.merge,

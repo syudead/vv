@@ -355,7 +355,7 @@ func toExternalPerson(credit domain.Credit) extgen.Person {
 	return extgen.Person{
 		Id: credit.ID, Name: credit.Name, Provisional: credit.Provisional, Names: toExternalNames(credit.Names),
 		ExternalIds: toExternalExternalIDs(credit.ExternalIDs), Profile: toExternalProfile(credit.Profile),
-		VideoCount: credit.VideoCount, CreatedAt: credit.CreatedAt,
+		HasImage: credit.ImageRevision != 0, VideoCount: credit.VideoCount, CreatedAt: credit.CreatedAt,
 	}
 }
 
@@ -364,7 +364,8 @@ func toExternalOrganization(credit domain.Credit) extgen.Organization {
 	person := toExternalPerson(credit)
 	out := extgen.Organization{
 		Id: person.Id, Name: person.Name, Names: person.Names, ExternalIds: person.ExternalIds,
-		VideoCount: person.VideoCount, CreatedAt: person.CreatedAt,
+		Profile:  extgen.OrganizationProfile(toAPIOrganizationProfile(credit.OrganizationProfile)),
+		HasImage: person.HasImage, VideoCount: person.VideoCount, CreatedAt: person.CreatedAt,
 	}
 	if credit.Parent != nil {
 		out.Parent = &struct {

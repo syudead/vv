@@ -84,6 +84,8 @@ const (
 	DurationUnknown              ErrorReason = "duration_unknown"
 	ExternalIdTaken              ErrorReason = "external_id_taken"
 	FileUnavailable              ErrorReason = "file_unavailable"
+	ImageInvalid                 ErrorReason = "image_invalid"
+	ImageTooLarge                ErrorReason = "image_too_large"
 	InvalidCursor                ErrorReason = "invalid_cursor"
 	MergeSameOrganization        ErrorReason = "merge_same_organization"
 	MergeSamePerson              ErrorReason = "merge_same_person"
@@ -128,6 +130,10 @@ func (e ErrorReason) Valid() bool {
 	case ExternalIdTaken:
 		return true
 	case FileUnavailable:
+		return true
+	case ImageInvalid:
+		return true
+	case ImageTooLarge:
 		return true
 	case InvalidCursor:
 		return true
@@ -442,12 +448,24 @@ type CreditIdRef struct {
 	Id int64 `json:"id"`
 }
 
-// CreditInput Person or organization creation body; parentId is organization-only and profile person-only. name and aliases are unknown properties and return 400 invalid_request.
+// CreditImageRequest defines model for CreditImageRequest.
+type CreditImageRequest struct {
+	// Id Entity whose image changes.
+	Id int64 `json:"id"`
+
+	// Image The image file in standard Base64; null removes the image.
+	Image *string `json:"image"`
+}
+
+// CreditInput Person or organization creation body; parentId and organizationProfile are organization-only and profile person-only. name and aliases are unknown properties and return 400 invalid_request.
 type CreditInput struct {
 	ExternalIds *[]ExternalId `json:"externalIds,omitempty"`
 
 	// Names The names in order, the display name first; at most 50. [] creates a provisional person and returns 400 work_info_empty with field names for an organization.
 	Names []CreditName `json:"names"`
+
+	// OrganizationProfile Organization-only profile; sending it for a person returns 400 invalid_request.
+	OrganizationProfile *OrganizationProfile `json:"organizationProfile,omitempty"`
 
 	// ParentId Parent organization ID; sending it for a person returns 400 invalid_request.
 	ParentId *int64 `json:"parentId,omitempty"`
@@ -498,6 +516,9 @@ type CreditUpdateRequest struct {
 
 	// Names Replaces the whole list, the display name first; null is []. Over 50 entries return 400 work_info_too_many with field names. A person's empty list makes it provisional; an organization's returns 400 work_info_empty with field names.
 	Names *[]CreditName `json:"names,omitempty"`
+
+	// OrganizationProfile Organization-only; sending it for a person returns 400 invalid_request. A profile that changes nothing writes nothing.
+	OrganizationProfile *OrganizationProfilePatch `json:"organizationProfile,omitempty"`
 
 	// ParentId Parent organization ID; null detaches it. Sending this for a person returns 400 invalid_request.
 	ParentId *int64 `json:"parentId,omitempty"`
@@ -586,7 +607,10 @@ type ExternalVideo struct {
 
 	// FileTitle Representative location filename without extension.
 	FileTitle string `json:"fileTitle"`
-	Id        int64  `json:"id"`
+
+	// HasImage Whether an uploaded image replaces the frame as the cover.
+	HasImage bool  `json:"hasImage"`
+	Id       int64 `json:"id"`
 
 	// Locations Current locations under registered folders, ordered by path with the representative first.
 	Locations []ExternalVideoLocation `json:"locations"`
@@ -636,13 +660,16 @@ type ExternalVideoTag struct {
 	Tentative bool `json:"tentative"`
 }
 
-// Organization One organization; same fields as Person plus its parent.
+// Organization One organization; same fields as Person plus its parent, with an organization's profile.
 type Organization struct {
 	CreatedAt time.Time `json:"createdAt"`
 
 	// ExternalIds Ordered by (source, value); [] when empty.
 	ExternalIds []ExternalId `json:"externalIds"`
-	Id          int64        `json:"id"`
+
+	// HasImage Whether the organization has an image.
+	HasImage bool  `json:"hasImage"`
+	Id       int64 `json:"id"`
 
 	// Name The display name, the first of names.
 	Name string `json:"name"`
@@ -655,6 +682,9 @@ type Organization struct {
 		Id   int64  `json:"id"`
 		Name string `json:"name"`
 	} `json:"parent"`
+
+	// Profile An organization's profile; each property is omitted when unknown. Values out of range or format return 400 with a work_info_* reason and field organizationProfile.<name>.
+	Profile OrganizationProfile `json:"profile"`
 
 	// VideoCount Visible videos linked to this organization in any role.
 	VideoCount int `json:"videoCount"`
@@ -679,8 +709,46 @@ type OrganizationMergeResponse struct {
 	// NotFoundIds Missing sources skipped during merge; [] when none.
 	NotFoundIds []int64 `json:"notFoundIds"`
 
-	// Organization One organization; same fields as Person plus its parent.
+	// Organization One organization; same fields as Person plus its parent, with an organization's profile.
 	Organization Organization `json:"organization"`
+}
+
+// OrganizationProfile An organization's profile; each property is omitted when unknown. Values out of range or format return 400 with a work_info_* reason and field organizationProfile.<name>.
+type OrganizationProfile struct {
+	// Bio 1-5,000 code points; line breaks are kept.
+	Bio *string `json:"bio,omitempty"`
+
+	// DissolvedDate Same format as foundedDate; not before it at the precision both share.
+	DissolvedDate *string `json:"dissolvedDate,omitempty"`
+
+	// FoundedDate YYYY, YYYY-MM or YYYY-MM-DD, not after today in UTC.
+	//
+	// Examples: 1990, 1990-05, 1990-05-17
+	FoundedDate *string `json:"foundedDate,omitempty"`
+
+	// Links HTTP(S) URLs in order, at most 100 and unique; omitted when empty.
+	Links *[]string `json:"links,omitempty"`
+
+	// Location 1-200 code points.
+	Location *string `json:"location,omitempty"`
+}
+
+// OrganizationProfilePatch Profile update: each property present replaces that field, null or an empty value clears it, and links replaces the list.
+type OrganizationProfilePatch struct {
+	// Bio 1-5,000 code points; line breaks are kept.
+	Bio *string `json:"bio,omitempty"`
+
+	// DissolvedDate Same format as foundedDate; not before it at the precision both share.
+	DissolvedDate *string `json:"dissolvedDate,omitempty"`
+
+	// FoundedDate YYYY, YYYY-MM or YYYY-MM-DD, not after today in UTC.
+	FoundedDate *string `json:"foundedDate,omitempty"`
+
+	// Links HTTP(S) URLs in order, at most 100 and unique.
+	Links *[]string `json:"links,omitempty"`
+
+	// Location 1-200 code points.
+	Location *string `json:"location,omitempty"`
 }
 
 // Person One person.
@@ -689,7 +757,10 @@ type Person struct {
 
 	// ExternalIds Ordered by (source, value); [] when empty.
 	ExternalIds []ExternalId `json:"externalIds"`
-	Id          int64        `json:"id"`
+
+	// HasImage Whether the person has an image.
+	HasImage bool  `json:"hasImage"`
+	Id       int64 `json:"id"`
 
 	// Name The display name, the first of names; "" for a provisional person.
 	Name string `json:"name"`
@@ -1039,6 +1110,20 @@ type VideoDisplayNamesResponse struct {
 	Items []VideoDisplayNamesItem `json:"items"`
 }
 
+// VideoImageRequest defines model for VideoImageRequest.
+type VideoImageRequest struct {
+	// Image The image file in standard Base64.
+	Image string `json:"image"`
+
+	// Video Exactly one of id, contentKey or path. Paths match current locations under registered folders byte-for-byte without normalization.
+	Video VideoRef `json:"video"`
+}
+
+// VideoImageResponse defines model for VideoImageResponse.
+type VideoImageResponse struct {
+	Video VideoTagsVideo `json:"video"`
+}
+
 // VideoRef Exactly one of id, contentKey or path. Paths match current locations under registered folders byte-for-byte without normalization.
 type VideoRef struct {
 	ContentKey *string `json:"contentKey,omitempty"`
@@ -1270,6 +1355,9 @@ type CreditMergeInvalid = Error
 // CreditNotFound Same error shape as the UI API, with the additional index field.
 type CreditNotFound = Error
 
+// ImageRefused Same error shape as the UI API, with the additional index field.
+type ImageRefused = Error
+
 // Internal Same error shape as the UI API, with the additional index field.
 type Internal = Error
 
@@ -1387,6 +1475,9 @@ type CreateOrganizationJSONRequestBody = CreditInput
 // DeleteOrganizationsJSONRequestBody defines body for DeleteOrganizations for application/json ContentType.
 type DeleteOrganizationsJSONRequestBody = CreditDeleteRequest
 
+// SetOrganizationImageJSONRequestBody defines body for SetOrganizationImage for application/json ContentType.
+type SetOrganizationImageJSONRequestBody = CreditImageRequest
+
 // MergeOrganizationsJSONRequestBody defines body for MergeOrganizations for application/json ContentType.
 type MergeOrganizationsJSONRequestBody = CreditMergeRequest
 
@@ -1398,6 +1489,9 @@ type CreatePersonJSONRequestBody = CreditInput
 
 // DeletePeopleJSONRequestBody defines body for DeletePeople for application/json ContentType.
 type DeletePeopleJSONRequestBody = CreditDeleteRequest
+
+// SetPersonImageJSONRequestBody defines body for SetPersonImage for application/json ContentType.
+type SetPersonImageJSONRequestBody = CreditImageRequest
 
 // MergePeopleJSONRequestBody defines body for MergePeople for application/json ContentType.
 type MergePeopleJSONRequestBody = CreditMergeRequest
@@ -1429,6 +1523,9 @@ type UpdateTagSynonymsJSONRequestBody = TagSynonymsRequest
 // UpdateVideoDisplayNamesJSONRequestBody defines body for UpdateVideoDisplayNames for application/json ContentType.
 type UpdateVideoDisplayNamesJSONRequestBody = VideoDisplayNamesRequest
 
+// SetVideoImageJSONRequestBody defines body for SetVideoImage for application/json ContentType.
+type SetVideoImageJSONRequestBody = VideoImageRequest
+
 // UpdateVideoTagsJSONRequestBody defines body for UpdateVideoTags for application/json ContentType.
 type UpdateVideoTagsJSONRequestBody = VideoTagsRequest
 
@@ -1449,6 +1546,9 @@ type ServerInterface interface {
 	// DeleteOrganizations Delete organizations
 	// (POST /organizations/delete)
 	DeleteOrganizations(w http.ResponseWriter, r *http.Request)
+	// SetOrganizationImage Set or remove the image of one organization
+	// (POST /organizations/image)
+	SetOrganizationImage(w http.ResponseWriter, r *http.Request)
 	// MergeOrganizations Merge organizations into one target
 	// (POST /organizations/merge)
 	MergeOrganizations(w http.ResponseWriter, r *http.Request)
@@ -1464,6 +1564,9 @@ type ServerInterface interface {
 	// DeletePeople Delete people
 	// (POST /people/delete)
 	DeletePeople(w http.ResponseWriter, r *http.Request)
+	// SetPersonImage Set or remove the image of one person
+	// (POST /people/image)
+	SetPersonImage(w http.ResponseWriter, r *http.Request)
 	// MergePeople Merge people into one target
 	// (POST /people/merge)
 	MergePeople(w http.ResponseWriter, r *http.Request)
@@ -1512,6 +1615,9 @@ type ServerInterface interface {
 	// UpdateVideoDisplayNames Set or clear display names for multiple videos
 	// (POST /video-display-names)
 	UpdateVideoDisplayNames(w http.ResponseWriter, r *http.Request)
+	// SetVideoImage Set a video's cover image
+	// (POST /video-images)
+	SetVideoImage(w http.ResponseWriter, r *http.Request)
 	// UpdateVideoTags Add, remove or replace named tags on multiple videos
 	// (POST /video-tags)
 	UpdateVideoTags(w http.ResponseWriter, r *http.Request)
@@ -1655,6 +1761,20 @@ func (siw *ServerInterfaceWrapper) DeleteOrganizations(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DeleteOrganizations(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetOrganizationImage operation middleware
+func (siw *ServerInterfaceWrapper) SetOrganizationImage(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetOrganizationImage(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1809,6 +1929,20 @@ func (siw *ServerInterfaceWrapper) DeletePeople(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DeletePeople(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetPersonImage operation middleware
+func (siw *ServerInterfaceWrapper) SetPersonImage(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetPersonImage(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2190,6 +2324,20 @@ func (siw *ServerInterfaceWrapper) UpdateVideoDisplayNames(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// SetVideoImage operation middleware
+func (siw *ServerInterfaceWrapper) SetVideoImage(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetVideoImage(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // UpdateVideoTags operation middleware
 func (siw *ServerInterfaceWrapper) UpdateVideoTags(w http.ResponseWriter, r *http.Request) {
 
@@ -2462,6 +2610,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/video-tags", wrapper.UpdateVideoTags)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/video-display-names", wrapper.UpdateVideoDisplayNames)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/video-thumbnails", wrapper.UpdateVideoThumbnails)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/video-images", wrapper.SetVideoImage)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/video-work-info", wrapper.UpdateVideoWorkInfo)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/tags", wrapper.ListTags)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/tags/merge", wrapper.MergeTags)
@@ -2477,11 +2626,13 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/people", wrapper.ListPeople)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/people", wrapper.CreatePerson)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/people/update", wrapper.UpdatePerson)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/people/image", wrapper.SetPersonImage)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/people/merge", wrapper.MergePeople)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/people/delete", wrapper.DeletePeople)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations", wrapper.ListOrganizations)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations", wrapper.CreateOrganization)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/update", wrapper.UpdateOrganization)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/image", wrapper.SetOrganizationImage)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/merge", wrapper.MergeOrganizations)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/delete", wrapper.DeleteOrganizations)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/scans", wrapper.StartScan)

@@ -112,6 +112,7 @@ func toExternalVideo(item domain.ExternalVideo) extgen.ExternalVideo {
 		FileTitle:           item.Video.FileTitle,
 		DisplayName:         optionalString(item.Video.DisplayName),
 		ThumbnailPositionMs: item.Video.ThumbnailPositionMs,
+		HasImage:            item.Video.ThumbnailImageRevision != 0,
 		DurationMs:          item.Video.DurationMs,
 		AddedAt:             item.Video.AddedAt.UTC(),
 		UpdatedAt:           item.Video.EditedAt.UTC(),
