@@ -49,6 +49,8 @@ format check the signature without code for VVMDM.
 | `410`                                          | Switches the receiver off and drops its queue            |
 | Anything else, a redirect, or none within 10 s | Retries after 5 s, 30 s and 2 min, then drops the notice |
 
+- An edit that unsubscribes an event drops its notices, also one waiting for a
+  retry.
 - After a dropped notice, each following one gets one attempt until one
   arrives, so a stopped receiver's queue drains.
 - Notices waiting for the same video merge into one, so a queue never holds

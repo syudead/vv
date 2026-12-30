@@ -278,3 +278,27 @@ func TestCreateWebhookChecksAGivenKey(t *testing.T) {
 		t.Errorf("state = %+v, err = %v", state, err)
 	}
 }
+
+func TestUnsubscribedEventStopsItsRetriesAndLetsTheRestThrough(t *testing.T) {
+	runWebhooks(t, func(f *webhookFixture) {
+		created := f.create(webhookTestURL, domain.WebhookEvents...)
+		f.changeVideos(1)
+		f.sender.take()
+		f.sender.answer(webhookTestURL, 500)
+		f.changeVideos()
+		f.changeVideos(2)
+		f.sender.take()
+		if _, err := f.webhooks.Update(f.t.Context(), created.ID, domain.WebhookChange{
+			URL: webhookTestURL, Events: []domain.WebhookEvent{domain.WebhookVideoAdded}, Enabled: true,
+		}); err != nil {
+			f.t.Fatal(err)
+		}
+		f.sender.answer(webhookTestURL, 200)
+		time.Sleep(time.Hour)
+		synctest.Wait()
+		sent := f.sender.take()
+		if len(sent) != 1 || sent[0].Notice.Event != domain.WebhookVideoAdded || sent[0].Notice.Video.ID != 2 {
+			f.t.Errorf("sent = %+v, want only the added video", sent)
+		}
+	})
+}

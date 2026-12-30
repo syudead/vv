@@ -288,6 +288,9 @@ func (w *Webhooks) send(
 		if err != nil {
 			return domain.WebhookDelivery{}, err
 		}
+		if !webhook.Wants(notice.Event) {
+			return domain.WebhookDelivery{}, nil
+		}
 		status, sendErr := w.sender.Send(ctx, domain.WebhookMessage{
 			ID: messageID, URL: webhook.URL, Secret: webhook.Secret, Notice: notice,
 		})
