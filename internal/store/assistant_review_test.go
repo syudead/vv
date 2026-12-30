@@ -51,18 +51,6 @@ func TestFindTagReviewSetsPairsNearNamesOnly(t *testing.T) {
 	}
 }
 
-func TestFindPeopleReviewSetsPairsAnEqualFoldedAliasOnly(t *testing.T) {
-	db := migratedDB(t)
-	hanako := createPerson(t, db, "山田花子", "Hanako Yamada")
-	other := createPerson(t, db, "ＨＡＮＡＫＯ　ＹＡＭＡＤＡ")
-	createPerson(t, db, "Alice")
-	createPerson(t, db, "Alicia")
-
-	if got, want := reviewSetKeys(t, db, domain.AssistantReviewPeople), []string{pairKey(hanako.ID, other.ID)}; !slices.Equal(got, want) {
-		t.Errorf("people sets = %v, want %v", got, want)
-	}
-}
-
 func TestFindReviewSetsReadTitlesThroughABundleUserKey(t *testing.T) {
 	db := migratedDB(t)
 	ctx := context.Background()
@@ -75,23 +63,14 @@ func TestFindReviewSetsReadTitlesThroughABundleUserKey(t *testing.T) {
 	execSQL(t, db, `insert into video_bundle_members (content_key, bundle_id, added_at) values ('k1', 1, 1), ('k2', 1, 1)`)
 	tags := createTags(t, db, "selfie", "selfy")
 	execSQL(t, db, `insert into video_tags (content_key, tag_id, created_at) values ('bundle:1', ?, 1)`, tags[0])
-	hanako := createPerson(t, db, "Hanako")
-	createPerson(t, db, "ＨＡＮＡＫＯ")
-	execSQL(t, db, `insert into video_work_people (content_key, role, position, person_id) values ('bundle:1', 'performer', 0, ?)`,
-		hanako.ID)
 
-	for _, tc := range []struct {
-		kind domain.AssistantReviewKind
-		id   int64
-	}{{domain.AssistantReviewTags, tags[0]}, {domain.AssistantReviewPeople, hanako.ID}} {
-		sets, err := db.Assistant().FindReviewSets(ctx, tc.kind)
-		if err != nil || len(sets) != 1 {
-			t.Fatalf("%s sets = %+v, %v", tc.kind, sets, err)
-		}
-		for _, m := range sets[0].Members {
-			if m.ID == tc.id && !slices.Equal(m.Titles, []string{"Trip 1", "Trip 1 HD"}) {
-				t.Errorf("%s member %d titles = %v, want the bundled versions' titles", tc.kind, m.ID, m.Titles)
-			}
+	sets, err := db.Assistant().FindReviewSets(ctx, domain.AssistantReviewTags)
+	if err != nil || len(sets) != 1 {
+		t.Fatalf("sets = %+v, %v", sets, err)
+	}
+	for _, m := range sets[0].Members {
+		if m.ID == tags[0] && !slices.Equal(m.Titles, []string{"Trip 1", "Trip 1 HD"}) {
+			t.Errorf("member %d titles = %v, want the bundled versions' titles", m.ID, m.Titles)
 		}
 	}
 }
@@ -190,7 +169,7 @@ func TestStartReviewRunAnswersTheRunningRunOfTheKind(t *testing.T) {
 	if err != nil || started || again.ID != first.ID || again.Request != "タグを整理して" {
 		t.Errorf("second start = %+v, %v, %v; want the running run", again, started, err)
 	}
-	if _, started, err := db.Assistant().StartReviewRun(ctx, domain.AssistantReviewPeople, "人物", assistantNow); err != nil || !started {
+	if _, started, err := db.Assistant().StartReviewRun(ctx, domain.AssistantReviewWorks, "作品", assistantNow); err != nil || !started {
 		t.Errorf("another kind: started = %v, %v", started, err)
 	}
 	if recovered, err := db.Assistant().RecoverReviewRuns(ctx, assistantNow); err != nil || recovered != 2 {

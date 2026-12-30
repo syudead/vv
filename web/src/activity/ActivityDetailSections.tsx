@@ -13,27 +13,14 @@ import {
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
-import type {
-  ActivityDetail,
-  ActivityEntry,
-  ActivityFaceLink,
-  ActivityPipelineRef,
-  ActivityTag,
-  ActivityUndoRequest,
-} from "../api/activity";
+import type { ActivityDetail, ActivityEntry, ActivityPipelineRef } from "../api/activity";
 import { formatDateTime, t } from "../i18n";
 import { cn } from "../lib/cn";
 import { useBackgroundPaused } from "../shell/BackgroundProvider";
 import { PageSection } from "../ui/patterns/page-section";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/shadcn/tooltip";
 import { JudgementEvidence } from "../versions/JudgementEvidence";
-import {
-  FaceLinkFace,
-  MarkIcon,
-  OperationButton,
-  ResultText,
-  StatusIcon,
-} from "./ActivityCard";
+import { MarkIcon, OperationButton, ResultText, StatusIcon } from "./ActivityCard";
 import {
   memberResult,
   memberTitle,
@@ -41,14 +28,14 @@ import {
   stageLines,
   type StageView,
 } from "./activityDetail";
-import { entryOperations, faceLinkName, subjectText } from "./activityEntry";
+import { entryOperations, subjectText } from "./activityEntry";
 
 /** One operation runs at a time on the page; every Retry and Undo waits for its refetch. */
 export interface DetailOperations {
   pending: string | null;
   run: (key: string, send: () => Promise<void>) => void;
   retry: (entry: ActivityEntry) => Promise<void>;
-  undo: (entry: ActivityEntry, part?: ActivityUndoRequest) => Promise<void>;
+  undo: (entry: ActivityEntry) => Promise<void>;
 }
 
 interface IconOperationProps {
@@ -235,138 +222,6 @@ export function StagesSection({ entry }: { entry: ActivityDetail }) {
       ) : (
         lines.map((line) => <StageRow key={line.stage} line={line} />)
       )}
-    </PageSection>
-  );
-}
-
-function TagRow({
-  entry,
-  tag,
-  undoable,
-  ops,
-}: {
-  entry: ActivityEntry;
-  tag: ActivityTag;
-  undoable: boolean;
-  ops: DetailOperations;
-}) {
-  return (
-    <DetailRow
-      icon={<span className="size-4" />}
-      title={
-        <span className={cn(tag.undone && "text-muted-foreground line-through")}>
-          {tag.name}
-        </span>
-      }
-      actions={
-        undoable ? (
-          <IconOperation
-            ops={ops}
-            opKey={`tag-${String(tag.id)}`}
-            label={t.activity.detail.undoTag(tag.name)}
-            icon={Undo2}
-            send={() => ops.undo(entry, { tagId: tag.id })}
-          />
-        ) : undefined
-      }
-    >
-      <span className="text-muted-foreground">
-        {tag.suggested && <>{t.activity.result.suggested} </>}
-        <span className="text-foreground tabular-nums">
-          {t.activity.percent(tag.probability)}
-        </span>
-      </span>
-    </DetailRow>
-  );
-}
-
-/** An auto-tagging run's tags with their probabilities, each undone on its own. */
-export function TagsSection({
-  entry,
-  ops,
-}: {
-  entry: ActivityDetail;
-  ops: DetailOperations;
-}) {
-  const tags = entry.tags ?? [];
-  if (entry.kind !== "auto_tag" || tags.length === 0) return null;
-  const undoable = new Set(entryOperations(entry).undoTags.map((tag) => tag.id));
-  return (
-    <PageSection title={t.activity.detail.section.tags}>
-      {tags.map((tag) => (
-        <TagRow
-          key={tag.id}
-          entry={entry}
-          tag={tag}
-          undoable={undoable.has(tag.id)}
-          ops={ops}
-        />
-      ))}
-    </PageSection>
-  );
-}
-
-function FaceLinkTitle({ link, here }: { link: ActivityFaceLink; here: string }) {
-  const name = faceLinkName(link);
-  const quiet = link.person?.provisional !== false;
-  return (
-    <span>
-      {link.undone ? (
-        <span className="text-muted-foreground line-through">{name}</span>
-      ) : link.person === undefined ? (
-        <span className="text-muted-foreground">{name}</span>
-      ) : (
-        <Link
-          to={`/people/${String(link.person.id)}`}
-          state={{ from: here }}
-          className={cn("hover:underline", quiet && "text-muted-foreground")}
-        >
-          {name}
-        </Link>
-      )}
-      {link.createdPerson && (
-        <span className="text-muted-foreground"> {t.activity.detail.newPerson}</span>
-      )}
-    </span>
-  );
-}
-
-/** A face analysis's links, as the tags of an auto-tagging run: each undone on its own. */
-export function PeopleSection({
-  entry,
-  ops,
-  here,
-}: {
-  entry: ActivityDetail;
-  ops: DetailOperations;
-  /** Return URL for the person pages opened from a row. */
-  here: string;
-}) {
-  const links = entry.faceLinks ?? [];
-  if (entry.kind !== "face_analysis" || links.length === 0) return null;
-  const undoable = new Set(
-    entryOperations(entry).undoLinks.map((link) => link.appearanceId),
-  );
-  return (
-    <PageSection title={t.activity.detail.section.people}>
-      {links.map((link) => (
-        <DetailRow
-          key={link.appearanceId}
-          icon={<FaceLinkFace link={link} />}
-          title={<FaceLinkTitle link={link} here={here} />}
-          actions={
-            undoable.has(link.appearanceId) ? (
-              <IconOperation
-                ops={ops}
-                opKey={`link-${String(link.appearanceId)}`}
-                label={t.activity.detail.undoLink(faceLinkName(link))}
-                icon={Undo2}
-                send={() => ops.undo(entry, { appearanceId: link.appearanceId })}
-              />
-            ) : undefined
-          }
-        />
-      ))}
     </PageSection>
   );
 }

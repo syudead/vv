@@ -87,30 +87,14 @@ export type VersionCandidatePage = components["schemas"]["VersionCandidatePage"]
 export type LibraryGroup = components["schemas"]["LibraryGroup"];
 export type TranscodingSettings = components["schemas"]["TranscodingSettings"];
 export type NetworkSettings = components["schemas"]["NetworkSettings"];
-export type PluginProxySettings = components["schemas"]["PluginProxySettings"];
 export type AutoImportSettings = components["schemas"]["AutoImportSettings"];
 export type VersionJudgingSettings = components["schemas"]["VersionJudgingSettings"];
-export type AutoTaggingSettings = components["schemas"]["AutoTaggingSettings"];
 export type CheckResult = components["schemas"]["CheckResult"];
 export type OllamaSettings = components["schemas"]["OllamaSettings"];
 export type UpdateOllamaSettings = components["schemas"]["UpdateOllamaSettingsRequest"];
 export type OllamaModelList = components["schemas"]["OllamaModelList"];
 export type OllamaModel = components["schemas"]["OllamaModel"];
-export type ComfyUISettings = components["schemas"]["ComfyUISettings"];
-export type UpdateComfyUISettings = components["schemas"]["UpdateComfyUISettingsRequest"];
-export type ComfyUIMissingItem = components["schemas"]["ComfyUIMissingItem"];
-export type ThumbnailEditReadiness = components["schemas"]["ThumbnailEditReadiness"];
-export type ThumbnailEdit = components["schemas"]["ThumbnailEdit"];
-export type ThumbnailEditState = components["schemas"]["ThumbnailEditState"];
-export type ThumbnailEditFailure = components["schemas"]["ThumbnailEditFailure"];
-export type AutoTaggingScope = components["schemas"]["StartAutoTaggingRequest"]["scope"];
-export type UpdateAutoTaggingSettings =
-  components["schemas"]["UpdateAutoTaggingSettingsRequest"];
 export type FolderWatch = components["schemas"]["FolderWatch"];
-export type FaceRecognitionSettings = components["schemas"]["FaceRecognitionSettings"];
-export type FaceRecognizer = components["schemas"]["FaceRecognizer"];
-export type FaceRecognitionScope =
-  components["schemas"]["StartFaceRecognitionRequest"]["scope"];
 export type VideoEncoderChoice = components["schemas"]["VideoEncoderChoice"];
 export type VideoEncoder = components["schemas"]["VideoEncoder"];
 export type EncoderAvailability = components["schemas"]["EncoderAvailability"];
@@ -152,12 +136,6 @@ export interface RequestFailedDetails {
   tagName?: string;
   /** Server field path, such as code or dates[0].date. */
   field?: string;
-  /** First 300 characters of the plugin error message. */
-  pluginMessage?: string;
-  host?: string;
-  settingKeys?: readonly string[];
-  /** The person's links a plugin handles; only for person_link_ambiguous. */
-  links?: readonly string[];
   /** Base64 SHA-256 of a certificate's SPKI; for certificate_untrusted and fingerprint_changed. */
   fingerprint?: string;
   /** The name of the read VVMDM that is not connected or that refused. */
@@ -172,10 +150,6 @@ export class RequestFailed extends Error {
   readonly limit: number | undefined;
   readonly tagName: string | undefined;
   readonly field: string | undefined;
-  readonly pluginMessage: string | undefined;
-  readonly host: string | undefined;
-  readonly settingKeys: readonly string[] | undefined;
-  readonly links: readonly string[] | undefined;
   readonly fingerprint: string | undefined;
   readonly peer: string | undefined;
 
@@ -193,10 +167,6 @@ export class RequestFailed extends Error {
     this.limit = details.limit;
     this.tagName = details.tagName;
     this.field = details.field;
-    this.pluginMessage = details.pluginMessage;
-    this.host = details.host;
-    this.settingKeys = details.settingKeys;
-    this.links = details.links;
     this.fingerprint = details.fingerprint;
     this.peer = details.peer;
   }
@@ -274,12 +244,6 @@ export async function readJson<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
-function stringArray(value: unknown): readonly string[] | undefined {
-  return Array.isArray(value) && value.every((item) => typeof item === "string")
-    ? (value as string[])
-    : undefined;
-}
-
 function optionalString(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
@@ -303,11 +267,6 @@ export async function toRequestFailed(response: Response): Promise<RequestFailed
       limit: typeof body.limit === "number" ? body.limit : undefined,
       tagName: typeof body.tagName === "string" ? body.tagName : undefined,
       field: typeof body.field === "string" ? body.field : undefined,
-      pluginMessage:
-        typeof body.pluginMessage === "string" ? body.pluginMessage : undefined,
-      host: typeof body.host === "string" ? body.host : undefined,
-      settingKeys: stringArray(body.settingKeys),
-      links: stringArray(body.links),
       fingerprint: optionalString(body.fingerprint),
       peer: optionalString(body.peer),
     },
@@ -880,26 +839,6 @@ export function updateNetworkSettings(
   });
 }
 
-/** Empty means no proxy; available in every build. */
-export function getPluginProxySettings(
-  signal?: AbortSignal,
-): Promise<PluginProxySettings> {
-  return request<PluginProxySettings>("/api/settings/plugin-proxy", { signal });
-}
-
-/** Empty clears the proxy; invalid values return 400 invalid_request. */
-export function updatePluginProxySettings(
-  url: string,
-  signal?: AbortSignal,
-): Promise<PluginProxySettings> {
-  return request<PluginProxySettings>("/api/settings/plugin-proxy", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url }),
-    signal,
-  });
-}
-
 export function getAutoImportSettings(signal?: AbortSignal): Promise<AutoImportSettings> {
   return request<AutoImportSettings>("/api/settings/auto-import", { signal });
 }
@@ -937,26 +876,6 @@ export function updateVersionJudgingSettings(
   });
 }
 
-export function getAutoTaggingSettings(
-  signal?: AbortSignal,
-): Promise<AutoTaggingSettings> {
-  return request<AutoTaggingSettings>("/api/settings/auto-tagging", { signal });
-}
-
-/** Save without starting classification. */
-export function updateAutoTaggingSettings(
-  settings: UpdateAutoTaggingSettings,
-  signal?: AbortSignal,
-): Promise<AutoTaggingSettings> {
-  return request<AutoTaggingSettings>("/api/settings/auto-tagging", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(settings),
-    signal,
-  });
-}
-
-/** Connection settings are independent of whether auto-tagging is enabled. */
 export function getOllamaSettings(signal?: AbortSignal): Promise<OllamaSettings> {
   return request<OllamaSettings>("/api/settings/ollama", { signal });
 }
@@ -992,262 +911,6 @@ export function checkOllama(signal?: AbortSignal): Promise<CheckResult> {
     method: "POST",
     signal,
   });
-}
-
-/** Return only whether an API key exists, never its value; absent provider means unconfigured. */
-export function getComfyUISettings(signal?: AbortSignal): Promise<ComfyUISettings> {
-  return request<ComfyUISettings>("/api/settings/comfyui", { signal });
-}
-
-/** Omitted apiKey preserves the saved key; empty clears it. */
-export function updateComfyUISettings(
-  settings: UpdateComfyUISettings,
-  signal?: AbortSignal,
-): Promise<ComfyUISettings> {
-  return request<ComfyUISettings>("/api/settings/comfyui", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(settings),
-    signal,
-  });
-}
-
-/** Check the saved connection and required nodes/models; return missing dependencies in missing. */
-export function checkComfyUI(signal?: AbortSignal): Promise<CheckResult> {
-  return request<CheckResult>("/api/settings/comfyui/check", {
-    method: "POST",
-    signal,
-  });
-}
-
-/** connection means configured, not successfully tested. */
-export function getThumbnailEditReadiness(
-  signal?: AbortSignal,
-): Promise<ThumbnailEditReadiness> {
-  return request<ThumbnailEditReadiness>("/api/thumbnail-edits/readiness", { signal });
-}
-
-export type ThumbnailEditStart =
-  { source: "frame"; positionMs: number } | { source: "thumbnail" };
-
-/** Starting replaces any existing session for this video; the response fixes source image and mask dimensions. */
-export function startThumbnailEdit(
-  videoId: number,
-  start: ThumbnailEditStart,
-  signal?: AbortSignal,
-): Promise<ThumbnailEdit> {
-  return request<ThumbnailEdit>(`/api/videos/${String(videoId)}/thumbnail-edits`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(start),
-    signal,
-  });
-}
-
-/** Start from an image the page drew, such as a preview's framing; the session needs no media file. */
-export function startThumbnailEditFromImage(
-  videoId: number,
-  image: Blob,
-  signal?: AbortSignal,
-): Promise<ThumbnailEdit> {
-  const form = new FormData();
-  form.append("image", image, "framing.png");
-  return request<ThumbnailEdit>(`/api/videos/${String(videoId)}/thumbnail-edits/image`, {
-    method: "POST",
-    body: form,
-    signal,
-  });
-}
-
-/** The session's starting image, a PNG at frameWidth × frameHeight. */
-export async function getThumbnailEditFrame(
-  editId: string,
-  signal?: AbortSignal,
-): Promise<Blob> {
-  const response = await apiFetch(thumbnailEditPath(editId, "/frame"), { signal });
-  if (!response.ok) throw await toRequestFailed(response);
-  return response.blob();
-}
-
-/** The provider's output as it came, before it is fitted to the video. */
-export async function getThumbnailEditResult(
-  editId: string,
-  signal?: AbortSignal,
-): Promise<Blob> {
-  const response = await apiFetch(thumbnailEditPath(editId, "/result"), { signal });
-  if (!response.ok) throw await toRequestFailed(response);
-  return response.blob();
-}
-
-function thumbnailEditPath(editId: string, suffix = ""): string {
-  return `/api/thumbnail-edits/${encodeURIComponent(editId)}${suffix}`;
-}
-
-/** Reads renew the five-minute session lease; ended sessions return thumbnail_edit_not_found. */
-export function getThumbnailEdit(
-  editId: string,
-  signal?: AbortSignal,
-): Promise<ThumbnailEdit> {
-  return request<ThumbnailEdit>(thumbnailEditPath(editId), { signal });
-}
-
-export interface ThumbnailEditRun {
-  /** Up to 4,000 characters. */
-  prompt?: string;
-  /** Frame-sized PNG with opaque white paint over opaque black. */
-  mask?: Blob;
-  /** PNG, JPEG, or WebP up to 20 MiB. */
-  reference?: Blob;
-}
-
-/** Starting cancels an active run; let the browser set multipart Content-Type and its boundary. */
-export function runThumbnailEdit(
-  editId: string,
-  run: ThumbnailEditRun,
-  signal?: AbortSignal,
-): Promise<ThumbnailEdit> {
-  const form = new FormData();
-  if (run.prompt !== undefined) {
-    form.append("prompt", run.prompt);
-  }
-  if (run.mask !== undefined) {
-    form.append("mask", run.mask, "mask.png");
-  }
-  if (run.reference !== undefined) {
-    form.append("reference", run.reference, "reference");
-  }
-  return request<ThumbnailEdit>(thumbnailEditPath(editId, "/runs"), {
-    method: "POST",
-    body: form,
-    signal,
-  });
-}
-
-/** Cancel an active run without changing the thumbnail; otherwise return current state. */
-export function cancelThumbnailEdit(
-  editId: string,
-  signal?: AbortSignal,
-): Promise<ThumbnailEdit> {
-  return request<ThumbnailEdit>(thumbnailEditPath(editId, "/cancel"), {
-    method: "POST",
-    signal,
-  });
-}
-
-/** Idempotently discard; keepalive allows submission while leaving the page. */
-export async function discardThumbnailEdit(editId: string): Promise<void> {
-  const response = await apiFetch(thumbnailEditPath(editId), {
-    method: "DELETE",
-    keepalive: true,
-  });
-  if (!response.ok) {
-    throw await toRequestFailed(response);
-  }
-}
-
-/** Run one classification; loading the model may take several minutes. */
-export function checkAutoTaggingClassifier(signal?: AbortSignal): Promise<CheckResult> {
-  return request<CheckResult>("/api/auto-tagging/check", { method: "POST", signal });
-}
-
-/** Queue a feature's analysis run and return the queued count. */
-async function queueRun(
-  path: string,
-  scope: "missing" | "all",
-  signal?: AbortSignal,
-): Promise<number> {
-  const result = await request<{ queued: number }>(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ scope }),
-    signal,
-  });
-  return result.queued;
-}
-
-export function startAutoTagging(
-  scope: AutoTaggingScope,
-  signal?: AbortSignal,
-): Promise<number> {
-  return queueRun("/api/auto-tagging/runs", scope, signal);
-}
-
-export function getFaceRecognitionSettings(
-  signal?: AbortSignal,
-): Promise<FaceRecognitionSettings> {
-  return request<FaceRecognitionSettings>("/api/settings/face-recognition", { signal });
-}
-
-/** Turning on starts the download; a changed recognizer queues every video again. */
-export function updateFaceRecognitionSettings(
-  settings: { enabled: boolean; recognizer: FaceRecognizer },
-  signal?: AbortSignal,
-): Promise<FaceRecognitionSettings> {
-  return request<FaceRecognitionSettings>("/api/settings/face-recognition", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(settings),
-    signal,
-  });
-}
-
-/** Start the download again after a failure; answers with the settings body. */
-export function downloadFaceRuntime(
-  signal?: AbortSignal,
-): Promise<FaceRecognitionSettings> {
-  return request<FaceRecognitionSettings>("/api/face-recognition/download", {
-    method: "POST",
-    signal,
-  });
-}
-
-/** Delete every person and all face data; answers what it deleted and how many videos it queued. */
-export function clearPeople(
-  signal?: AbortSignal,
-): Promise<components["schemas"]["PeopleCleared"]> {
-  return request<components["schemas"]["PeopleCleared"]>("/api/people", {
-    method: "DELETE",
-    signal,
-  });
-}
-
-export function startFaceRecognition(
-  scope: FaceRecognitionScope,
-  signal?: AbortSignal,
-): Promise<number> {
-  return queueRun("/api/face-recognition/runs", scope, signal);
-}
-
-/** Return false if this video is already queued or running. */
-export async function autoTagVideo(id: number, signal?: AbortSignal): Promise<boolean> {
-  const result = await request<components["schemas"]["AutoTagVideoResult"]>(
-    `/api/videos/${String(id)}/auto-tag`,
-    { method: "POST", signal },
-  );
-  return result.queued;
-}
-
-export async function confirmVideoTag(id: number, tagId: number): Promise<void> {
-  await settleVideoTag(id, tagId, "confirm");
-}
-
-/** Reject the tentative assignment and prevent auto-tagging from restoring it. */
-export async function rejectVideoTag(id: number, tagId: number): Promise<void> {
-  await settleVideoTag(id, tagId, "reject");
-}
-
-async function settleVideoTag(
-  id: number,
-  tagId: number,
-  action: "confirm" | "reject",
-): Promise<void> {
-  const response = await apiFetch(
-    `/api/videos/${String(id)}/tags/${String(tagId)}/${action}`,
-    { method: "POST" },
-  );
-  if (!response.ok) {
-    throw await toRequestFailed(response);
-  }
 }
 
 export function getAccount(signal?: AbortSignal): Promise<Account> {

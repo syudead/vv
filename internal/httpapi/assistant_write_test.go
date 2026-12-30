@@ -10,20 +10,18 @@ import (
 
 func TestWriteCallSplitsASchemaRowsArgumentsAfterValidation(t *testing.T) {
 	runner := &ActionRunner{}
-	call, err := runner.WriteCall("moveFaceAppearances",
-		json.RawMessage(`{"id":"11","body":{"targetId":12,"appearanceIds":[101,102]}}`))
+	call, err := runner.WriteCall("putVideoProgress", json.RawMessage(`{"id":"11","body":{"positionMs":1500}}`))
 	if err != nil {
 		t.Fatalf("WriteCall() error = %v", err)
 	}
-	ids, _ := call.Body["appearanceIds"].([]any)
-	if call.ActionID != "moveFaceAppearances" || call.Path["id"] != "11" || call.Body["targetId"] != float64(12) || len(ids) != 2 {
+	if call.ActionID != "putVideoProgress" || call.Path["id"] != "11" || call.Body["positionMs"] != float64(1500) {
 		t.Fatalf("call = %+v", call)
 	}
 	for name, args := range map[string]string{
-		"a body without targetId": `{"id":11,"body":{"appearanceIds":[101]}}`,
-		"no path id":              `{"body":{"targetId":12,"appearanceIds":[101]}}`,
+		"a body without positionMs": `{"id":11,"body":{}}`,
+		"no path id":                `{"body":{"positionMs":1500}}`,
 	} {
-		if _, err := runner.WriteCall("moveFaceAppearances", json.RawMessage(args)); !errors.Is(err, domain.ErrAssistantInvalidArguments) {
+		if _, err := runner.WriteCall("putVideoProgress", json.RawMessage(args)); !errors.Is(err, domain.ErrAssistantInvalidArguments) {
 			t.Errorf("%s: error = %v, want invalid arguments", name, err)
 		}
 	}

@@ -101,22 +101,6 @@ describe("entryResult", () => {
     );
   });
 
-  it("lists the auto-tagging tags and marks a suggested one", () => {
-    expect(
-      resultText(
-        entry({
-          kind: "auto_tag",
-          feature: "auto_tagging",
-          decider: "ai",
-          tags: [
-            { id: 1, name: "cat", suggested: false, probability: 0.91, undone: false },
-            { id: 2, name: "dog", suggested: true, probability: 0.6, undone: false },
-          ],
-        }),
-      ),
-    ).toBe("+ cat 91% · + dog 60% (suggested)");
-  });
-
   it("adds the undone and not-in-the-library suffixes", () => {
     expect(
       resultText(

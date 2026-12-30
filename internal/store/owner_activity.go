@@ -218,35 +218,3 @@ func ownerDoneEntry(kind domain.ActivityKind, subject domain.ActivitySubject, de
 		Detail: detail, Decider: domain.ActivityByOwner,
 	}
 }
-
-// RecordWorkInfoFetch records completed or failed fetches without offering retry; missing videos return domain.ErrNotFound.
-func (s *OverrideStore) RecordWorkInfoFetch(ctx context.Context, videoID int64, failure string) error {
-	tx, err := s.db.sql.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("cannot record the work-information fetch: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	key, err := writableContentKeyOf(ctx, tx, videoID)
-	if err != nil {
-		return err
-	}
-	if key == "" {
-		return domain.ErrNotFound
-	}
-	subject, err := videoActivitySubject(ctx, tx, videoID)
-	if err != nil {
-		return err
-	}
-	entry := ownerDoneEntry(domain.ActivityWorkInfoFetch, subject, failure)
-	if failure != "" {
-		entry.Outcome = domain.ActivityOutcomeFailed
-	}
-	c := &changes{}
-	if _, err := recordActivity(ctx, tx, c, entry, time.Now()); err != nil {
-		return err
-	}
-	if err := s.db.commit(ctx, tx, c); err != nil {
-		return fmt.Errorf("cannot record the work-information fetch: %w", err)
-	}
-	return nil
-}

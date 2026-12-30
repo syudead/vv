@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { encodeReferenceURL } from "../../player/thumbnailEdit/editRules";
+import { encodeObjectUrl } from "../../lib/objectUrl";
 
 /** How the screen can show a given file. */
 export type FileKind = "image" | "video" | "file";
@@ -18,7 +18,7 @@ export function useFilePreview(file: File, kinds: readonly FileKind[]): string |
   useEffect(() => {
     if (!shown) return;
     const objectUrl = URL.createObjectURL(file);
-    setUrl(encodeReferenceURL(objectUrl));
+    setUrl(encodeObjectUrl(objectUrl));
     return () => {
       URL.revokeObjectURL(objectUrl);
       setUrl(null);

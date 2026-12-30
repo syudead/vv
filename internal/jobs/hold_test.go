@@ -130,12 +130,12 @@ func TestSchedulerGrantsNothingAfterAHoldDuringARound(t *testing.T) {
 // except a kind whose feature is off.
 func TestSchedulerCreatedHeldGrantsAfterReleaseExceptFeaturePausedKinds(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		queue := newFakeQueue(domain.Job{ID: 1, Kind: domain.JobAutoTag}, domain.Job{ID: 2, Kind: domain.JobProbe})
+		queue := newFakeQueue(domain.Job{ID: 1, Kind: domain.JobVersionJudge}, domain.Job{ID: 2, Kind: domain.JobProbe})
 		jobs := newBlockingJobs()
 		scheduler, stop := startScheduler(Options{
 			Queue: queue, Handlers: jobs.handlers(), CPUSlots: 1, Held: true,
 			Paused: func(context.Context) (map[domain.JobKind]bool, error) {
-				return map[domain.JobKind]bool{domain.JobAutoTag: true}, nil
+				return map[domain.JobKind]bool{domain.JobVersionJudge: true}, nil
 			},
 		})
 		defer stop()
@@ -149,7 +149,7 @@ func TestSchedulerCreatedHeldGrantsAfterReleaseExceptFeaturePausedKinds(t *testi
 		if got, want := jobs.ids(), []int64{2}; !slices.Equal(got, want) {
 			t.Fatalf("running after the release = %v, want %v", got, want)
 		}
-		if n := queue.claimed(domain.JobAutoTag); n != 0 {
+		if n := queue.claimed(domain.JobVersionJudge); n != 0 {
 			t.Fatalf("claims of a kind whose feature is off = %d, want 0", n)
 		}
 	})

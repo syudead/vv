@@ -178,14 +178,6 @@ type NetworkSettings interface {
 	SetLANAccess(ctx context.Context, allowed bool) (domain.NetworkSettings, error)
 }
 
-// PluginProxySettings supplies the work-info plugin proxy URL; implemented by
-// app.WorkInfoPluginProxy.
-type PluginProxySettings interface {
-	URL(ctx context.Context) (string, error)
-
-	SetURL(ctx context.Context, raw string) (string, error)
-}
-
 // AutoImportSettings supplies auto-import preferences and watcher state; implemented by
 // app.AutoImport.
 type AutoImportSettings interface {
@@ -321,8 +313,6 @@ type Options struct {
 	Visibility Visibility
 	// Nil VideoEdits makes the bulk edit routes fail with 500.
 	VideoEdits VideoEdits
-	// Nil VideoCodeEdits makes the code table routes fail with 500.
-	VideoCodeEdits VideoCodeEdits
 
 	Favorites Favorites
 
@@ -362,18 +352,11 @@ type Options struct {
 	// Only desktop builds supply NetworkSettings; nil yields 404.
 	NetworkSettings NetworkSettings
 
-	PluginProxy PluginProxySettings
-
 	AutoImport AutoImportSettings
 	// Nil Background makes the background work routes fail with 500.
 	Background BackgroundWork
 
-	AutoTagging AutoTagging
-	Onboarding  Onboarding
-	// Nil FaceRecognition makes the face recognition settings routes fail with 500.
-	FaceRecognition FaceRecognition
-	// Nil FaceAnalysis makes the face analysis runs route fail with 500.
-	FaceAnalysis   FaceAnalysis
+	Onboarding     Onboarding
 	VersionJudging VersionJudging
 	VersionReview  VersionJudgeReview
 
@@ -381,9 +364,8 @@ type Options struct {
 	// Nil Assistant makes the assistant proposal routes fail with 500.
 	Assistant AssistantProposals
 
-	ComfyUI ComfyUIConnection
-
-	ThumbnailEdits ThumbnailEdits
+	// Nil VideoFrames makes the frame route fail with 500.
+	VideoFrames VideoFrames
 
 	ThumbnailUploads ThumbnailUploads
 	// Nil PersonImages makes the person image routes fail with 500.
@@ -391,7 +373,6 @@ type Options struct {
 	// Nil ImageSearch makes the image search route fail with 500.
 	ImageSearch ImageSearch
 
-	WorkInfoPlugins WorkInfoPlugins
 	// Nil TranscodeProbes disables persistence, requiring uncached videos to be probed on every
 	// transcode.
 	TranscodeProbes TranscodeProbeWriter
@@ -450,7 +431,6 @@ type server struct {
 	mediaInfo        MediaInfoReader
 	visibility       Visibility
 	videoEdits       VideoEdits
-	codeEdits        VideoCodeEdits
 	favorites        Favorites
 	playlists        Playlists
 
@@ -472,23 +452,17 @@ type server struct {
 
 	transcodeSettings TranscodeSettings
 	networkSettings   NetworkSettings
-	pluginProxy       PluginProxySettings
 	autoImport        AutoImportSettings
 	background        BackgroundWork
-	autoTagging       AutoTagging
-	faceRecognition   FaceRecognition
-	faceAnalysis      FaceAnalysis
 	onboarding        Onboarding
 	versionJudging    VersionJudging
 	versionReview     VersionJudgeReview
 	ollama            OllamaConnection
 	assistant         AssistantProposals
-	comfyUI           ComfyUIConnection
-	thumbnailEdits    ThumbnailEdits
+	frames            VideoFrames
 	thumbnailUploads  ThumbnailUploads
 	personImages      PersonImages
 	imageSearch       ImageSearch
-	workInfoPlugins   WorkInfoPlugins
 	// thumbnailUploadBuffers bounds aggregate concurrent upload memory.
 	thumbnailUploadBuffers *semaphore.Weighted
 
@@ -556,7 +530,6 @@ func NewServer(opts Options) (http.Handler, *ActionRunner) {
 		mediaInfo:              opts.MediaInfo,
 		visibility:             opts.Visibility,
 		videoEdits:             opts.VideoEdits,
-		codeEdits:              opts.VideoCodeEdits,
 		favorites:              opts.Favorites,
 		playlists:              opts.Playlists,
 		playlistPlayback:       opts.PlaylistPlayback,
@@ -577,23 +550,17 @@ func NewServer(opts Options) (http.Handler, *ActionRunner) {
 		transcodeProbes:        opts.TranscodeProbes,
 		transcodeSettings:      opts.TranscodeSettings,
 		networkSettings:        opts.NetworkSettings,
-		pluginProxy:            opts.PluginProxy,
 		autoImport:             opts.AutoImport,
 		background:             opts.Background,
-		autoTagging:            opts.AutoTagging,
-		faceRecognition:        opts.FaceRecognition,
-		faceAnalysis:           opts.FaceAnalysis,
 		onboarding:             opts.Onboarding,
 		versionJudging:         opts.VersionJudging,
 		versionReview:          opts.VersionReview,
 		ollama:                 opts.Ollama,
 		assistant:              opts.Assistant,
-		comfyUI:                opts.ComfyUI,
-		thumbnailEdits:         opts.ThumbnailEdits,
+		frames:                 opts.VideoFrames,
 		thumbnailUploads:       opts.ThumbnailUploads,
 		personImages:           opts.PersonImages,
 		imageSearch:            opts.ImageSearch,
-		workInfoPlugins:        opts.WorkInfoPlugins,
 		thumbnailUploadBuffers: newThumbnailUploadBuffers(),
 		transcodeStarts:        newTranscodeStarts(),
 		artifacts:              opts.Artifacts,
@@ -710,8 +677,7 @@ func (s *server) mutationBoundary(next http.Handler) http.Handler {
 }
 
 func requiresJSONBody(r *http.Request) bool {
-	return requiresCreditJSONBody(r.Method, r.URL.Path) || isWorkInfoPluginJSONBody(r) || isWorkInfoFetchJSONPost(r) ||
-		isActivityUndoPost(r) || isAssistantReviewDecision(r) || requiresOtherJSONBody(r)
+	return requiresCreditJSONBody(r.Method, r.URL.Path) || isAssistantReviewDecision(r) || requiresOtherJSONBody(r)
 }
 
 // isAssistantReviewDecision matches adopting and rejecting a review run's candidates.
@@ -738,9 +704,6 @@ func requiresOtherJSONBody(r *http.Request) bool {
 
 // idActionBodyPaths are the POST {prefix}{id}/{action} paths that take a JSON body.
 var idActionBodyPaths = []struct{ prefix, action string }{
-	{"/api/videos/", "thumbnail-edits"},
-	{"/api/peer/videos/", "fetched-work-info"},
-	{"/api/peer/people/", "fetched-person"},
 	{"/api/peer/links/", "certificate"},
 	{"/api/virtual-videos/", "merge"},
 	{"/api/assistant/proposals/", "execute"},
@@ -750,11 +713,9 @@ func requiresPostJSONBody(path string) bool {
 	switch path {
 	case "/api/media-folders", "/api/scans", "/api/scans/rescan", "/api/tags", "/api/tags/batch", "/api/tags/impact", "/api/tag-kinds",
 		"/api/video-tags", "/api/video-tags/summary", "/api/video-edits", "/api/video-edits/summary",
-		"/api/video-edits/provisional-matches",
-		"/api/video-code-edits", "/api/video-code-edits/summary", "/api/work-info-fill-targets",
 		"/api/video-bundles", "/api/version-candidates/dismiss", "/api/version-candidates/rejudge", "/api/virtual-videos", "/api/auth/setup", "/api/auth/login", "/api/api-tokens", "/api/webhooks", "/api/v1/video-tags",
 		"/api/v1/video-display-names", "/api/v1/video-thumbnails", "/api/v1/tags/merge", "/api/v1/tags/rename",
-		"/api/v1/tags/synonyms", "/api/v1/tags/batch", "/api/auto-tagging/runs", "/api/face-recognition/runs", "/api/onboarding/interests", "/api/playlists", "/api/groups", "/api/smart-folders", "/api/collections/delete",
+		"/api/v1/tags/synonyms", "/api/v1/tags/batch", "/api/onboarding/interests", "/api/playlists", "/api/groups", "/api/smart-folders", "/api/collections/delete",
 		"/api/organize/reorder", "/api/organize/group", "/api/organize/move", "/api/organize/bundle", "/api/organize/merge", "/api/organize/undo",
 		"/api/assistant/turns",
 		"/api/v1/video-work-info", "/api/v1/people", "/api/v1/people/update", "/api/v1/people/merge",
@@ -763,7 +724,7 @@ func requiresPostJSONBody(path string) bool {
 		"/api/v1/organizations/merge", "/api/v1/organizations/delete",
 		"/api/v1/tag-kinds", "/api/v1/tag-kinds/update", "/api/v1/tag-kinds/delete",
 		"/api/peer/pair", "/api/peer/pairings", "/api/peer/related", "/api/peer/vocabulary",
-		"/api/peer/rule-counts", "/api/peer/credit-matches":
+		"/api/peer/rule-counts":
 		return true
 	}
 	for _, action := range idActionBodyPaths {
@@ -804,20 +765,16 @@ func tagBodyPath(idAction string) bool {
 }
 
 var putJSONBodyPaths = map[string]bool{
-	"/api/account":                   true,
-	"/api/video-visibility":          true,
-	"/api/favorites":                 true,
-	"/api/settings/transcoding":      true,
-	"/api/settings/network":          true,
-	"/api/settings/plugin-proxy":     true,
-	"/api/settings/auto-import":      true,
-	"/api/settings/auto-tagging":     true,
-	"/api/settings/face-recognition": true,
-	"/api/settings/ollama":           true,
-	"/api/settings/comfyui":          true,
-	"/api/settings/version-judging":  true,
-	"/api/onboarding":                true,
-	"/api/background/pause":          true,
+	"/api/account":                  true,
+	"/api/video-visibility":         true,
+	"/api/favorites":                true,
+	"/api/settings/transcoding":     true,
+	"/api/settings/network":         true,
+	"/api/settings/auto-import":     true,
+	"/api/settings/ollama":          true,
+	"/api/settings/version-judging": true,
+	"/api/onboarding":               true,
+	"/api/background/pause":         true,
 }
 
 func requiresPutJSONBody(path string) bool {
@@ -884,42 +841,6 @@ func requiresPatchJSONBody(path string) bool {
 	return false
 }
 
-func isWorkInfoPluginJSONBody(r *http.Request) bool {
-	suffix, ok := strings.CutPrefix(r.URL.Path, "/api/work-info-plugins/")
-	if !ok {
-		return false
-	}
-	if suffix == "link-order" {
-		return r.Method == http.MethodPut
-	}
-	id, rest, found := strings.Cut(suffix, "/")
-	if !found || id == "" {
-		return false
-	}
-	switch r.Method {
-	case http.MethodPut:
-		return rest == "approval" || rest == "settings" || rest == "auto-lookup" || rest == "enabled"
-	case http.MethodPost:
-		return rest == "search" || rest == "person-search"
-	}
-	return false
-}
-
-func isWorkInfoFetchJSONPost(r *http.Request) bool {
-	suffix, ok := strings.CutPrefix(r.URL.Path, "/api/videos/")
-	if r.Method != http.MethodPost || !ok {
-		return false
-	}
-	segments := strings.Split(suffix, "/")
-	switch len(segments) {
-	case 2:
-		return segments[0] != "" && segments[1] == "work-info-fetches"
-	case 4:
-		return segments[0] != "" && segments[1] == "work-info-fetches" && segments[2] != "" && segments[3] == "apply"
-	}
-	return false
-}
-
 func groupItemsBodyPath(segments []string) bool {
 	if len(segments) < 2 || segments[0] == "" || segments[1] != "items" {
 		return false
@@ -966,20 +887,9 @@ func requiresCreditJSONBody(method, path string) bool {
 	case 1:
 		return method == http.MethodPatch
 	case 2:
-		return method == http.MethodPost && (segments[1] == "merge" || isPersonPluginFetch(path, segments))
-	case 3:
-		return method == http.MethodPost && strings.HasPrefix(path, "/api/people/") &&
-			segments[1] == "appearances" && (segments[2] == "split" || segments[2] == "move")
-	case 4:
-		return method == http.MethodPost && isPersonPluginFetch(path, segments) && segments[2] != "" &&
-			segments[3] == "apply"
+		return method == http.MethodPost && segments[1] == "merge"
 	}
 	return false
-}
-
-// isPersonPluginFetch reports a person's plugin-fetches path; organizations have none.
-func isPersonPluginFetch(path string, segments []string) bool {
-	return strings.HasPrefix(path, "/api/people/") && segments[1] == "plugin-fetches"
 }
 
 // Unknown API paths must return JSON 404, never SPA HTML 200 that obscures routing errors as JSON
@@ -1041,25 +951,6 @@ const (
 	codeTagMergeRequired            = gen.ErrorCodeTagMergeRequired
 	codeTagNotTentative             = gen.ErrorCodeTagNotTentative
 	codeTagSynonymNotFound          = gen.ErrorCodeTagSynonymNotFound
-	codeProviderFailed              = gen.ErrorCodeProviderFailed
-	codePluginTooLarge              = gen.ErrorCodePluginTooLarge
-	codePluginChanged               = gen.ErrorCodePluginChanged
-	codePluginUnusable              = gen.ErrorCodePluginUnusable
-	codePluginNotApproved           = gen.ErrorCodePluginNotApproved
-	codePluginDisabled              = gen.ErrorCodePluginDisabled
-	codePluginSettingsMissing       = gen.ErrorCodePluginSettingsMissing
-	codePluginFailed                = gen.ErrorCodePluginFailed
-	codePluginTimedOut              = gen.ErrorCodePluginTimedOut
-	codePluginBusy                  = gen.ErrorCodePluginBusy
-	codePluginKindMismatch          = gen.ErrorCodePluginKindMismatch
-	codeOperationUnsupported        = gen.ErrorCodeOperationUnsupported
-	codeWorkInfoFetchStale          = gen.ErrorCodeWorkInfoFetchStale
-	codePersonExternalIDMissing     = gen.ErrorCodePersonExternalIdMissing
-	codePersonLinkAmbiguous         = gen.ErrorCodePersonLinkAmbiguous
-	codePersonLinkUnsupported       = gen.ErrorCodePersonLinkUnsupported
-	codeWorkInfoLinkUnsupported     = gen.ErrorCodeWorkInfoLinkUnsupported
-	codePluginBuiltin               = gen.ErrorCodePluginBuiltin
-	codeLinkOrderChanged            = gen.ErrorCodeLinkOrderChanged
 	codeActivityNotRetryable        = gen.ErrorCodeActivityNotRetryable
 	codeActivityNotUndoable         = gen.ErrorCodeActivityNotUndoable
 	codeOllamaUnreachable           = gen.ErrorCodeOllamaUnreachable
@@ -1114,13 +1005,6 @@ const (
 	reasonRepresentativeNotSelected     = gen.ErrorReasonRepresentativeNotSelected
 	reasonNotBundled                    = gen.ErrorReasonNotBundled
 	reasonListenFailed                  = gen.ErrorReasonListenFailed
-	reasonComfyUIURLInvalid             = gen.ErrorReasonComfyuiUrlInvalid
-	reasonComfyUIAPIKeyMissing          = gen.ErrorReasonComfyuiApiKeyMissing
-	reasonThumbnailEditNotFound         = gen.ErrorReasonThumbnailEditNotFound
-	reasonThumbnailEditNotReady         = gen.ErrorReasonThumbnailEditNotReady
-	reasonThumbnailEditMaskInvalid      = gen.ErrorReasonThumbnailEditMaskInvalid
-	reasonThumbnailEditReferenceInvalid = gen.ErrorReasonThumbnailEditReferenceInvalid
-	reasonThumbnailEditNoResult         = gen.ErrorReasonThumbnailEditNoResult
 	reasonThumbnailImageInvalid         = gen.ErrorReasonThumbnailImageInvalid
 	reasonContentChanged                = gen.ErrorReasonContentChanged
 	reasonThumbnailUploadTooLarge       = gen.ErrorReasonThumbnailUploadTooLarge

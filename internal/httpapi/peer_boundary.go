@@ -22,7 +22,7 @@ type remoteCollection struct {
 	query func(slot int64, pattern string, query url.Values, op *remoteOperation)
 }
 
-var peopleCollection = remoteCollection{prefix: "/api/people/", noun: "person", query: peerPersonQuery}
+var peopleCollection = remoteCollection{prefix: "/api/people/", noun: "person"}
 
 var remoteCollections = []remoteCollection{
 	{prefix: remoteVideoPrefix, noun: "video"},
@@ -31,7 +31,6 @@ var remoteCollections = []remoteCollection{
 	{prefix: "/api/tag-kinds/", noun: "tag kind"},
 	peopleCollection,
 	{prefix: "/api/organizations/", noun: "organization"},
-	{prefix: "/api/face-appearances/", noun: "face appearance"},
 	{prefix: "/api/virtual-videos/", noun: "video"},
 }
 
@@ -48,32 +47,16 @@ type keptOperation struct {
 }
 
 var (
-	keptAnalysis      = keptOperation{reason: "Starts an analysis on the peer from here."}
-	keptPlugin        = keptOperation{reason: "The plugin and its kept result are this node's.", here: true}
-	keptVocabulary    = keptOperation{reason: "Applied on both nodes by name, whichever node the id names.", here: true, peer: true}
-	keptLocalTag      = keptOperation{reason: "The tag page and its synonym edits act on this node's tags; a remote id answers 404 tag_not_found.", here: true}
-	keptThumbnailEdit = keptOperation{
-		reason: "This node's ComfyUI edits the peer's frame or thumbnail; the apply uploads the result to the peer.", here: true,
-	}
+	keptAnalysis   = keptOperation{reason: "Starts an analysis on the peer from here."}
+	keptVocabulary = keptOperation{reason: "Applied on both nodes by name, whichever node the id names.", here: true, peer: true}
+	keptLocalTag   = keptOperation{reason: "The tag page and its synonym edits act on this node's tags; a remote id answers 404 tag_not_found.", here: true}
 )
 
 // keptOperations name every entity operation that is not forwarded for a remote id; any other is forwarded.
 var keptOperations = map[string]keptOperation{
-	"POST /api/videos/{id}/open":     {reason: "Opens the file in this node's default app."},
-	"POST /api/videos/{id}/probe":    keptAnalysis,
-	"POST /api/videos/{id}/auto-tag": keptAnalysis,
-	"GET /api/videos/{id}/related":   {reason: "Answered from both nodes' videos.", here: true, peer: true},
-
-	"POST /api/videos/{id}/thumbnail-edits":       keptThumbnailEdit,
-	"POST /api/videos/{id}/thumbnail-edits/image": keptThumbnailEdit,
-
-	"POST /api/videos/{id}/work-info-fetches":                               keptPlugin,
-	"POST /api/videos/{id}/work-info-fetches/{fetchId}/apply":               keptPlugin,
-	"GET /api/videos/{id}/work-info-fetches/{fetchId}/covers/{index}":       keptPlugin,
-	"GET /api/videos/{id}/work-info-fetches/{fetchId}/people/{index}/image": keptPlugin,
-	"POST /api/people/{id}/plugin-fetches":                                  keptPlugin,
-	"POST /api/people/{id}/plugin-fetches/{fetchId}/apply":                  keptPlugin,
-	"GET /api/people/{id}/plugin-fetches/{fetchId}/images/{index}":          keptPlugin,
+	"POST /api/videos/{id}/open":   {reason: "Opens the file in this node's default app."},
+	"POST /api/videos/{id}/probe":  keptAnalysis,
+	"GET /api/videos/{id}/related": {reason: "Answered from both nodes' videos.", here: true, peer: true},
 
 	"GET /api/tags/{id}":                   keptLocalTag,
 	"POST /api/tags/{id}/synonyms/promote": keptLocalTag,
@@ -100,29 +83,22 @@ var slowRemoteOperations = map[string]bool{
 // remoteRewrites turn a forwarded answer into this node's ids by its response schema; a nil entry keeps an answer
 // that holds no id as the peer sent it.
 var remoteRewrites = map[string]remoteRewrite{
-	"Video":                   rewriteAs(rewriteRemoteVideo),
-	"VideoVersions":           rewriteAs(rewriteRemoteVersions),
-	"GroupMemberPage":         rewriteAs(rewriteRemoteGroupMembers),
-	"VideoFaceAppearanceList": rewriteAs(rewriteRemoteFaceAppearances),
-	"SeekThumbnailSprite":     rewriteAs(rewriteRemoteSprite),
-	"SubtitleTrackList":       nil,
-	"Progress":                nil,
-	"TranscodeStart":          nil,
-	"GroupDetail":             rewriteAs(rewriteRemoteGroupDetail),
-	"GroupItemPage":           rewriteAs(rewriteRemoteGroupItemPage),
-	"LibraryGroup":            rewriteAs(rewriteRemoteGroup),
-	"GroupTagResult":          rewriteAs(rewriteRemoteGroupTag),
-	"Tag":                     rewriteAs(rewriteRemoteTag),
-	"TagKind":                 rewriteAs(rewriteRemoteTagKind),
-	"Person":                  rewriteAs(rewriteRemotePerson),
-	"Organization":            rewriteAs(rewriteRemoteOrganizationEntity),
-	"OrganizationList":        rewriteAs(rewriteRemoteOrganizations),
-
-	"FaceAppearanceList":        rewriteAs(rewriteRemotePersonAppearances),
-	"FaceAppearanceMove":        rewriteAs(rewriteRemoteFaceMove),
-	"FaceCandidateList":         rewriteAs(rewriteRemoteFaceCandidates),
-	"FaceCandidateConfirmation": rewriteAs(rewriteRemoteFaceConfirmation),
-	"SimilarPersonList":         rewriteAs(rewriteRemoteSimilarPeople),
+	"Video":               rewriteAs(rewriteRemoteVideo),
+	"VideoVersions":       rewriteAs(rewriteRemoteVersions),
+	"GroupMemberPage":     rewriteAs(rewriteRemoteGroupMembers),
+	"SeekThumbnailSprite": rewriteAs(rewriteRemoteSprite),
+	"SubtitleTrackList":   nil,
+	"Progress":            nil,
+	"TranscodeStart":      nil,
+	"GroupDetail":         rewriteAs(rewriteRemoteGroupDetail),
+	"GroupItemPage":       rewriteAs(rewriteRemoteGroupItemPage),
+	"LibraryGroup":        rewriteAs(rewriteRemoteGroup),
+	"GroupTagResult":      rewriteAs(rewriteRemoteGroupTag),
+	"Tag":                 rewriteAs(rewriteRemoteTag),
+	"TagKind":             rewriteAs(rewriteRemoteTagKind),
+	"Person":              rewriteAs(rewriteRemotePerson),
+	"Organization":        rewriteAs(rewriteRemoteOrganizationEntity),
+	"OrganizationList":    rewriteAs(rewriteRemoteOrganizations),
 }
 
 // remoteRequestTranslator turns a request body into the peer's ids: body from the body alone, request with this
@@ -146,9 +122,6 @@ var remoteRequests = map[string]remoteRequestTranslator{
 	"RenameTagRequest":     {request: (*server).checkRemoteTagRename},
 	"CreditPatch":          {request: (*server).checkRemoteCreditPatch},
 	"AddTagSynonymRequest": {request: (*server).peerTagSynonymBody},
-
-	"FaceAppearanceMoveRequest":  {request: (*server).peerFaceMoveBody},
-	"FaceAppearanceSplitRequest": {body: remoteBodyAs(peerFaceSplit)},
 }
 
 // remotePathParam turns one path segment after the entity id into the peer's, or answers r and reports false.
@@ -156,12 +129,9 @@ type remotePathParam func(s *server, w http.ResponseWriter, r *http.Request, seg
 
 // remotePathParams translate a path parameter after the entity id by its name; a nil entry names no entity.
 var remotePathParams = map[string]remotePathParam{
-	"tagId":        (*server).peerVideoTagSegment,
-	"itemId":       (*server).peerOffsetSegment,
-	"appearanceId": (*server).peerOffsetSegment,
-	"otherId":      (*server).peerFaceCandidateSegment,
-	"sheet":        nil,
-	"file":         nil,
+	"itemId": (*server).peerOffsetSegment,
+	"sheet":  nil,
+	"file":   nil,
 }
 
 // remoteRoute is how one entity operation answers a remote id: op is set when it is forwarded, kept when it is not.
@@ -355,18 +325,7 @@ func (s *server) peerTagID(w http.ResponseWriter, r *http.Request, id int64, mis
 	return peerID, true
 }
 
-// peerVideoTagSegment turns the tag id of /tags/{tagId}/{action} into the peer's.
-func (s *server) peerVideoTagSegment(w http.ResponseWriter, r *http.Request, segment string) (string, bool) {
-	id, err := strconv.ParseInt(segment, 10, 64)
-	if err != nil {
-		s.invalidRequest(w, "The tag id is not a number.")
-		return "", false
-	}
-	peerID, ok := s.peerTagID(w, r, id, "This tag is not tentatively attached to the video.")
-	return strconv.FormatInt(peerID, 10), ok
-}
-
-// peerOffsetSegment turns a group item or face appearance id into the link's; one of this node's or of another
+// peerOffsetSegment turns a group item id into the link's; one of this node's or of another
 // link is mixed_nodes.
 func (s *server) peerOffsetSegment(w http.ResponseWriter, r *http.Request, segment string) (string, bool) {
 	id, err := strconv.ParseInt(segment, 10, 64)

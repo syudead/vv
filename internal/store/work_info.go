@@ -248,36 +248,21 @@ func checkCreditRefs(ctx context.Context, tx *sql.Tx, infos []domain.WorkInfo) (
 	return -1, nil
 }
 
-// Write only changed keys in input order, dropping the face appearances of removed performers, deleting the
-// provisional ones nothing uses any more and marking the removed credits of automatic merges; the caller advances
-// edit times.
+// Write only changed keys in input order; the caller advances edit times.
 func applyWorkInfo(ctx context.Context, tx *sql.Tx, keys []string, final map[string]domain.WorkInfo) ([]string, error) {
 	before, err := workInfoByUserKeys(ctx, tx, keys)
 	if err != nil {
 		return nil, err
 	}
 	var edited []string
-	var removed []int64
 	for _, key := range keys {
 		if before[key].Equal(final[key]) {
 			continue
-		}
-		performers, err := dropRemovedPerformerFaces(ctx, tx, key, before[key], final[key])
-		if err != nil {
-			return nil, err
-		}
-		removed = append(removed, performers...)
-		if err := markOwnerChangedMergeCredits(ctx, tx, key, before[key], final[key]); err != nil {
-			return nil, err
 		}
 		if err := replaceWorkInfo(ctx, tx, key, final[key]); err != nil {
 			return nil, err
 		}
 		edited = append(edited, key)
-	}
-	// After every key is written, so a performer moved to another of the keys is still credited.
-	if err := deleteUnusedProvisionalPeople(ctx, tx, removed); err != nil {
-		return nil, err
 	}
 	return edited, nil
 }
@@ -430,30 +415,7 @@ func workInfoChangedEvents(ctx context.Context, tx *sql.Tx, edited []string) ([]
 	if err != nil {
 		return nil, err
 	}
-	queued, err := queueFaceCastJobs(ctx, tx, ids)
-	if err != nil {
-		return nil, err
-	}
-	return append([]domain.Event{domain.VideoWorkInfoChanged{VideoIDs: ids}}, queued...), nil
-}
-
-// queueFaceCastJobs queues the cast rule for each video while face recognition is on; changes made while it is off
-// are not checked later. It returns the events to publish after commit.
-func queueFaceCastJobs(ctx context.Context, tx *sql.Tx, videoIDs []int64) ([]domain.Event, error) {
-	if on, err := readBoolSetting(ctx, tx, faceEnabledKey); err != nil || !on {
-		return nil, err
-	}
-	queued := false
-	for _, id := range videoIDs {
-		inserted, err := queueSubjectJob(ctx, tx, subjectJob{
-			kind: domain.JobFaceCast, videoID: id, priority: domain.JobPriorityImport,
-		})
-		if err != nil {
-			return nil, err
-		}
-		queued = queued || inserted
-	}
-	return jobsQueuedEvents(queued, domain.JobFaceCast), nil
+	return []domain.Event{domain.VideoWorkInfoChanged{VideoIDs: ids}}, nil
 }
 
 func videoIDsForUserKeys(ctx context.Context, tx *sql.Tx, userKeys []string) ([]int64, error) {

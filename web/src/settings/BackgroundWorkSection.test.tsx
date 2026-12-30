@@ -16,9 +16,11 @@ const statusURL = "/api/background";
 const pauseURL = "/api/background/pause";
 
 function groups(overrides: Partial<Record<string, Partial<BackgroundGroup>>> = {}) {
-  return (
-    ["scan", "import", "auto_tag", "face", "version_judge", "backfill"] as const
-  ).map((group) => ({ group, remaining: 0, ...overrides[group] }));
+  return (["scan", "import", "version_judge", "backfill"] as const).map((group) => ({
+    group,
+    remaining: 0,
+    ...overrides[group],
+  }));
 }
 
 function work(change: Partial<BackgroundWork> = {}): BackgroundWork {
@@ -124,15 +126,17 @@ describe("BackgroundWorkSection", () => {
   });
 
   it("marks a group whose feature is off and explains it under the list", async () => {
-    current = work({ groups: groups({ face: { remaining: 40, featureOff: true } }) });
+    current = work({
+      groups: groups({ version_judge: { remaining: 40, featureOff: true } }),
+    });
     renderSection();
 
     await screen.findByText("Idle");
-    const face = within(screen.getByLabelText("Left to do"))
+    const judging = within(screen.getByLabelText("Left to do"))
       .getAllByRole("term")
-      .find((node) => node.textContent?.startsWith("Face recognition"));
-    expect(face?.textContent).toBe("Face recognitionOff");
-    expect(count("Face recognition")).toBe("40 tasks");
+      .find((node) => node.textContent?.startsWith("Duplicate check"));
+    expect(judging?.textContent).toBe("Duplicate checkOff");
+    expect(count("Duplicate check")).toBe("40 tasks");
     expect(
       screen.getByText(
         "Work for a feature that is off stays here until you turn the feature on.",

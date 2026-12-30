@@ -16,24 +16,24 @@ func TestPipelineState(t *testing.T) {
 		want    ActivityState
 	}{
 		{"running and processing", []PipelineMember{
-			{ID: 1, Kind: ActivityImport, State: completed}, {ID: 2, Kind: ActivityAutoTag, State: waiting},
+			{ID: 1, Kind: ActivityImport, State: completed}, {ID: 2, Kind: ActivityVersionJudgement, State: waiting},
 			{ID: 3, Kind: ActivityVersionJudgement, State: processing},
 		}, processing},
 		{"running and only waiting", []PipelineMember{
-			{ID: 1, Kind: ActivityImport, State: failed}, {ID: 2, Kind: ActivityAutoTag, State: waiting},
+			{ID: 1, Kind: ActivityImport, State: failed}, {ID: 2, Kind: ActivityVersionJudgement, State: waiting},
 		}, waiting},
 		{"attention takes the oldest reason", []PipelineMember{
-			{ID: 1, Kind: ActivityImport, State: completed}, {ID: 2, Kind: ActivityAutoTag, State: noConnection},
+			{ID: 1, Kind: ActivityImport, State: completed}, {ID: 2, Kind: ActivityVersionJudgement, State: noConnection},
 			{ID: 3, Kind: ActivityVersionJudgement, State: failed},
 		}, noConnection},
 		{"import gone", []PipelineMember{
-			{ID: 1, Kind: ActivityImport, State: gone}, {ID: 2, Kind: ActivityAutoTag, State: completed},
+			{ID: 1, Kind: ActivityImport, State: gone}, {ID: 2, Kind: ActivityVersionJudgement, State: completed},
 		}, gone},
 		{"import superseded from outside", []PipelineMember{
 			{ID: 1, Kind: ActivityImport, State: superseded, SupersededBy: 9},
 		}, superseded},
 		{"all done", []PipelineMember{
-			{ID: 1, Kind: ActivityImport, State: completed}, {ID: 2, Kind: ActivityAutoTag, State: superseded, SupersededBy: 9},
+			{ID: 1, Kind: ActivityImport, State: completed}, {ID: 2, Kind: ActivityVersionJudgement, State: superseded, SupersededBy: 9},
 		}, completed},
 		{"a replaced member is not read", []PipelineMember{
 			{ID: 1, Kind: ActivityImport, State: superseded, SupersededBy: 2}, {ID: 2, Kind: ActivityImport, State: completed},

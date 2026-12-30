@@ -145,18 +145,15 @@ func loadGroupCardTags(ctx context.Context, tx *sql.Tx, ids []int64, groups map[
 	}
 	selected := `select distinct ` + userKeyExpr("v") + ` from group_members m join videos v on v.id = m.video_id
 		where m.audience = 1 and v.content_key <> '' and m.group_id in (select value from json_each(?1))`
-	// Unconfirmed follows the first member carrying the tag; a window finds it in one pass instead of a per-tag rescan.
 	rows, err := tx.QueryContext(ctx, taggedUserKeysCTE(selected)+`, member_tags as (
-		select m.group_id, t.tag_id, t.manual, t.from_folder, t.unconfirmed, m.position,
-			min(m.position) over (partition by m.group_id, t.tag_id) as first_position
+		select m.group_id, t.tag_id, t.manual, t.from_folder
 		from group_members m join videos v on v.id = m.video_id
 		join tagged t on t.content_key = `+userKeyExpr("v")+`
 		where m.audience = 1 and v.content_key <> '' and m.group_id in (select value from json_each(?1))),
 		group_tags as (
-		select group_id, tag_id, max(manual) as manual, max(from_folder) as from_folder,
-			min(case when position = first_position then unconfirmed end) as unconfirmed
+		select group_id, tag_id, max(manual) as manual, max(from_folder) as from_folder
 		from member_tags group by group_id, tag_id)
-		select gt.group_id, gt.tag_id, tn.name, tg.tentative, gt.manual, gt.from_folder, gt.unconfirmed, `+tagKindColumns+`
+		select gt.group_id, gt.tag_id, tn.name, tg.tentative, gt.manual, gt.from_folder, `+tagKindColumns+`
 		from group_tags gt
 		join tag_names tn on tn.tag_id = gt.tag_id and tn.canonical = 1
 		join tags tg on tg.id = gt.tag_id`+tagKindJoin, string(encoded))
@@ -168,7 +165,7 @@ func loadGroupCardTags(ctx context.Context, tx *sql.Tx, ids []int64, groups map[
 		var id int64
 		var tag domain.VideoTag
 		var kind scannedTagKind
-		if err := rows.Scan(append([]any{&id, &tag.ID, &tag.Name, &tag.Tentative, &tag.Manual, &tag.FromFolder, &tag.Unconfirmed}, kind.targets()...)...); err != nil {
+		if err := rows.Scan(append([]any{&id, &tag.ID, &tag.Name, &tag.Tentative, &tag.Manual, &tag.FromFolder}, kind.targets()...)...); err != nil {
 			return err
 		}
 		tag.Kind = kind.ref()

@@ -1,13 +1,11 @@
-import { Info } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-import { getAutoTaggingSettings, type Scan } from "../api/client";
+import type { Scan } from "../api/client";
 import { type Interest, listInterests, pickInterests } from "../api/onboarding";
 import { errorText, t, type UiText } from "../i18n";
 import { inProgress, useScan } from "../shell/ScanProvider";
 import { ErrorState } from "../ui/patterns/error-state";
 import { StepsPage } from "../ui/patterns/steps-page";
-import { Alert, AlertDescription } from "../ui/shadcn/alert";
 import { Button } from "../ui/shadcn/button";
 import { Progress } from "../ui/shadcn/progress";
 import { Skeleton } from "../ui/shadcn/skeleton";
@@ -83,11 +81,9 @@ function InterestChip({ interest }: { interest: Interest }) {
   );
 }
 
-/** useInterestsData は分野の一覧と、自動タグ付けが入かを読む。 */
+/** useInterestsData は分野の一覧を読む。 */
 function useInterestsData() {
   const [list, setList] = useState<InterestList>({ status: "loading" });
-
-  const [autoTagging, setAutoTagging] = useState<boolean | null>(null);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setList({ status: "loading" });
@@ -102,42 +98,17 @@ function useInterestsData() {
   useEffect(() => {
     const controller = new AbortController();
     void load(controller.signal);
-    getAutoTaggingSettings(controller.signal).then(
-      (settings) => setAutoTagging(settings.enabled),
-      () => undefined,
-    );
     return () => controller.abort();
   }, [load]);
 
-  const replace = useCallback((interests: Interest[]) => {
-    setList({ status: "ready", interests });
-  }, []);
-
-  return { list, autoTagging, reload: () => void load(), replace };
-}
-
-/**
- * madeAfterFailure は分野の追加が失敗したあと一覧を読み直し、選んだ分野のうちホームに
- * 載ったものを返す。棚を確定してから自動タグ付けへ入れるので、入れるのだけが失敗すれば
- * 棚は残っている（research.md R-6）。読み直せなければ null で、何も足せなかったと扱う。
- */
-async function madeAfterFailure(
-  picked: readonly string[],
-): Promise<{ interests: Interest[]; made: string[] } | null> {
-  try {
-    const interests = await listInterests();
-    const hasFolder = new Set(interests.filter((i) => i.hasFolder).map(({ id }) => id));
-    return { interests, made: picked.filter((id) => hasFolder.has(id)) };
-  } catch {
-    return null;
-  }
+  return { list, reload: () => void load() };
 }
 
 export default function InterestsStep({ frame, write }: StepProps) {
   const text = t.onboarding.interests;
   const { scan } = useScan();
   const toast = useToast();
-  const { list, autoTagging, reload, replace } = useInterestsData();
+  const { list, reload } = useInterestsData();
   const [picked, setPicked] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
   const [pickError, setPickError] = useState<UiText | null>(null);
@@ -146,20 +117,6 @@ export default function InterestsStep({ frame, write }: StepProps) {
   const hasFolder = interests
     .filter((interest) => interest.hasFolder)
     .map(({ id }) => id);
-
-  const settleFailedPick = async (error: unknown) => {
-    const reason = errorText(error);
-    const after = await madeAfterFailure(picked);
-    if (after === null || after.made.length === 0) {
-      setPickError(text.pickFailed(reason));
-      return;
-    }
-    replace(after.interests);
-    toast(text.added(after.made.length));
-    const left = picked.filter((id) => !after.made.includes(id));
-    setPicked(left);
-    setPickError(left.length > 0 ? text.pickFailed(reason) : text.queueFailed(reason));
-  };
 
   const finish = async () => {
     setPickError(null);
@@ -170,7 +127,7 @@ export default function InterestsStep({ frame, write }: StepProps) {
         if (result.folders.length > 0) toast(text.added(result.folders.length));
         setPicked([]);
       } catch (error) {
-        await settleFailedPick(error);
+        setPickError(text.pickFailed(errorText(error)));
         return;
       } finally {
         setPicking(false);
@@ -198,12 +155,6 @@ export default function InterestsStep({ frame, write }: StepProps) {
       }
     >
       <ScanLine scan={scan} />
-      {autoTagging === false && (
-        <Alert>
-          <Info aria-hidden="true" />
-          <AlertDescription>{text.autoTaggingOff}</AlertDescription>
-        </Alert>
-      )}
       {list.status === "loading" && (
         <div role="status" aria-label={text.loading} className="flex flex-wrap gap-2">
           <Skeleton className="h-8 w-16" />

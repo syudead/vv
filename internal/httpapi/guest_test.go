@@ -39,7 +39,6 @@ type guestFixture struct {
 	tagID      int64
 	transcode  *fakeTranscoder
 	thumbnails *fakeThumbnailPicker
-	edits      *editFakes
 }
 
 const guestSecretTag = "秘密の名前"
@@ -60,7 +59,6 @@ func newGuestFixtureWith(t *testing.T, configure bool, extend func(db *store.DB,
 	f.env = newAuthEnvWith(t, t.TempDir(), func(db *store.DB) Options {
 		library := db.Library()
 		f.thumbnails = &fakeThumbnailPicker{db: db}
-		f.edits = newEditFakes(db)
 		opts := Options{
 			Videos:         library,
 			Folders:        library,
@@ -79,7 +77,6 @@ func newGuestFixtureWith(t *testing.T, configure bool, extend func(db *store.DB,
 			ExternalVideos: library,
 			// Fake only generation; position validation and persistence use real storage.
 			ThumbnailPicker: f.thumbnails,
-			ThumbnailEdits:  f.edits.edits,
 			Catalog:         app.NewCatalog(app.CatalogOptions{Index: library, Ingest: db.Ingest(), Files: guestArtifactFiles{}}),
 			Artifacts:       artifacts,
 			Transcoder:      f.transcode,

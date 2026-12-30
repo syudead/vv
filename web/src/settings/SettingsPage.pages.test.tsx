@@ -32,16 +32,12 @@ const pages: [string, string, string[]][] = [
     "Library",
     ["Media folders", "Auto-import", "Duplicate judging", "Setup"],
   ],
-  ["/settings/auto-tagging", "Auto-tagging", ["Progress", "Classifier"]],
-  ["/settings/face-recognition", "Face recognition", ["Progress", "Recognition"]],
-  ["/settings/connections", "Connections", ["Ollama", "ComfyUI"]],
-  ["/settings/plugins", "Plugins", ["Work-info plugins", "Person plugins"]],
+  ["/settings/connections", "Connections", ["Ollama"]],
   ["/settings/conversion", "Video conversion", ["Encoder"]],
   ["/settings/network", "Network", ["Local network"]],
   ["/settings/pairing", "Pairing", ["Read another VVMDM", "VVMDMs that read this one"]],
   ["/settings/account", "Account", ["Account"]],
   ["/settings/api", "API", ["API tokens", "Webhooks"]],
-  ["/settings/danger-zone", "Danger zone", ["Delete all people"]],
 ];
 
 describe("SettingsPage: pages", () => {
@@ -65,10 +61,8 @@ describe("SettingsPage: pages", () => {
   it("reads only the resources of the page it shows", async () => {
     renderSettings("/settings/connections");
 
-    await waitFor(() => expect(sectionHeadings()).toEqual(["Ollama", "ComfyUI"]));
-    expect(new Set(server.requested)).toEqual(
-      new Set(["/api/settings/ollama", "/api/settings/comfyui"]),
-    );
+    await waitFor(() => expect(sectionHeadings()).toEqual(["Ollama"]));
+    expect(server.requested).toEqual(["/api/settings/ollama"]);
   });
 
   it("marks the current page in the list, and Scan on /settings", async () => {
@@ -99,14 +93,6 @@ describe("SettingsPage: pages", () => {
     expect(currentLocation()).toBe("/settings/scan");
   });
 
-  it("forwards /settings#comfyui to the Connections page and focuses ComfyUI", async () => {
-    renderSettings("/settings#comfyui");
-
-    const heading = await screen.findByRole("heading", { level: 2, name: "ComfyUI" });
-    expect(currentLocation()).toBe("/settings/connections#comfyui");
-    await waitFor(() => expect(document.activeElement).toBe(heading));
-  });
-
   it("opens /settings/scan#scan-status with Scan status focused", async () => {
     renderSettings("/settings/scan#scan-status");
 
@@ -121,11 +107,11 @@ describe("SettingsPage: pages", () => {
     renderSettings("/settings/library");
     await screen.findByRole("heading", { level: 1, name: "Library" });
 
-    await user.click(within(pageList()).getByRole("link", { name: "Plugins" }));
+    await user.click(within(pageList()).getByRole("link", { name: "Video conversion" }));
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Plugins" }),
+      await screen.findByRole("heading", { level: 1, name: "Video conversion" }),
     ).toBeDefined();
-    expect(currentLocation()).toBe("/settings/plugins");
+    expect(currentLocation()).toBe("/settings/conversion");
 
     act(() => historyBack());
     expect(
@@ -141,8 +127,8 @@ describe("SettingsPage: pages", () => {
     await screen.findByRole("heading", { level: 1, name: "Scan" });
     expect(scrollTo).not.toHaveBeenCalled();
 
-    await user.click(within(pageList()).getByRole("link", { name: "Plugins" }));
-    await screen.findByRole("heading", { level: 1, name: "Plugins" });
+    await user.click(within(pageList()).getByRole("link", { name: "Video conversion" }));
+    await screen.findByRole("heading", { level: 1, name: "Video conversion" });
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
     scrollTo.mockRestore();
   });
@@ -159,7 +145,7 @@ describe("SettingsPage: pages", () => {
     },
   );
 
-  it("says LAN access is in the desktop app when the read answers 404, with the proxy row", async () => {
+  it("says LAN access is in the desktop app when the read answers 404", async () => {
     renderSettings("/settings/network");
 
     expect(
@@ -168,7 +154,6 @@ describe("SettingsPage: pages", () => {
       ),
     ).toBeDefined();
     expect(screen.queryByRole("switch")).toBeNull();
-    expect(screen.getByLabelText("Proxy for plugin requests")).toBeDefined();
   });
 
   it("enables Scan library on the Scan page after a folder is added on Library", async () => {

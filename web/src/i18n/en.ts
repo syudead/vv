@@ -17,15 +17,6 @@ type FolderWatchProblem = NonNullable<components["schemas"]["FolderWatch"]["prob
 type ScanIssueKind = components["schemas"]["ScanIssueKind"];
 type VideoEncoderChoice = components["schemas"]["VideoEncoderChoice"];
 type EncoderUnavailableReason = components["schemas"]["EncoderUnavailableReason"];
-type ComfyUIProvider = components["schemas"]["ComfyUIProvider"];
-type ComfyUIModel = components["schemas"]["ComfyUIModel"];
-type WorkInfoPluginState = components["schemas"]["WorkInfoPluginState"];
-type WorkInfoPluginKind = components["schemas"]["WorkInfoPluginKind"];
-type WorkInfoPluginProblem = components["schemas"]["WorkInfoPluginProblem"];
-type WorkInfoOperation = components["schemas"]["WorkInfoOperation"];
-type SkippedTagReason = components["schemas"]["SkippedTag"]["reason"];
-type PersonPluginItem = components["schemas"]["PersonPluginItem"];
-type WorkInfoField = components["schemas"]["WorkInfoField"];
 type ActivityKind = components["schemas"]["ActivityKind"];
 type ActivityFeature = components["schemas"]["ActivityFeature"];
 type ActivityDecider = components["schemas"]["ActivityDecider"];
@@ -35,7 +26,6 @@ type MediaInfoHdr = components["schemas"]["MediaInfoVideo"]["hdr"];
 export interface ErrorDetails {
   limit?: number;
   tagName?: string;
-  host?: string;
 }
 
 export type ErrorEntry = string | ((details: ErrorDetails) => string);
@@ -253,27 +243,6 @@ const errorCodes = {
   invalid_credentials: "The username or password is incorrect.",
   login_throttled: "Too many sign-in attempts. Wait a moment and try again.",
   account_already_configured: "The account is already set up.",
-  provider_failed: "ComfyUI couldn't start the edit.",
-  plugin_too_large: "The file is over 16 MB.",
-  plugin_changed: "The plugin was replaced. Review it again.",
-  plugin_unusable: "The plugin can't be used.",
-  plugin_not_approved: "The plugin is no longer approved.",
-  plugin_disabled: "The plugin is switched off.",
-  plugin_settings_missing: "The plugin needs settings first.",
-  plugin_failed: "The plugin failed.",
-  plugin_timed_out: "The plugin didn't finish in 30 seconds and was stopped.",
-  plugin_busy: "Another plugin is running. Try again in a moment.",
-  plugin_kind_mismatch: "This plugin is for the other kind of information.",
-  operation_unsupported: "The plugin can't do that.",
-  work_info_fetch_stale: "The result is out of date. Fetch it again.",
-  person_external_id_missing:
-    "This person has no ID the plugin accepts. Search by name instead.",
-  person_link_ambiguous:
-    "This person has several links the plugin handles. Choose one first.",
-  person_link_unsupported: "The plugin doesn't handle this link.",
-  work_info_link_unsupported: "The plugin doesn't handle this link.",
-  plugin_builtin: "The built-in plugin can't be deleted or replaced.",
-  link_order_changed: "The plugins changed meanwhile. Check the order and try again.",
   activity_not_retryable: "This can no longer be retried",
   activity_not_undoable: "This can no longer be undone",
   invalid_smart_rule: "A condition is out of range.",
@@ -377,33 +346,14 @@ const errorReasons = {
   representative_not_selected: "Pick which video to show in the library.",
   not_bundled: "This video isn't bundled with others.",
   listen_failed: "vv couldn't change who can connect, so the previous setting is kept.",
-  auto_tagging_off:
-    "Auto-tagging is turned off. Turn it on under Settings, Auto-tagging.",
   version_judging_off:
     "Duplicate judging is turned off. Turn it on under Settings, Duplicate judging.",
   version_not_rejudgeable: "This pair is already waiting for the AI or being judged.",
-  comfyui_url_invalid: "Enter an http or https URL",
-  comfyui_api_key_missing: "Enter the Comfy Cloud API key",
-  thumbnail_edit_not_found:
-    "This edit has ended, because it was opened again elsewhere or left idle. Close it and start again.",
-  thumbnail_edit_not_ready: "ComfyUI isn't set up",
-  thumbnail_edit_mask_invalid: "The painting doesn't match the frame",
-  thumbnail_edit_reference_invalid: "The reference image can't be read",
-  thumbnail_edit_no_result: "There is no generated image yet",
   thumbnail_image_invalid: "The image can't be read.",
   thumbnail_upload_too_large: "The image is too large: up to 64 MB and 120 megapixels.",
   thumbnail_upload_invalid:
     "The file isn't a PNG, JPEG or still WebP, or it can't be read.",
   content_changed: "The video changed in the meantime.",
-  unreachable: "ComfyUI can't be reached",
-  unauthorized: "Comfy Cloud rejected the API key",
-  insufficient_credits: "Comfy Cloud has no credits left",
-  missing_models:
-    "ComfyUI is missing files the edit needs; test the connection in Settings to see which",
-  workflow_rejected: "ComfyUI rejected the workflow",
-  run_failed: "The edit failed in ComfyUI",
-  no_output: "ComfyUI returned no image",
-  timed_out: "No result after 10 minutes",
   // Omit field names because the UI places these errors beneath the field.
   //
   work_info_control_characters: "Contains characters that can't be used.",
@@ -430,26 +380,11 @@ const errorReasons = {
   person_image_too_large: "The image is too large: up to 64 MB.",
   merge_same_organization: "An organization can't be merged into itself.",
   external_id_taken: "Another entry already has this ID.",
-  blocked_address: ({ host }) =>
-    host === undefined
-      ? "The plugin tried to reach VVMDM itself or a device on your network."
-      : `The plugin tried to reach ${host}, which is VVMDM itself or a device on your network.`,
-  network_error: ({ host }) =>
-    host === undefined
-      ? "The plugin couldn't reach a site."
-      : `The plugin couldn't reach ${host}.`,
-  memory_exceeded: "The plugin used more than 128 MB of memory and was stopped.",
-  output_too_large: "The plugin's answer was over 1 MB.",
   tag_kind_not_found: "This kind no longer exists.",
   tag_kind_name_taken: ({ tagName }) =>
     tagName === undefined
       ? "A kind with that name already exists."
       : `A kind named "${tagName}" already exists.`,
-  face_candidate_not_found: "These two people are no longer offered as a match.",
-  face_appearance_not_found: "This face is no longer linked to this person.",
-  face_recognition_off:
-    "Face recognition is turned off. Turn it on under Settings, Face recognition.",
-  face_recognition_unsupported: "vv has no face runtime for this platform.",
   invalid_title: "Enter a title.",
   not_virtual: "This video has a file, so it can't be deleted here.",
   virtual_video: "A video without a file can't be used here.",
@@ -534,12 +469,6 @@ export const en = {
     back: "Back",
     selectAll: "Select all",
     clearAll: "Clear",
-    sameCount: (count: number) => `Same as now (${formatNumber(count)})`,
-    hideSame: "Hide values that stay",
-    fillsEmpty: "Fills empty fields",
-    differsFromNow: "Differs from now",
-    replacesNote: "Checked rows replace the current value.",
-    addsToLists: "Adds to lists",
     breadcrumbs: "Breadcrumbs",
     more: "More",
     loading: "Loading",
@@ -1508,83 +1437,9 @@ export const en = {
       apply: (count: number) => `Apply to ${videos(count)}`,
       applying: "Applying…",
       applied: (count: number) => `Updated ${videos(count)}`,
-      unnamedPerformers: "Unnamed performers",
-      mergeHint:
-        "Press a face to merge that person into a performer you add. A merged person becomes that performer in every video, including videos outside the selection.",
-      keepApart: "Keep apart",
-      mergeTileLabel: (label: string, count: number, total: number, target?: string) =>
-        target === undefined
-          ? `${label}, on ${formatNumber(count)} of ${videos(total)}, kept apart`
-          : `${label}, on ${formatNumber(count)} of ${videos(total)}, will be merged into ${target}`,
-      changeMerge: (label: string, target: string, count: number) =>
-        `Performers: merge ${label} into ${target}, on ${videos(count)} here`,
-      appliedWithMerges: (
-        count: number,
-        merged: number,
-        skipped: number,
-        notUndoable: number,
-      ) =>
-        [
-          merged === 0
-            ? `Updated ${videos(count)}.`
-            : selectPlural(merged, {
-                one: `Updated ${videos(count)} and merged 1 unnamed person.`,
-                other: `Updated ${videos(count)} and merged ${formatNumber(merged)} unnamed people.`,
-              }),
-          skipped === 0
-            ? ""
-            : selectPlural(skipped, {
-                one: "1 unnamed person was skipped because it was merged, named or deleted meanwhile.",
-                other: `${formatNumber(skipped)} unnamed people were skipped because they were merged, named or deleted meanwhile.`,
-              }),
-          notUndoable === 0
-            ? ""
-            : selectPlural(notUndoable, {
-                one: "1 merge can't be undone because the person had an external ID.",
-                other: `${formatNumber(notUndoable)} merges can't be undone because the people had external IDs.`,
-              }),
-        ]
-          .filter((part) => part !== "")
-          .join(" "),
-      undoMerges: "Undo merges",
       failed: (reason: string) => `Couldn't apply the changes: ${reason}`,
       discardTitle: "Discard these changes?",
       discardText: "The changes in the editor aren't applied yet.",
-    },
-    codeEdit: {
-      action: "Edit codes",
-      needsVideo: "Select a video",
-      summaryFailed: (reason: string) => `Couldn't read the selected videos: ${reason}`,
-      applied: (count: number) => `Set the code of ${videos(count)}`,
-      title: "Edit codes",
-      suggestions: "Suggestions",
-      hint: "Rows without a code show their file name. The pattern and the option change those rows only.",
-      pattern: "Pattern",
-      patternHint:
-        "Regular expression, JavaScript. The first group, or the whole match, becomes the code.",
-      invalidPattern: (message: string) => `Not a valid pattern: ${message}`,
-      replacement: "Replacement",
-      replacementHint: "Optional. Use $1 for a group.",
-      upperCase: "Upper case",
-      willWrite: (count: number, total: number) =>
-        `Apply writes ${formatNumber(count)} of ${videos(total)}`,
-      duplicates: (count: number) => `${formatNumber(count)} rows share a code`,
-      codes: "Codes",
-      columns: {
-        video: "Video",
-        fileName: "File name",
-        code: "Code",
-        state: "State",
-      },
-      codeOf: (title: string) => `Code of ${title}`,
-      noFile: "No file",
-      suggested: "Suggested",
-      changed: "Changed",
-      duplicate: "Duplicate",
-      cut: (limit: number) => `Cut to ${formatNumber(limit)}`,
-      restore: "Restore",
-      failed: (reason: string) => `Couldn't apply the codes: ${reason}`,
-      discardText: "The codes in the editor aren't applied yet.",
     },
     selection: {
       region: "Selection actions",
@@ -1646,41 +1501,6 @@ export const en = {
       bundle: "Bundle as versions",
       bundleOverLimit: (limit: number) => `Bundle up to ${videos(limit)} at a time`,
       removeFromGroup: "Remove from group",
-      fillInfo: "Fill info…",
-      fillDialog: {
-        title: "Fill empty info by search",
-        description:
-          "Each video is searched for by its code, or by its title without one. You check the works found before anything is filled.",
-        plugin: "Plugin",
-        noPlugin:
-          "No approved plugin both searches and fetches works. Add or approve one in Settings.",
-        submit: "Search",
-        submitting: "Searching…",
-        failed: (reason: string) => `Couldn't search: ${reason}`,
-      },
-      fillReview: {
-        title: "Check what each video gets",
-        description:
-          "Check each video's chosen work by its code and release date. A work whose title or ID matches the search, or the only one found, is chosen for you; filling writes only the video's empty fields.",
-        list: "Videos to fill",
-        listing: "Listing the videos…",
-        listFailed: (reason: string) => `Couldn't list the videos: ${reason}`,
-        noTargets: "None of the selected videos can be filled.",
-        waiting: "Waiting",
-        searching: "Searching…",
-        reading: "Reading the work…",
-        applying: "Filling…",
-        applied: "Filled",
-        noResults: "Nothing found",
-        nothingToFill: "Nothing to fill: the video already has these values.",
-        coverNotSaved: "Filled, but the cover couldn't be saved",
-        skip: "Don't fill",
-        choiceFor: (title: string) => `Work for ${title}`,
-        submit: (count: number) => `Fill ${videos(count)}`,
-        submitting: "Filling…",
-        failed: (reason: string) => `Couldn't fill: ${reason}`,
-      },
-      filled: (count: number) => `Filled ${videos(count)}`,
       deleteCollections: "Delete…",
       deleteNeedsCollection: "Select a group or smart folder",
       deleteDialog: {
@@ -2210,21 +2030,6 @@ export const en = {
       logoUploadTitle: "Upload a logo",
       logoFailed: (reason: string) => `Couldn't change the logo: ${reason}`,
     },
-    similarPeople: {
-      loading: "Looking for people who look alike…",
-      none: "No one looks alike yet.",
-      failed: "Couldn't look for people who look alike.",
-      likeFaces: "Looks most like these faces",
-      likePerson: (name: string) => `Looks most like ${name}`,
-      meta: (faces: number, firstSeen: string | undefined) => {
-        const count = selectPlural(faces, {
-          one: `${formatNumber(faces)} face`,
-          other: `${formatNumber(faces)} faces`,
-        });
-        return firstSeen === undefined ? count : `${count} · first in ${firstSeen}`;
-      },
-      percent: (value: number) => `${formatNumber(Math.round(value * 100))}%`,
-    },
     mergeDialog: {
       title: (name: string) => `Merge "${name}"`,
       otherNameHint: (name: string) => `Also known as ${name}`,
@@ -2244,7 +2049,6 @@ export const en = {
           ? `"${name}" isn't on any videos. This can't be undone.`
           : `"${name}" will be removed from ${videos(count)}. This can't be undone.`,
       organizationNote: "Organizations inside it stay and lose their parent.",
-      personNote: "Faces found in videos for this person are deleted too.",
       submit: "Delete",
       submitting: "Deleting…",
     },
@@ -2253,15 +2057,6 @@ export const en = {
       youngestFirst: "Youngest first",
       oldestFirst: "Oldest first",
       noFavorites: "No favorite people yet",
-      nameFilter: {
-        label: "Name",
-        any: "Any",
-        named: "Named",
-        unnamed: "Unnamed",
-      },
-      noUnnamed: "No unnamed people",
-      noUnnamedDescription:
-        "Unnamed people appear here when face recognition finds a face it doesn't know.",
       cardMeta: (age: string | null, count: number) =>
         age === null ? videos(count) : `${age} · ${videos(count)}`,
       newDialog: {
@@ -2362,7 +2157,6 @@ export const en = {
         uploadTitle: "Upload a face",
         uploadHint:
           "PNG, JPEG or still WebP, up to 64 MB. You frame it before it is saved.",
-        fromVideos: "Choose from videos…",
         reframe: "Reframe the face…",
         remove: "Remove face",
         refusedType: "This image can't be used. Choose a PNG, JPEG or still WebP.",
@@ -2375,22 +2169,6 @@ export const en = {
         crop: {
           title: "Frame the face",
           loading: "Reading the image…",
-        },
-        picker: {
-          title: "Choose a face",
-          close: "Close",
-          faces: "Faces",
-          facesHint: "The faces most like this person come first.",
-          face: (title: string) => `Face in ${title}`,
-          loading: "Loading faces…",
-          noFaces: "No faces from videos yet. Run face recognition, then come back.",
-          loadFailed: (reason: string) => `Couldn't load the faces: ${reason}`,
-          frame: "Frame",
-          frameLoading: "Loading the frame…",
-          frameFailed: "Couldn't read this frame. Try another moment or face.",
-          moment: (position: string) => `At ${position}`,
-          earlier: "1 second earlier",
-          later: "1 second later",
           size: "Size",
           sizeHint: "Drag the frame or use the arrow keys to move it.",
           area: "Face area",
@@ -2411,164 +2189,6 @@ export const en = {
       gone: "This person no longer exists",
       backToPeople: "Back to people",
       mergedInto: (name: string) => `Merged into "${name}"`,
-      facesPage: {
-        title: "Faces",
-        entry: "Faces",
-        toReview: (count: number) => `${formatNumber(count)} to review`,
-        entryLabel: (count: number) =>
-          count === 0 ? "Faces" : `Faces, ${formatNumber(count)} to review`,
-        back: (name: string) => `Back to ${name}`,
-        tabsLabel: "Face review",
-        candidatesTab: "Same person?",
-        facesTab: "Faces in videos",
-        refresh: "Refresh",
-        refreshHint: "Decided items stay where they are until you refresh.",
-      },
-      candidates: {
-        heading: "Same person?",
-        open: (name: string) => `Open ${name}`,
-        similarity: (value: number) =>
-          `${formatNumber(Math.round(value * 100))}% similar`,
-        pairLabel: (name: string) => `Pair with ${name}`,
-        percent: (value: number) => `${formatNumber(Math.round(value * 100))}%`,
-        similarLabel: "similar",
-        thisPerson: "This person",
-        faceCount: (count: number) =>
-          selectPlural(count, {
-            one: `${formatNumber(count)} face`,
-            other: `${formatNumber(count)} faces`,
-          }),
-        none: "No pairs to decide.",
-        mergedResult: (name: string) => `Merged into ${name}`,
-        dismissedResult: "Not the same",
-        undo: "Undo",
-        undoFor: (name: string) => `Undo for ${name}`,
-        undoFailed: (reason: string) => `Couldn't undo: ${reason}`,
-        confirm: "Same person",
-        confirmFor: (name: string) => `Same person as ${name}`,
-        dismiss: "Not the same",
-        dismissFor: (name: string) => `Not the same as ${name}`,
-        merged: (name: string) => `Merged "${name}"`,
-        confirmFailed: (reason: string) => `Couldn't merge: ${reason}`,
-        dismissFailed: (reason: string) => `Couldn't dismiss: ${reason}`,
-        loadFailed: (reason: string) => `Couldn't load the pairs: ${reason}`,
-      },
-      faces: {
-        heading: "Faces in videos",
-        loading: "Loading the faces…",
-        none: "No faces found in videos yet.",
-        notInLibrary: "Not in the library",
-        spanLink: (title: string, start: string) => `${title} from ${start}`,
-        loadFailed: (reason: string) => `Couldn't load the faces: ${reason}`,
-        loadingMore: "Loading more faces…",
-        notThisPerson: "Not this person",
-        notThisPersonFor: (title: string) => `Not this person in ${title}`,
-        splitResult: (name: string) => `Split into ${name}`,
-        undoSplitFor: (title: string) => `Undo the split in ${title}`,
-        undoMoveFor: (title: string) => `Undo the move in ${title}`,
-        splitFailed: (reason: string) => `Couldn't split the face: ${reason}`,
-        undoSplitFailed: (reason: string) => `Couldn't undo the split: ${reason}`,
-        sortLabel: "Order",
-        sortLeastSimilar: "Least like this person first",
-        sortNewest: "Newest video first",
-        similarity: (value: number) => `${formatNumber(Math.round(value * 100))}%`,
-        similarityFor: (title: string, value: number) =>
-          `${title}, ${formatNumber(Math.round(value * 100))}% like this person`,
-        select: "Select",
-        selectFace: (title: string) => `Select ${title}`,
-        selected: (count: number) => `${formatNumber(count)} selected`,
-        selectedFull: (count: number) =>
-          `${formatNumber(count)} selected, the most at once`,
-        clearSelection: "Clear selection",
-        splitSelected: "Not this person",
-        moveSelected: "Move to person…",
-        movedResult: (name: string) => `Moved to ${name}`,
-      },
-      moveDialog: {
-        title: (count: number) =>
-          selectPlural(count, {
-            one: "Move 1 face to…",
-            other: `Move ${formatNumber(count)} faces to…`,
-          }),
-        description: "Pick the person these faces belong to.",
-        moving: "Moving",
-        search: "Search by name",
-        searchFailed: (reason: string) => `Couldn't search: ${reason}`,
-        noCandidates: "No people match",
-        summary: (count: number, name: string) =>
-          selectPlural(count, {
-            one: `1 face and its credit move to ${name}.`,
-            other: `${formatNumber(count)} faces and their credits move to ${name}.`,
-          }),
-        submit: "Move",
-        submitting: "Moving…",
-        failed: (reason: string) => `Couldn't move the faces: ${reason}`,
-        facesGone:
-          "Some of these faces are no longer this person's. Refresh and try again.",
-      },
-      pluginFetch: {
-        entry: "Fetch info…",
-        title: (name: string) => `Fetch info for ${name}`,
-        noAcceptedId: (plugin: string) =>
-          `${plugin} has no ID for this person yet. Search by name instead.`,
-        name: "Name",
-        noMatches: "No matches. Try other words.",
-        candidateId: (source: string, id: string) => `${source} ${id}`,
-        candidateDetail: (detail: string, sourceId: string) => `${detail} · ${sourceId}`,
-        source: (plugin: string, source: string, id: string) =>
-          `From ${plugin} · ${source} ${id}`,
-        sourceLink: (plugin: string, link: string) => `From ${plugin} · ${link}`,
-        chooseLink: (plugin: string) =>
-          `${plugin} has no ID for this person. Choose the link to fetch from.`,
-        handledLinks: (plugin: string) => `Links ${plugin} handles`,
-        linkTyped: "Fetches the person on this page instead of searching.",
-        linkUnsupported: (plugin: string, host: string, domains: readonly string[]) =>
-          `${plugin} doesn't handle links on ${host}. It accepts links from ${domains.join(", ")}.`,
-        noLinkFetch: (plugin: string) =>
-          `${plugin} doesn't fetch by link. Search by name instead.`,
-        applied: (name: string) => `Applied to ${name}.`,
-        gone: "This person no longer exists.",
-        items: {
-          image: "Face",
-          "profile.birthDate": "Born",
-          "profile.deathDate": "Died",
-          "profile.gender": "Gender",
-          "profile.birthplace": "Birthplace",
-          "profile.heightCm": "Height",
-          "profile.bustCm": "Bust",
-          "profile.waistCm": "Waist",
-          "profile.hipsCm": "Hips",
-          "profile.cup": "Cup",
-          "profile.bloodType": "Blood type",
-          "profile.careerStartYear": "Career start",
-          "profile.careerEndYear": "Career end",
-          "profile.bio": "Bio",
-          "profile.links": "Links",
-          names: "Names",
-          externalIds: "External IDs",
-        } satisfies Record<PersonPluginItem, string>,
-        empty: "Empty",
-        onPerson: "On the person",
-        sameNote: "Already the same as the fetched value.",
-        searchByName: "Search by name",
-        otherNames: "Also search for",
-        back: "Back",
-        face: "Face",
-        keepFace: "Keep current",
-        noFace: "No face",
-        noNewFace: "No change",
-        image: (n: number) => `Image ${formatNumber(n)}`,
-        alreadyOnPerson: (count: number) =>
-          `${formatNumber(count)} already on the person`,
-        nothingNew: "Nothing new for this person.",
-        skipped: {
-          taken: (name: string) => `already linked to ${name}`,
-          tooManyNames: "over the limit for names",
-          tooManyIds: "over the limit for external IDs",
-          tooManyLinks: "over the limit for links",
-          invalid: "too long or contains characters that can't be used",
-        },
-      },
     },
     personEdit: {
       title: (name: string) => `Edit "${name}"`,
@@ -2729,12 +2349,6 @@ export const en = {
     },
     virtual: {
       band: "Virtual video",
-      linkFetch: {
-        running:
-          "Reading the link… Empty fields fill in when it finishes; you can edit meanwhile.",
-        failed: "Couldn't read the link.",
-        failedNext: "Fill in the details yourself, or try Fetch info… on the Work tab.",
-      },
       noThumbnailYet: "No thumbnail yet",
       noThumbnail: "No thumbnail",
       openLink: (host: string) => `Open on ${host}`,
@@ -2859,9 +2473,6 @@ export const en = {
       resolution: "Resolution",
       lastWatched: "Last watched",
       released: (date: string) => `Released ${date}`,
-      noWorkDetails: "No work details yet.",
-      fetch: "Fetch",
-      fetchAgain: "Fetch again",
       location: "Location",
       media: "Media",
       fileSection: "File",
@@ -2877,105 +2488,24 @@ export const en = {
           other: `${formatNumber(count)} chapters`,
         }),
       credits: "Credits",
-      seenInVideo: "Seen in this video",
-      seenHint: (length: string, pressable: boolean) =>
-        pressable ? `0:00 — ${length} · press a bar to jump` : `0:00 — ${length}`,
-      seenFailed: (reason: string) =>
-        `Couldn't load the people seen in this video: ${reason}`,
-      seenLoading: "Loading the people seen in this video",
-      spanRange: (start: string, end: string) => `${start}–${end}`,
-      spansOf: (name: string) => `When ${name} is on screen`,
       currentThumbnail: "Current",
       replaceWith: "Replace with",
       uploadedOrigin: "Uploaded image",
       generatedOrigin: "Generated image",
       automaticOrigin: "Automatic",
       backToAutomatic: "Back to automatic",
+      frameAt: (time: string) => `Frame at ${time}`,
       frameOnScreen: "The frame on screen",
       useThisFrame: "Use this frame",
       anImage: "An image",
       uploadImage: "Upload…",
       uploadImageNote: "PNG, JPEG or WebP, up to 64 MB",
-      touchUp: "Touch up with ComfyUI",
-      touchUpButton: "Touch up…",
-      touchUpNote: "Frame the image, then run an instruction",
       seekSprite: "Seek sprite",
       viewSeekSprite: "View seek sprite",
       seekSpriteLoading: "Loading the seek sprite",
       seekSpriteFailed: "Couldn't load the seek sprite",
       seekSpriteSheet: (index: number, count: number) =>
         `Seek sprite sheet ${String(index)} of ${String(count)}`,
-    },
-    //
-    thumbnailEdit: {
-      openSettings: "Open Settings",
-      startFailed: (reason: string) => `Couldn't start editing the thumbnail: ${reason}`,
-      title: "Edit thumbnail",
-      frameAt: (time: string) => `Frame at ${time}`,
-      //
-      currentThumbnail: "Current thumbnail",
-      thumbnailFrameAt: (time: string) => `Current thumbnail, frame at ${time}`,
-      thumbnailSavedImage: "Current thumbnail, saved image",
-      framingDetail: "Your framing",
-      framing: "Framing",
-      close: "Close",
-      tools: "Painting tools",
-      paint: "Paint",
-      erase: "Erase",
-      brushSize: "Brush size",
-      undo: "Undo",
-      clearPainting: "Clear painting",
-      paintedArea: "Painted area",
-      paintingHint:
-        "Paint over what to change. Leave it unpainted to change the whole frame.",
-      paintingHintImage:
-        "Paint over what to change. Leave it unpainted to change the whole image.",
-      instructions: "Instructions",
-      instructionsPlaceholder: "For example: remove the caption at the bottom",
-      instructionsHint: "Optional when you paint: the painted area is then cleaned up.",
-      reference: "Reference image",
-      addReference: "Add image…",
-      addReferenceTitle: "Add a reference image",
-      removeReference: "Remove reference image",
-      referenceHint:
-        "Its colours and mood are used, and its objects may be copied. PNG, JPEG or WebP, up to 20 MB.",
-      referenceRefused: "Choose a PNG, JPEG or WebP image up to 20 MB.",
-      generate: "Generate",
-      generateAgain: "Generate again",
-      states: {
-        queued: "Waiting in the queue",
-        preparing: "Preparing",
-        running: "Generating",
-      },
-      step: (value: number, max: number) =>
-        `Step ${formatNumber(value)} of ${formatNumber(max)}`,
-      progress: "Progress",
-      elapsed: "Elapsed",
-      longWait: "The first run can take a minute while ComfyUI loads its models.",
-      cancel: "Cancel",
-      cancelled: "Cancelled. The thumbnail is unchanged.",
-      runFailed: (reason: string) => `Couldn't generate the image: ${reason}`,
-      frame: "Frame",
-      thumbnail: "Thumbnail",
-      generated: "Generated",
-      cropNote: "Cropped to the video's shape, as the thumbnail will be.",
-      apply: "Use as thumbnail",
-      applying: "Applying…",
-      changeAndGenerate: "Change and generate again",
-      discard: "Discard",
-      showResult: "Show result",
-      applyFailed: (reason: string) => `Couldn't use the image: ${reason}`,
-      confirmTitle: "Discard this edit?",
-      confirmDescription:
-        "The run is cancelled and the generated image is lost. The thumbnail stays as it is.",
-      keepEditing: "Keep editing",
-      presetsLabel: "Common edits",
-      presets: {
-        enhance: "Enhance quality",
-        unblur: "Remove blur",
-        removeText: "Remove text",
-        fillEmpty: "Fill the empty space",
-      },
     },
     //
     thumbnailUpload: {
@@ -3005,25 +2535,6 @@ export const en = {
         stage: "Thumbnail preview. Drag or use the arrow keys to move the image.",
         apply: "Use as thumbnail",
         cancel: "Cancel",
-      },
-      ai: {
-        title: "Touch up with ComfyUI",
-        own: "Your own instruction",
-        ownPlaceholder: "Or describe the change, for example: make it brighter",
-        runOwn: "Run",
-        hint: "Runs on the image as framed now. The result shows here before you use it.",
-        starting: "Sending the image",
-        stop: "Stop",
-        cancelled: "Cancelled. The image is unchanged.",
-        compare: "Before or after",
-        before: "Before",
-        after: "After",
-        use: "Use result",
-        dismiss: "Discard result",
-        resultHint:
-          "Using the result replaces the image, so you can frame it or touch it up again.",
-        advanced: "Paint or add a reference…",
-        setup: "Save a ComfyUI connection in Settings to touch up the image here.",
       },
     },
     versions: {
@@ -3125,146 +2636,6 @@ export const en = {
       station: "Station",
       program: "Program",
     },
-    workInfoFetch: {
-      entry: "Fill in from a site",
-      title: "Fetch work info",
-      description: "Nothing changes until you apply.",
-      plugin: "Plugin",
-      querySearch: "Search words",
-      queryFetch: "The work's ID",
-      queryFetchOrLink: "The work's ID or link",
-      queryLink: "Link",
-      linkTyped: "Fetched by this link.",
-      findBy: "Find by",
-      findByOptions: {
-        words: "Words",
-        id: "ID",
-      },
-      search: "Search",
-      fetch: "Fetch",
-      searching: "Searching…",
-      fetching: "Fetching…",
-      matches: (count: number) =>
-        selectPlural(count, {
-          one: `${formatNumber(count)} match`,
-          other: `${formatNumber(count)} matches`,
-        }),
-      matchList: "Matches",
-      openPage: "Open page",
-      noMatches: "No matches.",
-      noMatchesFetch:
-        "No matches. Try other words, or choose ID and enter the work's ID.",
-      source: (plugin: string) => `From ${plugin} · `,
-      sourceId: (id: string) => `ID ${id}`,
-      back: "Back to the matches",
-      backToFind: "Back",
-      now: "Now",
-      fetched: "Fetched",
-      fields: {
-        title: "Title",
-        tags: "Tags",
-        cover: "Cover",
-        code: "Code",
-        description: "Description",
-        "dates.release": "Released",
-        "dates.recorded": "Recorded",
-        "dates.published": "Published",
-        "people.performer": "Performers",
-        "people.director": "Directors",
-        "people.photographer": "Photographers",
-        "people.streamer": "Streamers",
-        "organizations.maker": "Makers",
-        "organizations.label": "Labels",
-        urls: "Links",
-        externalIds: "IDs",
-      } satisfies Record<WorkInfoField, string>,
-      notInResult: "Not in the result",
-      nowThumbnail: "Current thumbnail",
-      fetchedCover: (width: number, height: number) =>
-        `Fetched cover, ${formatNumber(width)} × ${formatNumber(height)}. Becomes the thumbnail when you apply`,
-      coverSize: (width: number, height: number) =>
-        `${formatNumber(width)} × ${formatNumber(height)}`,
-      adjustCover: "Adjust framing",
-      keepThumbnail: "Keep current",
-      coverOption: (n: number) => `Cover ${formatNumber(n)}`,
-      credits: "People and organizations",
-      sameNote: "Already the same as the fetched value.",
-      onVideoCount: (count: number) => `${formatNumber(count)} already on the video`,
-      samePeople: "Unnamed people",
-      samePeopleNote:
-        "Pick who each face on the video is. Applying merges the unnamed person into them.",
-      samePersonLabel: (name: string) => `Who ${name} is`,
-      keepApart: "Keep apart",
-      fillsHint: "On the video; applying fills the person's empty fields",
-      linkedTitle: "People linked to the video",
-      linkedNote:
-        "Fetch info on a person's page to fill the person from a person plugin.",
-      fetchPersonInfo: (name: string) => `Fetch info for ${name}`,
-      keepFraming: "Use this framing",
-      nothingToAdd: "Nothing to add",
-      newMark: "New",
-      newHint: "Created when you apply",
-      notLinked: "Not linked",
-      notLinkedHint: {
-        person: "Matches more than one person, so it isn't linked or created",
-        organization: "Matches more than one organization, so it isn't linked or created",
-      },
-      fetchedAs: (name: string) => `Fetched as "${name}"`,
-      onVideoFetchedAs: (name: string) => `On the video. Fetched as "${name}"`,
-      sameAsNow: "Same as now",
-      onVideo: "On the video",
-      tentative: "Tentative",
-      newCount: (count: number) => `${formatNumber(count)} new`,
-      fillsEmpty: (name: string, values: readonly string[]) =>
-        `${name} — Fills only empty fields: ${values.join(" · ")}`,
-      fillFact: (term: string, value: string) => `${term} ${value}`,
-      fillBio: "Bio",
-      // m counts selectable tags not already on the video.
-      tagsSelected: (selected: number, selectable: number) =>
-        `${formatNumber(selected)} of ${formatNumber(selectable)} selected`,
-      more: (count: number) => `+${formatNumber(count)} more`,
-      showFewer: "Show fewer",
-      apply: "Apply selected",
-      applying: "Applying…",
-      applied: "Applied to the video.",
-      resultTitle: "Applied, but some values were left out",
-      skippedLabel: (label: string) => `${label}: `,
-      skipped: {
-        rejected: "you rejected this tag before",
-        invalid: "not a valid tag name",
-      } satisfies Record<SkippedTagReason, string>,
-      skippedValue: {
-        invalidDate: "not a date in the form YYYY-MM-DD, YYYY-MM or YYYY",
-        invalidUrl: "not a full URL starting with http:// or https://",
-        invalidOther: "too long or contains characters that can't be used",
-        invalidCover: "couldn't be used as the thumbnail",
-        tooMany: (items: string) => `over the limit for ${items}`,
-        ambiguous: {
-          person: "matches more than one person",
-          organization: "matches more than one organization",
-        },
-      },
-      limitItems: {
-        "people.performer": "performers",
-        "people.director": "directors",
-        "people.photographer": "photographers",
-        "people.streamer": "streamers",
-        "organizations.maker": "makers",
-        "organizations.label": "labels",
-        urls: "links",
-        externalIds: "IDs",
-      },
-      done: "Done",
-      stale: "This result is out of date. Fetch it again to apply it.",
-      fetchAgain: "Fetch again",
-      settingsMissing: (plugin: string, labels: readonly string[]) =>
-        `${plugin} needs ${formatList(labels)} first.`,
-      openSettings: "Open Settings",
-      searchFailed: (reason: string) => `Couldn't search: ${reason}`,
-      fetchFailed: (reason: string) => `Couldn't fetch: ${reason}`,
-      applyFailed: (reason: string) => `Couldn't apply: ${reason}`,
-      pluginSaid: (message: string) => `The plugin said: "${message}"`,
-    },
     detailsEditor: {
       title: "Edit details",
       documentTitle: (title: string) => `Edit details · ${title}`,
@@ -3303,12 +2674,6 @@ export const en = {
       remove: (name: string) => `Remove ${name}`,
       newMark: "New",
       newChip: (name: string) => `${name}, new`,
-      unnamedPeople: "Unnamed people",
-      addAs: (name: string) => `Add as ${name}`,
-      unnamedRow: (label: string, count: number, hint: string | null) =>
-        hint === null
-          ? `${label}, ${videos(count)}`
-          : `${label}, ${videos(count)}, ${hint}`,
       link: "Link",
       removeLink: "Remove link",
       addLink: "Add link",
@@ -3372,16 +2737,6 @@ export const en = {
         `The tag "${name}" no longer exists, so the tags were reloaded`,
       attachFailed: (reason: string) => `Couldn't add the tag: ${reason}`,
       detachFailed: (reason: string) => `Couldn't remove the tag: ${reason}`,
-      confirm: (name: string) => `Keep ${name} (suggested by auto-tagging)`,
-      reject: (name: string) => `Reject ${name} for this video`,
-      settleFailed: (reason: string) => `Couldn't update the suggested tag: ${reason}`,
-    },
-    autoTag: {
-      run: "Suggest tags",
-      queued:
-        "Asking the classifier for tags. Matching tags are added when it answers, which can take a few minutes.",
-      alreadyRunning: "This video is already being tagged.",
-      failed: (reason: string) => `Couldn't start auto-tagging: ${reason}`,
     },
   },
   versions: {
@@ -3619,13 +2974,11 @@ export const en = {
       import: "Import",
       scan: "Scan",
       duplicate_check: "Duplicate check",
-      auto_tagging: "Auto-tagging",
       work_info: "Work info",
       tags: "Tags",
       versions: "Versions",
       media_folders: "Media folders",
       organize: "Drag and drop",
-      face_recognition: "Face recognition",
       assistant: "Assistant",
     } satisfies Record<ActivityFeature, string>,
     deciderValue: {
@@ -3703,13 +3056,6 @@ export const en = {
       differentByRule: "Different videos by rule",
       tagAdded: (name: string) => `+ ${name}`,
       tagRemoved: (name: string) => `− ${name}`,
-      suggested: "(suggested)",
-      noTags: "No tags added",
-      tagsAdded: (count: number) =>
-        selectPlural(count, {
-          one: `Added ${formatNumber(count)} tag`,
-          other: `Added ${formatNumber(count)} tags`,
-        }),
       byYou: "by you",
       byYouAlone: "By you",
       folderRemoved: (count: number) =>
@@ -3721,20 +3067,8 @@ export const en = {
       decidedByOwner: "You decided on Duplicates",
       gone: "A video left the library",
       undid: (chip: string) => `Undid ${chip}`,
-      undidTag: (name: string) => `Undid tag ${name}`,
-      undidLink: (name: string) => `Undid the link to ${name}`,
-      linked: (names: string) => `Linked ${names}`,
-      createdPerson: (name: string) => `${name} (new)`,
-      linksUndone: (count: number) =>
-        selectPlural(count, {
-          one: `${formatNumber(count)} link undone`,
-          other: `${formatNumber(count)} links undone`,
-        }),
-      allLinksUndone: "All links undone",
-      noMainPerson: "No main person found",
       // A merged source is always provisional, so it is named by credits.unnamedPerson.
       mergedInto: (source: string, target: string) => `Merged "${source}" into ${target}`,
-      personGone: "Deleted person",
       undoneSame: "Same video",
       undoneDifferent: "Different videos",
       alreadyReverted: "Already changed back by you",
@@ -3771,9 +3105,6 @@ export const en = {
       settings: "Settings",
       retry: "Retry",
       undo: "Undo",
-      undoTags: "Undo tags…",
-      undoLinks: "Undo links…",
-      allLinks: "All links",
       openPerson: "Open person",
     },
     toast: {
@@ -3791,7 +3122,7 @@ export const en = {
     empty: {
       title: "No activity yet",
       description:
-        "Imports, auto-tagging, duplicate checks and your changes to tags and versions show up here.",
+        "Imports, duplicate checks and your changes to tags and versions show up here.",
     },
     noMatch: {
       title: "Nothing matches these filters",
@@ -3835,8 +3166,6 @@ export const en = {
         summary: "Summary",
         tasks: "Tasks",
         stages: "Stages",
-        tags: "Tags",
-        people: "People",
         partOf: "Part of",
         evidence: "Why",
       },
@@ -3863,9 +3192,6 @@ export const en = {
       },
       stagesNotRecorded: "Stage details weren't recorded for this import.",
       pairMember: (label: string) => `Duplicate check · with ${label}`,
-      undoTag: (name: string) => `Undo tag ${name}`,
-      undoLink: (name: string) => `Undo link to ${name}`,
-      newPerson: "New person",
       pipelineAttention: (kind: string, reason: string) => `${kind}: ${reason}`,
     },
   },
@@ -4264,8 +3590,6 @@ export const en = {
       label: "Interests",
       loading: "Loading the interests",
       loadFailed: (reason: string) => `Couldn't load the interests: ${reason}`,
-      autoTaggingOff:
-        "Auto-tagging is off, so these smart folders fill in only as you tag videos. You can turn it on in Settings.",
       hasFolder: "Already created",
       hasFolderLabel: (name: string) => `${name}, already created`,
       scanning: (settled: number, total: number) =>
@@ -4275,8 +3599,6 @@ export const en = {
       scanFailed: "Scan failed. See Settings.",
       finish: "Finish",
       pickFailed: (reason: string) => `Couldn't add the smart folders: ${reason}`,
-      queueFailed: (reason: string) =>
-        `Added the smart folders, but couldn't queue your videos for auto-tagging: ${reason}`,
       added: (count: number) =>
         selectPlural(count, {
           one: `Added ${formatNumber(count)} smart folder.`,
@@ -4374,8 +3696,6 @@ export const en = {
       groups: {
         scan: "Scan",
         import: "Import",
-        auto_tag: "Auto-tagging",
-        face: "Face recognition",
         version_judge: "Duplicate check",
         backfill: "Catch-up",
       } satisfies Record<BackgroundGroupName, string>,
@@ -4383,8 +3703,6 @@ export const en = {
       remaining: {
         scan: files,
         import: videos,
-        auto_tag: tasks,
-        face: tasks,
         version_judge: tasks,
         backfill: tasks,
       } satisfies Record<BackgroundGroupName, (count: number) => string>,
@@ -4394,8 +3712,6 @@ export const en = {
         "Work for a feature that is off stays here until you turn the feature on.",
       // The action of a running entry outside scan and import, worded by its group.
       groupAction: {
-        auto_tag: "Auto-tagging",
-        face: "Analysing faces",
         version_judge: "Judging duplicates",
         backfill: "Catching up older videos",
       },
@@ -4614,7 +3930,6 @@ export const en = {
         smartFolder: "smart folder",
         folderRoot: "media folder",
         activity: "activity entry",
-        faceAppearance: "face appearance",
       } satisfies Record<components["schemas"]["AssistantLabelKind"], string>,
     },
     // Keyed by the excluded screen operation; the sentence names what the owner does on its own page.
@@ -4632,21 +3947,12 @@ export const en = {
       updateWebhook: "Changing webhooks",
       deleteWebhook: "Changing webhooks",
       listWebhooks: "Listing webhooks",
-      uploadWorkInfoPlugin: "Changing plugins",
-      deleteWorkInfoPlugin: "Changing plugins",
-      approveWorkInfoPlugin: "Changing plugins",
-      revokeWorkInfoPluginApproval: "Changing plugins",
-      setWorkInfoPluginSettings: "Changing plugins",
-      setWorkInfoPluginLinkOrder: "Changing plugins",
       updateNetworkSettings: "Changing network settings",
-      updatePluginProxySettings: "Changing network settings",
-      getPluginProxySettings: "Reading the plugin proxy",
       createMediaFolder: "Adding a media folder",
       updateMediaFolder: "Changing a media folder",
       deleteMediaFolder: "Deleting a media folder",
       clearWatchHistory: "Deleting watch history",
       deleteWatchHistoryEntry: "Deleting watch history",
-      downloadFaceRuntime: "Downloading the face runtime",
       updateOnboarding: "Onboarding",
       pickOnboardingInterests: "Onboarding",
       issuePairingCode: "Pairing",
@@ -4657,17 +3963,12 @@ export const en = {
       forgetPeer: "Pairing",
       revokePeerGrant: "Pairing",
       applyPeerVocabulary: "Pairing",
-      matchPeerCredits: "Pairing",
-      applyPeerFetchedWorkInfo: "Pairing",
-      applyPeerFetchedPerson: "Pairing",
       peerHandshake: "Pairing",
       getPeerRelatedClues: "Pairing",
       rankPeerRelated: "Pairing",
       countPeerRuleMatches: "Pairing",
       deleteVideo: "Deleting a video",
-      clearPeople: "Clearing every person",
       uploadThumbnailImage: "Uploading an image",
-      startThumbnailEditFromImage: "Uploading an image",
       uploadPersonImage: "Uploading an image",
       uploadOrganizationImage: "Uploading an image",
       organizeReorder: "Dragging",
@@ -4717,7 +4018,6 @@ export const en = {
       "updateVideoTags.remove": () => "Remove tags",
       "applyVideoEdits.add": () => "Add tags and credits",
       "applyVideoEdits.remove": () => "Remove tags and credits",
-      applyVideoCodeEdits: () => "Set the work code",
       updateVideoVisibility: ({ on }) =>
         on === undefined ? "Change visibility" : on ? "Make public" : "Make private",
       updateFavorites: ({ on }) =>
@@ -4731,9 +4031,6 @@ export const en = {
       setVideoWorkInfo: () => "Set work information",
       setVideoThumbnailPosition: () => "Set the thumbnail position",
       reprobeVideo: () => "Read the video file again",
-      autoTagVideo: () => "Auto-tag the video",
-      confirmVideoTag: () => "Confirm tags",
-      rejectVideoTag: () => "Reject tags",
       bundleVideos: () => "Bundle as versions of one video",
       makeRepresentativeVersion: () => "Make the representative version",
       unbundleVideo: () => "Take out of the bundle",
@@ -4768,9 +4065,6 @@ export const en = {
       deletePerson: ({ name }) => quoted("Delete person", name),
       mergePeople: ({ name }) => quoted("Merge people into", name, "Merge people"),
       deletePersonImage: () => "Delete the person’s image",
-      confirmFaceCandidate: () => "Confirm the face match",
-      dismissFaceCandidate: () => "Dismiss the face match",
-      reopenFaceCandidate: () => "Reopen the face match",
       createOrganization: ({ name }) => quoted("Add organization", name),
       updateOrganization: () => "Edit the organization",
       deleteOrganization: ({ name }) => quoted("Delete organization", name),
@@ -4796,28 +4090,17 @@ export const en = {
       createSmartFolder: ({ name }) => quoted("Create smart folder", name),
       changeSmartFolder: () => "Change the smart folder",
       deleteSmartFolder: ({ name }) => quoted("Delete smart folder", name),
-      updateAutoTaggingSettings: () => "Change auto-tagging settings",
-      startAutoTagging: () => "Start auto-tagging",
       updateVersionJudgingSettings: () => "Change version judging settings",
-      updateFaceRecognitionSettings: () => "Change face recognition settings",
-      startFaceRecognition: () => "Start face recognition",
       updateAutoImportSettings: () => "Change auto-import settings",
       updateTranscodingSettings: () => "Change video conversion settings",
       updateOllamaSettings: () => "Change Ollama settings",
-      updateComfyUISettings: () => "Change ComfyUI settings",
       startScan: () => "Start a scan",
       startRescan: () => "Start a rescan",
-      applyWorkInfoFetch: () => "Apply fetched work information",
-      applyPersonPluginFetch: () => "Apply fetched person details",
-      editVideoThumbnail: () => "Edit the thumbnail with ComfyUI",
       revertThumbnailImage: () => "Restore the original thumbnail",
       setVideoDetails: () => "Edit the video details",
       putVideoProgress: () => "Set the watch position",
       undoActivity: ({ name }) => quoted("Undo", name),
       retryActivity: ({ name }) => quoted("Retry", name),
-      moveFaceAppearances: ({ name }) => quoted("Move faces to", name, "Move faces"),
-      splitFaceAppearances: () => "Split faces into a new person",
-      splitFaceAppearance: () => "Split faces into a new person",
     } satisfies Record<string, (input: OperationInput) => string>,
     // A row this build does not know, such as one added to the catalog later.
     otherOperation: "Change",
@@ -4833,8 +4116,6 @@ export const en = {
         smartFolder: (count: number) => counted(count, "smart folder", "smart folders"),
         folderRoot: (count: number) => counted(count, "media folder", "media folders"),
         activity: (count: number) => counted(count, "activity entry", "activity entries"),
-        faceAppearance: (count: number) =>
-          counted(count, "face appearance", "face appearances"),
         items: (count: number) => counted(count, "item", "items"),
         setting: "This setting",
       },
@@ -4858,15 +4139,9 @@ export const en = {
         public: "Visibility",
         model: "Model",
         encoder: "Encoder",
-        provider: "Provider",
         sort: "Sort",
         parentName: "Parent",
         scope: "Scope",
-        people: "People",
-        organizations: "Organizations",
-        links: "Links",
-        atMs: "Frame",
-        instruction: "Instruction",
       } as Readonly<Record<string, string>>,
       mergeFrom: "Merge from",
       created: "Creates",
@@ -4876,9 +4151,7 @@ export const en = {
       private: "Private",
       newMark: "New",
       newNamed: (kind: string, name: string) => `New ${kind} ${name}`,
-      newImage: "New image",
       none: "None",
-      restoreUndoes: "Restore the original thumbnail undoes it",
       irreversible: "Can’t be undone",
       moves: (count: number, name: string) =>
         selectPlural(count, {
@@ -4937,12 +4210,10 @@ export const en = {
     review: {
       kinds: {
         tags: "duplicate tags",
-        people: "duplicate people",
         works: "parts of one work",
       } satisfies Record<components["schemas"]["AssistantReviewRun"]["kind"], string>,
       titles: {
         tags: "Review: duplicate tags",
-        people: "Review: duplicate people",
         works: "Review: parts of one work",
       } satisfies Record<components["schemas"]["AssistantReviewRun"]["kind"], string>,
       looking: (kind: string, judged: number, total: number) =>
@@ -4995,13 +4266,6 @@ export const en = {
         }),
       mergeTagsDescription:
         "Each pair’s less used tag is merged into the more used one, and the videos move with it. This can’t be undone.",
-      mergePeopleTitle: (count: number) =>
-        selectPlural(count, {
-          one: `Merge ${formatNumber(count)} people pair?`,
-          other: `Merge ${formatNumber(count)} people pairs?`,
-        }),
-      mergePeopleDescription:
-        "Each pair’s person with fewer credits is merged into the other. This can’t be undone.",
       merge: "Merge",
       creatingGroups: (count: number) =>
         selectPlural(count, {
@@ -5041,16 +4305,12 @@ export const en = {
     pages: {
       scan: "Scan",
       library: "Library",
-      "auto-tagging": "Auto-tagging",
-      "face-recognition": "Face recognition",
       connections: "Connections",
-      plugins: "Plugins",
       conversion: "Video conversion",
       network: "Network",
       pairing: "Pairing",
       account: "Account",
       api: "API",
-      "danger-zone": "Danger zone",
     },
     account: {
       heading: "Account",
@@ -5075,31 +4335,6 @@ export const en = {
       failed: (reason: string) => `Couldn't save the change: ${reason}`,
       usernameChanged: "Changed the username. Other browsers were signed out.",
       passwordChanged: "Changed the password. Other browsers were signed out.",
-    },
-    dangerZone: {
-      clearPeople: {
-        heading: "Delete all people",
-        description:
-          "Start the people of the library over: every person and every face found goes, and videos count as not yet analysed.",
-        open: "Delete all people…",
-        title: "Delete all people?",
-        body: "Every person, named or not, is deleted with their faces, profiles and credits on videos, and every face found in videos goes too. Smart folders that name a person then show nothing. While face recognition is on, every video is analysed again; while it is off, turn it on and choose “Analyse videos not yet analysed”. This cannot be undone.",
-        submit: "Delete all people",
-        submitting: "Deleting…",
-        done: (deleted: number, queued: number) =>
-          `${selectPlural(deleted, {
-            one: `${formatNumber(deleted)} person was deleted`,
-            other: `${formatNumber(deleted)} people were deleted`,
-          })}${
-            queued === 0
-              ? ""
-              : selectPlural(queued, {
-                  one: `; ${formatNumber(queued)} video was queued for face analysis`,
-                  other: `; ${formatNumber(queued)} videos were queued for face analysis`,
-                })
-          }`,
-        failed: (reason: string) => `Couldn't delete the people: ${reason}`,
-      },
     },
     backgroundWork: {
       heading: "Background work",
@@ -5129,7 +4364,7 @@ export const en = {
       rescanDialog: {
         title: "Force rescan the whole library?",
         description:
-          "Every video is read again and its thumbnails, preview and duplicate check are rebuilt, even when the file hasn't changed. Auto-tagging and face analysis run again when they're on. This can take a long time.",
+          "Every video is read again and its thumbnails, preview and duplicate check are rebuilt, even when the file hasn't changed. This can take a long time.",
         submit: "Force rescan",
         starting: "Starting…",
       },
@@ -5245,7 +4480,7 @@ export const en = {
     ollama: {
       heading: "Ollama",
       description:
-        "Where VVMDM reaches Ollama and which models it uses. The decision model answers auto-tagging and duplicate judging; the generation model answers the assistant.",
+        "Where VVMDM reaches Ollama and which models it uses. The decision model answers duplicate judging; the generation model answers the assistant.",
       endpoint: "Ollama URL",
       endpointHint: "Where Ollama listens, for example http://127.0.0.1:11434.",
       model: "Decision model",
@@ -5280,129 +4515,6 @@ export const en = {
       loading: "Loading the Ollama settings",
       loadFailed: (reason: string) => `Couldn't load the Ollama settings: ${reason}`,
     },
-    autoTagging: {
-      progressHeading: "Progress",
-      off: "Auto-tagging is off.",
-      offHint: "Turn on “Use auto-tagging” under Classifier to tag videos.",
-      heading: "Classifier",
-      description: {
-        before: "Asks the classifier set in ",
-        after:
-          " which existing tags fit each video, from its thumbnail, frames from across the video, title, file name and folder. No new tags are created.",
-      },
-      enabled: "Use auto-tagging",
-      enabledHint:
-        "Off: no video is sent to the classifier and the video page has no Suggest tags button. Suggested tags already added can still be kept or rejected.",
-      afterImport: "Tag new videos automatically",
-      afterImportHint: "After a video is imported, ask the classifier for its tags.",
-      threshold: "Probability to add",
-      thresholdHint:
-        "A tag is added when the classifier's probability is at least this value (above 0, up to 1).",
-      tentativeThreshold: "Probability to suggest",
-      tentativeThresholdHint:
-        "Between this value and the one above, the tag is added as a suggestion to keep or reject on the video page. The same value as above turns suggestions off.",
-      save: "Save",
-      saving: "Saving…",
-      saved: "Auto-tagging settings saved",
-      saveFailed: (reason: string) => `Couldn't save the settings: ${reason}`,
-      check: "Test judging",
-      checking: "Asking the classifier… Loading the model can take a few minutes.",
-      checkOk: "The classifier answered.",
-      checkFailed: (reason: string) => `The classifier didn't answer: ${reason}`,
-      loading: "Loading the auto-tagging settings",
-      loadFailed: (reason: string) =>
-        `Couldn't load the auto-tagging settings: ${reason}`,
-      // While background work is paused, the queued figure waits for its resume.
-      queue: (
-        queued: number,
-        running: number,
-        done: number,
-        failed: number,
-        paused: boolean,
-      ) =>
-        `${paused ? "Waiting for resume" : "Waiting"} ${formatNumber(queued)} · Tagging ${formatNumber(running)} · Done ${formatNumber(done)} · Failed ${formatNumber(failed)}`,
-      lastError: "Last failure",
-      runMissing: "Tag videos not yet tagged",
-      runAll: "Tag all videos again",
-      started: (count: number) =>
-        count === 0
-          ? "There were no videos to tag"
-          : selectPlural(count, {
-              one: `${formatNumber(count)} video was queued for auto-tagging`,
-              other: `${formatNumber(count)} videos were queued for auto-tagging`,
-            }),
-      startFailed: (reason: string) => `Couldn't start auto-tagging: ${reason}`,
-      lockTitle: "Ollama connection needed",
-      lockBody: {
-        before: "Save the Ollama URL and model in ",
-        after: " to use auto-tagging.",
-      },
-      connectionReadFailed: (reason: string) =>
-        `Couldn't read the Ollama connection: ${reason}`,
-    },
-    faceRecognition: {
-      progressHeading: "Progress",
-      off: "Face recognition is off.",
-      offHint:
-        "Turn on “Use face recognition” under Recognition to find people in videos.",
-      queue: (
-        queued: number,
-        running: number,
-        done: number,
-        failed: number,
-        paused: boolean,
-      ) =>
-        `${paused ? "Waiting for resume" : "Waiting"} ${formatNumber(queued)} · Analysing ${formatNumber(running)} · Done ${formatNumber(done)} · Failed ${formatNumber(failed)}`,
-      runMissing: "Analyse videos not yet analysed",
-      started: (count: number) =>
-        count === 0
-          ? "There were no videos to analyse"
-          : selectPlural(count, {
-              one: `${formatNumber(count)} video was queued for face analysis`,
-              other: `${formatNumber(count)} videos were queued for face analysis`,
-            }),
-      startFailed: (reason: string) => `Couldn't start face analysis: ${reason}`,
-      lastFailure: "Last failure",
-      heading: "Recognition",
-      description:
-        "Finds the main people of each video by their faces and links them to the video as performers. A face nobody is known for becomes an unnamed person, which you name on its page.",
-      enabled: "Use face recognition",
-      enabledHint:
-        "Off: no video is analysed and nothing is downloaded. On: the face runtime and the chosen recognizer are downloaded once, and each imported video is analysed.",
-      downloading: "Downloading the face runtime and recognizer…",
-      downloadedBytes: (done: string, total: string) => `${done} of ${total}`,
-      ready: "Ready",
-      failedTitle: "Face recognition isn't ready",
-      failedReason: {
-        network: "The download couldn't finish. Check the connection and try again.",
-        hash_mismatch:
-          "A downloaded file didn't match what vv expected. Downloading again replaces it.",
-        disk: "The files couldn't be written to the data folder.",
-        helper_start: "The face runtime couldn't start.",
-      },
-      downloadAgain: "Download again",
-      downloadFailed: (reason: string) => `Couldn't start the download: ${reason}`,
-      unsupportedTitle: "Not available on this platform",
-      unsupportedBody:
-        "vv has no face runtime for this platform, so face recognition can't be turned on here.",
-      recognizer: "Recognizer",
-      recognizerHint:
-        "Both find the same faces; the recognizer decides how faces are compared. Switching analyses every video again. Names you gave and merges you confirmed stay.",
-      recognizerName: { sface_int8: "SFace", arcface_r50: "ArcFace r50" },
-      nonCommercial: "Non-commercial",
-      nonCommercialLicense: "Non-commercial use only",
-      optionLine: (license: string, size: string) => `${license} · ${size}`,
-      switchTitle: (name: string) => `Switch to ${name}?`,
-      switchBody: (name: string, nonCommercial: boolean) =>
-        `Every video is analysed again with ${name}, which takes a while. Names you gave and merges you confirmed stay.` +
-        (nonCommercial ? ` ${name} is licensed for non-commercial use only.` : ""),
-      switchAction: "Switch",
-      saving: "Saving…",
-      saveFailed: (reason: string) => `Couldn't save the settings: ${reason}`,
-      loading: "Loading the face recognition settings",
-      loadFailed: (reason: string) =>
-        `Couldn't load the face recognition settings: ${reason}`,
-    },
     versionJudging: {
       heading: "Duplicate judging",
       description: {
@@ -5422,230 +4534,6 @@ export const en = {
         before:
           "No Ollama connection is saved. Pairs with a differing part wait until you save one in ",
         after: ".",
-      },
-    },
-    comfyui: {
-      heading: "ComfyUI",
-      description:
-        "Where VVMDM sends a video frame to edit it into a thumbnail. VVMDM brings the workflow; a ComfyUI you run yourself needs the model files listed after a test.",
-      guide: "How to set up ComfyUI",
-      opensInNewTab: "(opens in a new tab)",
-      provider: "Runs on",
-      providers: {
-        self_hosted: {
-          label: "My own ComfyUI",
-          hint: "ComfyUI you run on this PC or another one.",
-        },
-        cloud: {
-          label: "Comfy Cloud",
-          hint: "Comfy's hosted service. Uses your API key and its credits.",
-        },
-      } satisfies Record<ComfyUIProvider, { label: string; hint: string }>,
-      model: "Model",
-      models: {
-        flux2_klein_4b: {
-          label: "FLUX.2 [klein] 4B",
-          hint: "Fast, and the best at removing captions. About 12 GB of model files.",
-        },
-        qwen_image_edit_2511: {
-          label: "Qwen-Image-Edit-2511",
-          hint: "Takes the colours and mood of a reference image well. About 31 GB of model files and a 24 GB GPU.",
-        },
-      } satisfies Record<ComfyUIModel, { label: string; hint: string }>,
-      url: "ComfyUI URL",
-      urlHint: "Where ComfyUI listens, for example http://127.0.0.1:8188.",
-      apiKey: "API key",
-      apiKeyHint: "Create one in your Comfy Cloud account.",
-      apiKeySavedHint: "A key is saved. Type a new one to replace it.",
-      keyStillSaved: "A Comfy Cloud key is still saved.",
-      forgetKey: "Forget the key",
-      forgetting: "Forgetting…",
-      keyForgotten: "Comfy Cloud key forgotten",
-      save: "Save",
-      saving: "Saving…",
-      saved: "ComfyUI settings saved",
-      check: "Save and test connection",
-      checking: "Testing…",
-      checkOk: {
-        self_hosted: "Connected to ComfyUI.",
-        cloud: "Connected to Comfy Cloud.",
-      } satisfies Record<ComfyUIProvider, string>,
-      checkFailed: (reason: string) => `The connection test failed: ${reason}`,
-      saveFailed: (reason: string) => `Couldn't save the settings: ${reason}`,
-      missingHeading: "ComfyUI is missing what the thumbnail edit needs:",
-      putIn: (folder: string) => `put it in ${folder}`,
-      download: "Download",
-      updateForNode: "Update ComfyUI to get this node",
-      loading: "Loading the ComfyUI settings",
-      loadFailed: (reason: string) => `Couldn't load the ComfyUI settings: ${reason}`,
-    },
-    workInfoPlugins: {
-      heading: "Work-info plugins",
-      description:
-        "Plugins fetch work information from other sites for the video page. Approve a plugin before it can run, and switch it off to stop using it without removing it.",
-      guide: "How plugins work",
-      opensInNewTab: "(opens in a new tab)",
-      list: "Added work-info plugins",
-      loading: "Loading the work-info plugins",
-      loadFailed: (reason: string) => `Couldn't load the work-info plugins: ${reason}`,
-      add: "Add plugin",
-      adding: "Adding…",
-      fileInput: "Plugin file",
-      tooLarge: "Choose a file up to 16 MB.",
-      addFailed: (reason: string) => `Couldn't add the plugin: ${reason}`,
-      added: (name: string) => `Added ${name}. Approve it to use it.`,
-      replaced: (name: string) => `Replaced ${name}. Approve it again to use it.`,
-      addedUnusable: (name: string) => `Added ${name}, but it can't be used.`,
-      addedUnder: {
-        work: (name: string) =>
-          `Added ${name} under Work-info plugins. Approve it to use it.`,
-        person: (name: string) =>
-          `Added ${name} under Person plugins. Approve it to use it.`,
-      } satisfies Record<WorkInfoPluginKind, (name: string) => string>,
-      replacedUnder: {
-        work: (name: string) =>
-          `Replaced ${name} under Work-info plugins. Approve it again to use it.`,
-        person: (name: string) =>
-          `Replaced ${name} under Person plugins. Approve it again to use it.`,
-      } satisfies Record<WorkInfoPluginKind, (name: string) => string>,
-      empty: "No plugins yet",
-      emptyHint: "Add a .wasm plugin file to fetch titles and tags on the video page.",
-      states: {
-        approved: "Approved",
-        unapproved: "Not approved",
-        invalid: "Can't be used",
-      } satisfies Record<WorkInfoPluginState, string>,
-      version: (version: string) => `v${version}`,
-      operations: {
-        search: "Search",
-        fetch: "Fetch by ID",
-      } satisfies Record<WorkInfoOperation, string>,
-      person: {
-        heading: "Person plugins",
-        description:
-          "Plugins fetch a person's face and profile from other sites, from the person page and when fetched work information names a person they know. Approve a plugin before it can run, and switch it off to stop using it without removing it.",
-        list: "Added person plugins",
-        loading: "Loading the person plugins",
-        loadFailed: (reason: string) => `Couldn't load the person plugins: ${reason}`,
-        empty: "No person plugins yet",
-        emptyHint: "Add a .wasm person plugin file to fetch faces and profiles.",
-        operations: {
-          search: "Search by name",
-          fetch: "Fetch by ID",
-        } satisfies Record<WorkInfoOperation, string>,
-        accepts: (sources: readonly string[]) => `Accepts IDs from ${sources.join(", ")}`,
-      },
-      acceptsLinks: (domains: readonly string[]) =>
-        `Accepts links from ${domains.join(", ")}`,
-      acceptsAnyLink: "Accepts links from any site",
-      anySite: "Any site",
-      linkRank: (rank: number) => `Link order ${formatNumber(rank)}`,
-      linkRankHint:
-        "When several plugins accept a link, the lower link order is tried first.",
-      builtin: "Built in",
-      moveUp: "Move up",
-      moveDown: "Move down",
-      moving: "Saving the order…",
-      network: "Reaches internet sites",
-      settingSet: (label: string) => `${label} set`,
-      settingNotSet: (label: string) => `${label} not set`,
-      settingDefault: (label: string) => `${label} default`,
-      settingsSummary: (items: readonly string[]) => `Settings: ${items.join(", ")}`,
-      requiredMissing: (labels: readonly string[]) =>
-        `Needs a value: ${labels.join(", ")}`,
-      staleSettings: (labels: readonly string[]) => `Choose again: ${labels.join(", ")}`,
-      defaultHint: (value: string) => `Default: ${value}`,
-      lastRun: (when: string) => `Last run ${when}`,
-      approve: "Review and approve",
-      settings: "Settings",
-      more: (name: string) => `More actions for ${name}`,
-      revoke: "Revoke approval",
-      lastRunOutput: "Last run output",
-      delete: "Delete",
-      revoking: "Revoking…",
-      deleting: "Deleting…",
-      switchLabel: (name: string) => `Use ${name}`,
-      switching: "Saving…",
-      rowFailed: (name: string, reason: string) => `Couldn't change ${name}: ${reason}`,
-      problems: {
-        not_wasm: "The file isn't a WebAssembly module.",
-        manifest_missing: "The file has no plugin information for VVMDM.",
-        manifest_invalid: "The plugin information in the file is invalid.",
-        contract_unsupported: "The plugin is made for another version of VVMDM.",
-        import_unsupported: "The plugin asks for functions VVMDM doesn't offer.",
-        export_invalid: "The file isn't a plugin VVMDM can run.",
-        table_too_large: "The plugin asks for more memory tables than VVMDM allows.",
-      } satisfies Record<WorkInfoPluginProblem, string>,
-      approval: {
-        title: (name: string) => `Approve ${name}?`,
-        description:
-          "Approved plugins can run when you fetch work information on a video page.",
-        personDescription:
-          "Approved person plugins can run from a person page, and when fetched work information names a person with an ID they accept.",
-        sources: "Accepts IDs from",
-        domains: "Accepts links from",
-        version: "Version",
-        file: "File",
-        can: "Can",
-        pluginDescription: "Description",
-        digest: "SHA-256",
-        networkTitle: "This plugin can reach any site on the internet",
-        networkBody:
-          "It can send what it fetches and the values of its settings to those sites. VVMDM blocks its requests to VVMDM itself and to devices on your network.",
-        settingsHeading: "Settings it receives",
-        secret: "Secret",
-        required: "Required",
-        noSettings: "It receives no settings.",
-        submit: "Approve",
-        changed:
-          "The plugin was replaced while this was open. Close this and review it again.",
-        failed: (reason: string) => `Couldn't approve the plugin: ${reason}`,
-      },
-      settingsDialog: {
-        title: (name: string) => `Settings for ${name}`,
-        description:
-          "Values are sent only to this plugin when it runs. Changing them keeps the approval.",
-        required: "Required",
-        secretSaved: "Saved. Type a new value to replace it.",
-        secretNotSaved: "Not set.",
-        forget: "Forget",
-        forgotten: "Removed when you save.",
-        undo: "Undo",
-        defaultItem: (value: string) => `Default (${value})`,
-        notSetItem: "Not set",
-        staleWithDefault: (value: string) =>
-          `"${value}" isn't one of this version's choices. The default is used until you save.`,
-        staleNoDefault: (value: string) =>
-          `"${value}" isn't one of this version's choices. No value is sent until you save.`,
-        submit: "Save",
-        saved: (name: string) => `Saved the settings for ${name}.`,
-        saveFailed: (reason: string) => `Couldn't save the settings: ${reason}`,
-      },
-      runDialog: {
-        title: (name: string) => `Last run of ${name}`,
-        description:
-          "What the plugin wrote to its error output during its last run. Values of secret settings are shown as [secret].",
-        ran: "Ran",
-        did: "Did",
-        result: "Result",
-        finished: "Finished",
-        failed: (reason: string) => `Failed: ${reason}`,
-        truncated: "The output was cut at 64 KB.",
-        output: "Output",
-        wroteNothing: "The last run wrote nothing.",
-        noRun: "No run yet. Run the plugin from a video page, then open this again.",
-        loading: "Loading the last run",
-        loadFailed: (reason: string) => `Couldn't load the last run: ${reason}`,
-        close: "Close",
-      },
-      deleteDialog: {
-        title: (name: string) => `Delete ${name}?`,
-        description:
-          "The plugin and the values of its settings are removed. Videos keep what was already applied.",
-        submit: "Delete",
-        deleting: "Deleting…",
-        deleted: (name: string) => `Deleted ${name}.`,
-        failed: (reason: string) => `Couldn't delete the plugin: ${reason}`,
       },
     },
     setup: {
@@ -5707,7 +4595,7 @@ export const en = {
       rescanDialog: {
         title: "Force rescan this folder?",
         description:
-          "Every video in this folder is read again and its thumbnails, preview and duplicate check are rebuilt, even when the file hasn't changed. Auto-tagging and face analysis run again when they're on. This can take a long time.",
+          "Every video in this folder is read again and its thumbnails, preview and duplicate check are rebuilt, even when the file hasn't changed. This can take a long time.",
         target: "Folder",
       },
     },
@@ -5752,22 +4640,12 @@ export const en = {
       heading: "Local network",
       notDesktop:
         "LAN access is set in the Windows desktop app. This VVMDM isn't running as the desktop app, so there's no switch here.",
-      description: "Connections to VVMDM, and from its plugins to other sites.",
+      description: "Who can connect to VVMDM.",
       loading: "Loading the network settings",
       loadFailed: (reason: string) => `Couldn't load the network settings: ${reason}`,
       lanAccess: "Allow connections from the local network",
       lanAccessDescription:
         "By default only this PC can open VVMDM. Allow connections from your local network to open it from a phone or another computer on the same network.",
-      proxy: {
-        label: "Proxy for plugin requests",
-        description:
-          "Plugin requests to other sites go through this proxy. Leave it empty to connect directly. Devices on your network are refused either way.",
-        placeholder: "http://proxy.example:3128",
-        invalid:
-          "Enter a URL starting with http://, https:// or socks5://, with a host and no path.",
-        saved: "Saved.",
-        saveFailed: (reason: string) => `Couldn't save the proxy: ${reason}`,
-      },
       saving: "Saving…",
       saveFailed: (reason: string) => `Couldn't change the setting: ${reason}`,
       cautionHeading: "Before you turn this on",

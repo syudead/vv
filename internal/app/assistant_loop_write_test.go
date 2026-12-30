@@ -59,20 +59,12 @@ func writeTool(id string) domain.AssistantTool {
 }
 
 func writeRegistry() []domain.AssistantTool {
-	move := writeTool("moveFaceAppearances")
-	move.IDs = []domain.AssistantIDField{
-		{In: "path", Field: "id", Kind: "person"},
-		{In: "body", Field: "/appearanceIds", Kind: "faceAppearance"},
-		{In: "body", Field: "/targetId", Kind: "person"},
-	}
 	details := writeTool("setVideoDetails")
 	details.IDs = []domain.AssistantIDField{
 		{In: "path", Field: "id", Kind: "video"}, {In: "body", Field: "/workInfo/people/*/person/id", Kind: "person"},
 	}
 	return append(slices.Clone(loopRegistry), details,
-		domain.AssistantTool{Name: "fetchWorkInfo", Kind: domain.AssistantToolRead, Operation: "fetchWorkInfo", Summary: "fetch"},
-		writeTool("createTag"), writeTool("updateVideoTags.add"), writeTool("mergeTag"),
-		writeTool("applyWorkInfoFetch"), move)
+		writeTool("createTag"), writeTool("updateVideoTags.add"), writeTool("mergeTag"))
 }
 
 var (
@@ -97,7 +89,7 @@ func newWriteFixture(t *testing.T, replies ...domain.ChatReply) *writeFixture {
 	now := time.Date(2026, 10, 30, 9, 0, 0, 0, time.UTC)
 	f := &writeFixture{
 		chat: &scriptedChat{t: t, replies: append([]domain.ChatReply{
-			calls(toolCall("find_tools", `{"query":"tag fetch move details"}`)),
+			calls(toolCall("find_tools", `{"query":"tag details"}`)),
 		}, replies...)},
 		turns: &fakeTurnStore{turns: map[int64]domain.AssistantTurn{}}, store: &fakeAssistantStore{},
 		runner: &writeRunner{fakeToolRunner: &fakeToolRunner{bodies: map[string]string{}}, tools: writeRegistry()},
@@ -109,9 +101,8 @@ func newWriteFixture(t *testing.T, replies ...domain.ChatReply) *writeFixture {
 				"ライブ": {liveTag}, "コンサート": {concertTag}, "猫": catTags,
 			}},
 			entities: map[domain.AssistantLabelKind]map[int64]string{
-				domain.AssistantLabelTag:            {liveTag.ID: liveTag.Name, concertTag.ID: concertTag.Name},
-				domain.AssistantLabelPerson:         {11: "Aさん", 12: "Bさん"},
-				domain.AssistantLabelFaceAppearance: {101: "Clip 7", 102: "Clip 8"},
+				domain.AssistantLabelTag:    {liveTag.ID: liveTag.Name, concertTag.ID: concertTag.Name},
+				domain.AssistantLabelPerson: {11: "Aさん", 12: "Bさん"},
 			},
 		},
 		Videos: &fakeLibraryVideos{videos: map[int64]domain.Video{7: {ID: 7, UserKey: "key-7", Title: "Clip 7"}}},
@@ -382,91 +373,6 @@ func TestMergeTagStepIsIrreversibleWithItsImpact(t *testing.T) {
 	if !step.Irreversible() || step.Plan.Impact == nil || step.Plan.Impact.Videos != 42 ||
 		!slices.Equal(f.store.impactIDs, []int64{liveTag.ID}) || step.Plan.Call.Path["id"] != "4" {
 		t.Fatalf("merge step = %+v, impact ids = %v", step.Plan, f.store.impactIDs)
-	}
-}
-
-func TestApplyWorkInfoFetchStepListsTheFetchedFieldsItSets(t *testing.T) {
-	f := newWriteFixture(t,
-		calls(toolCall("fetchWorkInfo", `{"id":7,"body":{"pluginId":1,"id":"ABC-1"}}`)),
-		calls(toolCall("applyWorkInfoFetch",
-			`{"target":{"kind":"selection"},"fetchId":"f1","fields":["title","tags","dates","people.performer"]}`)),
-		text("提案しました。"))
-	f.runner.bodies["fetchWorkInfo"] = `{"fetchId":"f1","title":"New title","tags":["a","b"],` +
-		`"dates":[{"kind":"release","date":"2024-01-02"}],"people":[{"role":"director","name":"D"},` +
-		`{"role":"performer","name":"P"}],"organizations":[],"urls":[],"externalIds":[],"covers":[]}`
-
-	f.run(t, 0)
-
-	if len(f.store.plans) != 1 {
-		t.Fatalf("plans = %+v", f.store.plans)
-	}
-	plan := f.store.plans[0]
-	fields, _ := plan.Call.Body["fields"].([]string)
-	if !slices.Equal(fields, []string{"title", "tags", "dates.release"}) || plan.Call.Path["fetchId"] != "f1" ||
-		!slices.Equal(plan.Call.Body["people"].([]int), []int{1}) {
-		t.Fatalf("call = %+v", plan.Call)
-	}
-	var shown []string
-	for _, change := range plan.Change {
-		shown = append(shown, string(change.Argument)+"="+string(change.Value))
-	}
-	want := []string{`title="New title"`, `tags=["a","b"]`, `dates.release="2024-01-02"`, `people=["P"]`}
-	if !slices.Equal(shown, want) {
-		t.Fatalf("card = %v, want %v", shown, want)
-	}
-}
-
-// The field names applies every fetched name, the fetched display name among them.
-func TestApplyPersonPluginFetchStepSendsTheFetchedNames(t *testing.T) {
-	f := newWriteFixture(t,
-		calls(toolCall("fetchPersonWithPlugin", `{"id":11,"body":{"pluginId":1}}`)),
-		calls(toolCall("applyPersonPluginFetch", `{"target":{"kind":"current"},"fetchId":"p1","fields":["names"]}`)),
-		text("提案しました。"))
-	f.runner.tools = append(f.runner.tools, domain.AssistantTool{
-		Name: "fetchPersonWithPlugin", Kind: domain.AssistantToolRead, Operation: "fetchPersonWithPlugin", Summary: "fetch",
-	}, writeTool("applyPersonPluginFetch"))
-	f.runner.bodies["fetchPersonWithPlugin"] = `{"fetchId":"p1","person":{"name":"Hanako",` +
-		`"names":[{"name":"Hanako"},{"name":"Hana","language":"ja"}],"externalIds":[]}}`
-
-	f.runIn(t, 0, "名前を取り込んで", domain.AssistantTurnContext{Route: domain.AssistantRoutePerson, RouteID: 11})
-
-	if len(f.store.plans) != 1 {
-		t.Fatalf("plans = %+v", f.store.plans)
-	}
-	call := f.store.plans[0].Call
-	names, _ := call.Body["names"].([]string)
-	if !slices.Equal(names, []string{"Hanako", "Hana"}) || call.Body["aliases"] != nil || call.Path["fetchId"] != "p1" {
-		t.Fatalf("call = %+v; want names Hanako and Hana", call)
-	}
-}
-
-func TestMoveFaceAppearancesStepLabelsBothPeopleAndCountsTheAppearances(t *testing.T) {
-	f := newWriteFixture(t,
-		calls(toolCall("moveFaceAppearances", `{"id":11,"body":{"targetId":12,"appearanceIds":[101,102]}}`)),
-		text("提案しました。"))
-
-	f.run(t, 0)
-
-	if len(f.store.plans) != 1 {
-		t.Fatalf("plans = %+v", f.store.plans)
-	}
-	plan := f.store.plans[0]
-	if !slices.Equal(plan.Targets.Labels, []domain.AssistantLabel{{Kind: domain.AssistantLabelPerson, ID: 11, Name: "Aさん"}}) {
-		t.Fatalf("targets = %+v, want the person the path id names", plan.Targets.Labels)
-	}
-	byArgument := map[domain.AssistantArgument]domain.AssistantChange{}
-	for _, change := range plan.Change {
-		byArgument[change.Argument] = change
-	}
-	target, appearances := byArgument["targetId"], byArgument["appearanceIds"]
-	if !slices.Equal(target.Labels, []domain.AssistantLabel{{Kind: domain.AssistantLabelPerson, ID: 12, Name: "Bさん"}}) {
-		t.Fatalf("targetId = %+v, want the person it names", target)
-	}
-	if string(appearances.Value) != "2" || len(appearances.Labels) != 1 || appearances.Labels[0].ID != 101 {
-		t.Fatalf("appearanceIds = %+v, want the count and the first appearance", appearances)
-	}
-	if len(plan.Change) != 2 || !domain.NewAssistantSteps(f.store.plans)[0].Irreversible() {
-		t.Fatalf("change = %+v; want only the two id fields, marked irreversible", plan.Change)
 	}
 }
 

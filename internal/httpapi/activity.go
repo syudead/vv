@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
-	"strings"
 	"unicode/utf8"
 
 	"github.com/syudead/vv/internal/domain"
@@ -24,9 +23,8 @@ type Activity interface {
 	// ActivityDetail returns domain.ErrNotFound for a missing entry.
 	ActivityDetail(ctx context.Context, id int64) (domain.ActivityDetail, error)
 	RetryActivity(ctx context.Context, id int64) error
-	// UndoActivity returns ErrNotFound for missing entries, unassigned tags and unmade links, and ErrActivityNotUndoable
-	// when undo is unavailable.
-	UndoActivity(ctx context.Context, id int64, target domain.ActivityUndoTarget) (domain.ActivityEntry, error)
+	// UndoActivity returns ErrNotFound for missing entries and ErrActivityNotUndoable when undo is unavailable.
+	UndoActivity(ctx context.Context, id int64) (domain.ActivityEntry, error)
 }
 
 // Keep page limits aligned with api/openapi.yaml.
@@ -163,39 +161,12 @@ func (s *server) RetryActivity(w http.ResponseWriter, r *http.Request, id gen.Ac
 	w.WriteHeader(http.StatusAccepted)
 }
 
-// mutationBoundary validates the JSON Content-Type.
-func isActivityUndoPost(r *http.Request) bool {
-	if r.Method != http.MethodPost {
-		return false
-	}
-	id, found := strings.CutPrefix(r.URL.Path, "/api/activity/")
-	id, undo := strings.CutSuffix(id, "/undo")
-	return found && undo && id != "" && !strings.Contains(id, "/")
-}
-
-// UndoActivity requires tagId for auto_tag entries and takes an optional appearanceId for face_analysis entries;
-// other kinds accept an empty object.
 func (s *server) UndoActivity(w http.ResponseWriter, r *http.Request, id gen.ActivityId) {
-	var body gen.ActivityUndoRequest
-	if !s.readJSONBody(w, r, &body) {
-		return
-	}
 	if s.activity == nil {
 		s.internalError(w, "Activity storage is not configured.", nil)
 		return
 	}
-	var target domain.ActivityUndoTarget
-	if body.TagId != nil {
-		target.TagID = *body.TagId
-	}
-	if body.AppearanceId != nil {
-		if *body.AppearanceId < 1 {
-			s.invalidRequest(w, "appearanceId must be a positive integer.")
-			return
-		}
-		target.AppearanceID = *body.AppearanceId
-	}
-	undo, err := s.activity.UndoActivity(r.Context(), id, target)
+	undo, err := s.activity.UndoActivity(r.Context(), id)
 	if err != nil {
 		s.writeActivityError(w, err, "Could not undo the activity entry.")
 		return
@@ -214,10 +185,6 @@ func (s *server) writeActivityError(w http.ResponseWriter, err error, message st
 		s.writeError(w, http.StatusConflict, codeActivityNotUndoable, "The activity entry cannot be undone.")
 	case errors.Is(err, domain.ErrScanRunning):
 		s.writeError(w, http.StatusConflict, codeScanInProgress, "A scan is in progress.")
-	case errors.Is(err, domain.ErrAutoTaggingOff):
-		s.conflictReason(w, gen.ErrorReasonAutoTaggingOff, "Auto-tagging is turned off.")
-	case errors.Is(err, domain.ErrFaceRecognitionOff):
-		s.conflictReason(w, gen.ErrorReasonFaceRecognitionOff, "Face recognition is turned off.")
 	default:
 		s.internalError(w, message, err)
 	}
@@ -225,17 +192,15 @@ func (s *server) writeActivityError(w http.ResponseWriter, err error, message st
 
 func toAPIActivityFeatureCounts(counts map[domain.ActivityFeature]int) gen.ActivityFeatureCounts {
 	return gen.ActivityFeatureCounts{
-		Import:          counts[domain.ActivityFeatureImport],
-		Scan:            counts[domain.ActivityFeatureScan],
-		DuplicateCheck:  counts[domain.ActivityFeatureDuplicateCheck],
-		AutoTagging:     counts[domain.ActivityFeatureAutoTagging],
-		WorkInfo:        counts[domain.ActivityFeatureWorkInfo],
-		Tags:            counts[domain.ActivityFeatureTags],
-		Versions:        counts[domain.ActivityFeatureVersions],
-		MediaFolders:    counts[domain.ActivityFeatureMediaFolders],
-		Organize:        counts[domain.ActivityFeatureOrganize],
-		FaceRecognition: counts[domain.ActivityFeatureFaceRecognition],
-		Assistant:       counts[domain.ActivityFeatureAssistant],
+		Import:         counts[domain.ActivityFeatureImport],
+		Scan:           counts[domain.ActivityFeatureScan],
+		DuplicateCheck: counts[domain.ActivityFeatureDuplicateCheck],
+		WorkInfo:       counts[domain.ActivityFeatureWorkInfo],
+		Tags:           counts[domain.ActivityFeatureTags],
+		Versions:       counts[domain.ActivityFeatureVersions],
+		MediaFolders:   counts[domain.ActivityFeatureMediaFolders],
+		Organize:       counts[domain.ActivityFeatureOrganize],
+		Assistant:      counts[domain.ActivityFeatureAssistant],
 	}
 }
 
@@ -285,39 +250,8 @@ func toAPIActivityEntry(entry domain.ActivityEntry) gen.ActivityEntry {
 			outcome := gen.ActivityOutcome(undoes.Outcome)
 			out.Undoes.Outcome = &outcome
 		}
-		if undoes.TagName != "" {
-			name := undoes.TagName
-			out.Undoes.TagName = &name
-		}
-	}
-	if entry.Kind == domain.ActivityAutoTag {
-		tags := make([]gen.ActivityTag, 0, len(entry.Tags))
-		for _, tag := range entry.Tags {
-			tags = append(tags, gen.ActivityTag{
-				Id: tag.TagID, Name: tag.Name, Suggested: tag.Suggested, Probability: tag.Probability,
-				Undone: tag.UndoneBy != 0,
-			})
-		}
-		out.Tags = &tags
-	}
-	if entry.Kind == domain.ActivityFaceAnalysis {
-		out.FaceLinks = toAPIActivityFaceLinks(entry.FaceLinks)
 	}
 	return out
-}
-
-func toAPIActivityFaceLinks(links []domain.ActivityFaceLink) *[]gen.ActivityFaceLink {
-	out := make([]gen.ActivityFaceLink, 0, len(links))
-	for _, link := range links {
-		item := gen.ActivityFaceLink{
-			AppearanceId: link.AppearanceID, CreatedPerson: link.CreatedPerson, Undone: link.UndoneBy != 0,
-		}
-		if link.Person != nil {
-			item.Person = &gen.CreditRef{Id: link.Person.ID, Name: link.Person.Name, Provisional: link.Person.Provisional}
-		}
-		out = append(out, item)
-	}
-	return &out
 }
 
 // Pairs produce two subject items; videoId appears only for currently accessible videos.
@@ -374,18 +308,13 @@ func toAPIActivityListItem(entry domain.ActivityEntry) (gen.ActivityListItem, er
 	return item, nil
 }
 
-// A member summary leaves out detail and tags; an auto_tag member counts its tags instead, and a face_analysis member
-// keeps its links through the JSON copy.
+// A member summary leaves out the detail.
 func toAPIActivityMemberSummary(member domain.ActivityMember) (gen.ActivityMemberSummary, error) {
 	summary, err := fromActivityEntry[gen.ActivityMemberSummary](toAPIActivityEntry(member.ActivityEntry))
 	if err != nil {
 		return summary, err
 	}
 	summary.Replaced, summary.Matched = member.Replaced, member.Matched
-	if member.Kind == domain.ActivityAutoTag {
-		count := len(member.Tags)
-		summary.TagCount = &count
-	}
 	if member.StagesRecorded() {
 		stages := make([]gen.ActivityStageSummary, 0, len(member.Stages))
 		for _, stage := range member.Stages {

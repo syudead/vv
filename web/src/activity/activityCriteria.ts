@@ -39,8 +39,6 @@ export const runFeatures: readonly ActivityFeature[] = [
   "import",
   "scan",
   "duplicate_check",
-  "auto_tagging",
-  "face_recognition",
 ];
 
 /** Owner actions appear after the menu separator. */

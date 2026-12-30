@@ -21,19 +21,21 @@ const statusURL = "/api/background";
 const pauseURL = "/api/background/pause";
 
 function groups(overrides: Partial<Record<string, Partial<BackgroundGroup>>> = {}) {
-  return (
-    ["scan", "import", "auto_tag", "face", "version_judge", "backfill"] as const
-  ).map((group) => ({ group, remaining: 0, ...overrides[group] }));
+  return (["scan", "import", "version_judge", "backfill"] as const).map((group) => ({
+    group,
+    remaining: 0,
+    ...overrides[group],
+  }));
 }
 
-// The total leaves out the face group, whose feature is off.
+// The total leaves out the duplicate check, whose feature is off.
 const paused: BackgroundWork = {
   paused: true,
   running: [],
   groups: groups({
     scan: { remaining: 1200, waiting: true },
-    auto_tag: { remaining: 34 },
-    face: { remaining: 40, featureOff: true },
+    backfill: { remaining: 34 },
+    version_judge: { remaining: 40, featureOff: true },
   }),
 };
 
@@ -128,14 +130,7 @@ describe("BackgroundPausedIndicator", () => {
       within(within(summary).getByLabelText("Left to do"))
         .getAllByRole("term")
         .map((term) => term.textContent),
-    ).toEqual([
-      "ScanWaiting for resume",
-      "Import",
-      "Auto-tagging",
-      "Face recognitionOff",
-      "Duplicate check",
-      "Catch-up",
-    ]);
+    ).toEqual(["ScanWaiting for resume", "Import", "Duplicate checkOff", "Catch-up"]);
     await user.tab();
     const pauseSwitch = within(summary).getByRole("switch", {
       name: "Pause background work",

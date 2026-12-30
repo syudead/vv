@@ -181,12 +181,11 @@ flowchart LR
 | A body or query naming ids of two links, or of this node and a link, answers `400 mixed_nodes`; ids of another link in a forwarded query are dropped | A write must never send one link's ids to another, where they name other entities |
 | The undo token of a link's organize carries its slot (`peer.{slot}.{token}`) | The undo is forwarded to the link that issued it |
 | An id a link answers outside `0` to `2^40 - 1` becomes that link's id `0`, which names nothing | A faulty or hostile link cannot answer an id that carries into another slot and address another link's entity |
-| A face move from a local person, the undo of a move to it, goes to the link of its appearance ids | The local person's path names no link |
 
 Every operation whose path starts with an entity collection
 (`/api/videos/{id}`, `/api/groups/{id}`, `/api/tags/{id}`,
 `/api/tag-kinds/{id}`, `/api/people/{id}`, `/api/organizations/{id}`,
-`/api/face-appearances/{id}`, `/api/virtual-videos/{id}`) is offered for a
+`/api/virtual-videos/{id}`) is offered for a
 remote id by default. The boundary
 (`internal/httpapi/peer_boundary.go`) is built at start from the operation
 table that `task generate` emits from `api/openapi.yaml`; one Go table names
@@ -220,8 +219,8 @@ of a collections delete.
 Code that decodes a peer answer rewrites it with a named function for its
 response schema, never with id rewrites inline: the merged video, library and
 watch-history lists, root folders, smart-folder lists, cards, details and item
-pages, credit merges, the tag and edit answers and summaries of a selection,
-and fill targets. A rewriter registered for forwarding, or listed with these in
+pages, credit merges, and the tag and edit answers and summaries of a
+selection. A rewriter registered for forwarding, or listed with these in
 the test, is checked against the schema its generated type names.
 `TestRemoteRewritesCoverEveryResponseID` builds an answer holding every listed
 id for each such rewriter and checks the rewritten answer:
@@ -234,7 +233,6 @@ id for each such rewriter and checks the rewritten answer:
 
 A new id field in a rewritten schema therefore fails the test until its
 rewriter covers it, instead of reaching the screens in the peer's ids. The
-credit matches of a work-info fetch, whose kind is the request's, and the
 related-video pages, whose peer ids rank the list before each video is
 rewritten, are read for the peer's ids and stay outside the test.
 
@@ -251,13 +249,10 @@ headers passed through, since the browser has no session on the peer.
 | Videos, groups, smart folders, group items, media-folder roots | Always the offset form, both ways |
 | Tags, tag kinds, people, organizations | The same-named local entity's id, else the offset form; a local id in a request goes to the peer's same-named entity, else `404` |
 | A body naming this node's video or item, or another link's, with a remote path id | `400 invalid_request` with reason `mixed_nodes` |
-| `open`, `auto-tag`, `probe` | Kept: `404 not_found` |
-| Related videos, work-info and person plugin fetches, thumbnail edits, vocabulary deletes and merges | Kept: answered here from both nodes, as the sections below describe |
+| `open`, `probe` | Kept: `404 not_found` |
+| Related videos, vocabulary deletes and merges | Kept: answered here from both nodes, as the sections below describe |
 | A remote video's `progress` and `favorite`, a remote group's or smart folder's watch values and `favorite`, a remote person's `favorite` | The peer's, kept by the rewrite ([Progress, history and favorites](#progress-history-and-favorites)) |
 | Playlists, activity | Not entity collections; they stay with each node |
-| A remote video's or person's faces | Read and edited on the peer, crops included; people join by name, a face move's target is created on the peer when it lacks the name, and a candidate it lacks is `404`; the `undoActivityId` of a move or a confirmation is left out, since the entry is in the peer's activity log |
-| A face move of the peer's appearances from a local person, as the undo of a move to that person sends | Forwarded from the peer's person of that name, `404` when the peer lacks the name |
-| A face edit of a remote person naming this node's appearance | `400 invalid_request` with reason `mixed_nodes`; a similar-people read ignores this node's appearances |
 | Forwarded write | The peer's status, `code` and `reason` |
 | Peer lost during a forwarded request | `503` with reason `peer_unreachable`; the peer's write committed or did not |
 
@@ -374,9 +369,7 @@ the link's own refusal. A rename addressed by a remote
 id renames the same name on the other links first and is then forwarded to the
 id's own link. A merge whose destination and sources are all in one link's
 offset form names no entry of the reader, so it goes to that link's merge by
-id after the other links merged the same names; that is how the undo of a face
-split merges back a link's provisional person, which has no name to send. The
-read node never writes the reader: the same change made there changes that
+id after the other links merged the same names. The read node never writes the reader: the same change made there changes that
 node alone.
 Synonyms, kinds of a tag, tentative state, rejected names, images and links
 stay per node.
@@ -449,110 +442,7 @@ A single edit of a remote video is forwarded by its id. Its details editor
 sends a person or organization new to the screen as `{"name": ...}` instead
 of creating it here first, and the forwarding finds or creates it on the peer
 by that name, so this node gains no row; a local video's save refuses a credit
-by name with `400`. Confirming or
-rejecting a tentative tag goes to the peer, which ran the auto-tagging, with
-the tag id turned into the peer's by name; a tag the peer lacks answers
-`404`.
-
-### Work information fetched for a remote video
-
-A work-info fetch for a remote video runs on the reading node, because the
-plugins and their kept results are that node's. Only the parts that belong to
-the video are sent to the peer.
-
-```mermaid
-sequenceDiagram
-  participant S as Screens
-  participant R as Reading node
-  participant P as Peer
-  S->>R: POST /api/videos/{remoteId}/work-info-fetches
-  R->>P: GET /api/videos/{peerId} (contentVersion)
-  R->>R: run the plugin
-  R->>P: POST /api/peer/credit-matches
-  R-->>S: the result, matches in the screens' ids
-  S->>R: POST .../work-info-fetches/{fetchId}/apply
-  R->>R: recheck the plugin
-  R->>P: POST /api/peer/videos/{peerId}/fetched-work-info
-  R->>P: POST /api/videos/{peerId}/thumbnail-image (cover)
-  R-->>S: the peer's video
-```
-
-| Decision | Reason |
-| --- | --- |
-| The fetch, the apply and the reads of kept covers and person images for a remote id are answered by the reading node, not forwarded | The plugin and the kept result exist only there |
-| The peer matches the fetched credits and returns its own ids, which the reading node joins by name as it joins the video's credits | A match shown as `onVideo` must name the same id as the video's credits |
-| An entry the peer answers as new is matched on the reading node too; one it links to a named local entity, by an external ID or another name, shows that entity and goes to the peer under its display name, when that name alone matches the same entity here and the peer matches it to nothing or to the joined entity | The nodes join credits by display name only and keep other names per node, so the peer alone would create a second person for a local person's other name; the peer's apply rematches against its own other names, so the rename is checked there first, and the join picks one entity per display name, so the name must be that entity's alone |
-| The peer applies the chosen values with its own apply, in one transaction: the title, tags as tentative assignments, the detail fields merged into its stored work information with credits rematched, and the same-person merges | The result is the same as an apply of the peer's own fetch, including the fields the owner left unchosen |
-| The reading node rechecks its plugin before sending, and the peer skips its plugin check | The peer has no copy of the plugin |
-| The peer refuses the apply with `404` when the video's `contentVersion` has changed since the fetch | A reused id must not receive another video's values, as a local apply checks the content key |
-| The cover goes to the peer as a thumbnail upload, which is forwarded like the other single edits | The page frames a cover and uploads it the same way for both nodes |
-| No person face is sent, and the apply reports no linked people | The people are registered on the peer, whose own face recognition finds their faces; no interface to write a face across nodes is needed |
-| The reading node keeps no activity entry for the fetch | Its activity log holds its own videos |
-
-### Thumbnail edits of a remote video
-
-A thumbnail edit of a remote video runs on the reading node's ComfyUI, from
-the frame or current thumbnail the peer gives, and its apply uploads the
-result to the peer.
-
-```mermaid
-sequenceDiagram
-  participant S as Screens
-  participant R as Reading node
-  participant P as Peer
-  S->>R: POST /api/videos/{remoteId}/thumbnail-edits
-  R->>P: GET /api/videos/{peerId} (contentVersion)
-  R->>P: GET /api/videos/{peerId}/frame or /thumbnail?size=large
-  R-->>S: the session, edit id and frameUrl of this node
-  S->>R: runs, cancel, result
-  S->>R: POST /api/thumbnail-edits/{editId}/apply
-  R->>P: POST /api/videos/{peerId}/thumbnail-image
-  R-->>S: the peer's video
-```
-
-| Decision | Reason |
-| --- | --- |
-| Both starts for a remote id are answered by the reading node; the session, its edit id and its images stay there | The ComfyUI connection is that node's setting, and the peer runs no analysis from here |
-| The session starts from the peer's frame or its large thumbnail; an image the page sends needs only the peer's video | Frame and thumbnail reads are already forwarded, so the peer learns no new operation |
-| The apply is the peer's thumbnail upload with the `contentVersion` read at the start; its `404` or `content_changed` ends the session as a changed local video does | A reused id must not receive another video's thumbnail |
-| A failed upload, such as an unreachable peer, keeps the session and its result | The owner can apply again once the peer answers |
-| The peer records the image as uploaded, not generated | The upload carries no origin |
-
-### A person fetched for a remote person
-
-A person page fetch for a remote person, such as one the peer created when it
-applied a remote video's fetch, runs on the reading node in the same way. The
-peer gives the person and writes the chosen values and the face.
-
-```mermaid
-sequenceDiagram
-  participant S as Screens
-  participant R as Reading node
-  participant P as Peer
-  S->>R: POST /api/people/{remoteId}/plugin-fetches
-  R->>P: GET /api/people/{peerId} (external IDs, links)
-  R->>R: run the person plugin
-  R-->>S: the result
-  S->>R: POST .../plugin-fetches/{fetchId}/apply
-  R->>R: recheck the plugin
-  R->>P: POST /api/peer/people/{peerId}/fetched-person
-  R->>P: PUT /api/people/{peerId}/image (chosen image)
-  R-->>S: the peer's person
-```
-
-| Decision | Reason |
-| --- | --- |
-| The fetch, the apply and the reads of kept images for a remote id are answered by the reading node, not forwarded | The plugin and the kept result exist only there |
-| The fetch picks its key from the peer's stored external IDs and links | The person page fetches the same person whichever node holds it |
-| The peer applies the chosen items with its own person page apply, in one transaction, and skips the plugin check | The result is the same as an apply of the peer's own fetch, and the peer has no copy of the plugin |
-| The chosen image goes to the peer as a face upload | The owner picked this face on the person page, unlike the work-info apply's faces, which the peer's face recognition finds |
-
-`Fill info…` over a selection with remote items lists its targets on both
-nodes: `POST /api/work-info-fill-targets` resolves this node's part and asks
-the peer for its part, which it answers in remote ids after this node's.
-The dialog then fetches for and applies to each remote target like a remote
-video's page, so a fill writes the peer's empty fields with the peer's own
-apply.
+by name with `400`.
 
 ## The screens
 
@@ -574,11 +464,8 @@ page and a list row offer a remote video's favorite, and the video page saves
 its progress, with the same controls and failure line as a local video's,
 since the peer stores both
 ([Progress, history and favorites](#progress-history-and-favorites)).
-Playlist, open-in-app, rescan, reprobe, auto-tag and activity actions stay
+Playlist, open-in-app, rescan, reprobe and activity actions stay
 hidden for remote items, since the server does not offer them. Group and
 smart-folder rows and the selection bar offer favorites for remote items as
 for local ones, and a mixed selection sends one request that the server
-splits by node. The selection bar offers `Fill info…` for any
-selection, as
-[Work information fetched for a remote video](#work-information-fetched-for-a-remote-video)
-explains.
+splits by node.

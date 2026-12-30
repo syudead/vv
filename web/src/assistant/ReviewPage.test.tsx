@@ -320,7 +320,7 @@ describe("ReviewPage", () => {
     server.others.set(9, {
       run: run({
         id: 9,
-        kind: "people",
+        kind: "works",
         status: "running",
         total: 10,
         judged: 2,
@@ -342,7 +342,7 @@ describe("ReviewPage", () => {
     await user.click(screen.getByRole("link", { name: "Another review" }));
 
     expect(
-      await screen.findByRole("heading", { name: "Review: duplicate people" }),
+      await screen.findByRole("heading", { name: "Review: parts of one work" }),
     ).toBeDefined();
     expect(screen.getByText("Judged 2 of 10 · 0 listed")).toBeDefined();
     expect(screen.queryByText("selfie")).toBeNull();

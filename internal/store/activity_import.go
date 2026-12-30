@@ -170,7 +170,7 @@ func settleImportActivity(ctx context.Context, q activityWriter, c *changes, id 
 		return nil
 	}
 	if _, err := q.ExecContext(ctx, `update activity_entries set stage = ?, detail = ? where id = ?`,
-		string(failure.kind), nullString(failure.message), id); err != nil {
+		string(failure.kind), nullableString(failure.message), id); err != nil {
 		return fmt.Errorf("cannot record the failed import stage (id=%d): %w", id, err)
 	}
 	return nil
@@ -248,7 +248,7 @@ func writeImportStages(ctx context.Context, q activityWriter, id int64, jobs []i
 			on conflict (entry_id, stage) do update set state = excluded.state, detail = excluded.detail,
 				updated_at = excluded.updated_at
 			where state is not excluded.state or detail is not excluded.detail`,
-			id, string(kind), string(domain.ImportStageState(job.State)), nullString(job.message), at); err != nil {
+			id, string(kind), string(domain.ImportStageState(job.State)), nullableString(job.message), at); err != nil {
 			return fmt.Errorf("cannot record the import stage (id=%d, stage=%s): %w", id, kind, err)
 		}
 	}

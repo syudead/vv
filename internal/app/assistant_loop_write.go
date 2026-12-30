@@ -27,18 +27,10 @@ var createRows = map[string]domain.AssistantLabelKind{
 	"createSmartFolder": domain.AssistantLabelSmartFolder,
 }
 
-// fetchedResult is a fetch tool's result read in this turn, which a fetch-apply step names by its fetchId.
-type fetchedResult struct {
-	operation string
-	body      json.RawMessage
-}
-
-// turnWrites are the steps a turn's write calls built, in call order, the names its create steps make, and the
-// fetch results its reads answered.
+// turnWrites are the steps a turn's write calls built, in call order, and the names its create steps make.
 type turnWrites struct {
 	plans   []domain.AssistantPlan
 	creates map[createdKey]int
-	fetches map[string]fetchedResult
 }
 
 // createdEarlier resolves a name that an earlier create step of the turn makes to a placeholder id, -(step+1),
@@ -66,26 +58,6 @@ func (w *turnWrites) add(plan domain.AssistantPlan) int {
 		}
 	}
 	return step
-}
-
-// fetchOperations are the reads whose results a fetch-apply step applies.
-var fetchOperations = []string{"fetchWorkInfo", "fetchPersonWithPlugin"}
-
-// remember keeps a fetch tool's result by its fetchId.
-func (w *turnWrites) remember(operation string, body json.RawMessage) {
-	if !slices.Contains(fetchOperations, operation) {
-		return
-	}
-	var result struct {
-		FetchID string `json:"fetchId"`
-	}
-	if json.Unmarshal(body, &result) != nil || result.FetchID == "" {
-		return
-	}
-	if w.fetches == nil {
-		w.fetches = map[string]fetchedResult{}
-	}
-	w.fetches[result.FetchID] = fetchedResult{operation: operation, body: body}
 }
 
 // proposable reports whether a write tool can become a step.
@@ -130,12 +102,8 @@ func (l *turnLoop) write(ctx context.Context, call domain.ToolCall, tool domain.
 }
 
 // checkStep checks the request the step will send against its operation's schema before the step enters the
-// proposal, so the model, not the owner after approving, meets a mismatch. A composite row is not checked here:
-// the worker builds its stages' requests, which TestAssistantPlanBuildersMatchTheRequestSchemas covers.
+// proposal, so the model, not the owner after approving, meets a mismatch.
 func (l *turnLoop) checkStep(ctx context.Context, plan domain.AssistantPlan) (string, error) {
-	if row, ok := plan.Action(); ok && row.Operation == "" {
-		return "", nil
-	}
 	err := l.runner.CheckCall(ctx, plan.SampleCall())
 	var call *domain.AssistantCallError
 	switch {

@@ -15,13 +15,9 @@ import (
 type VirtualVideoStore interface {
 	// Create returns ErrInvalidVirtualTitle for an empty title and InvalidDisplayNameError for an unusable one.
 	Create(ctx context.Context, title string) (domain.Video, error)
-	// CreateFromLink stores link as the video's link and starts its fetch; an empty title comes from the link. It
+	// CreateFromLink stores link as the video's link; an empty title comes from the link. It
 	// returns ErrInvalidVirtualLink for a link that is not an http or https URL, and Create's title errors.
 	CreateFromLink(ctx context.Context, title, link string) (domain.Video, error)
-	// FinishLinkFetch records the end of a running link fetch.
-	FinishLinkFetch(ctx context.Context, key, plugin, failure string) error
-	// LinkFetch reads the fetch of a video created from a link; false for any other video.
-	LinkFetch(ctx context.Context, key string) (domain.LinkFetch, bool, error)
 	// SaveTitle, SaveDetails and Delete return ErrNotFound for a missing video, ErrNotVirtual for a video with a
 	// file and ErrContentChanged for another contentVersion.
 	SaveTitle(ctx context.Context, videoID int64, contentVersion, title string) (domain.Video, error)
@@ -67,8 +63,7 @@ func (s *server) CreateVirtualVideo(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, payload, s.logger)
 }
 
-// createVirtualVideo creates from the title alone, or from the link with an optional title and then starts the
-// link's fetch, which ends after the response.
+// createVirtualVideo creates from the title alone, or from the link with an optional title.
 func (s *server) createVirtualVideo(ctx context.Context, title, link *string) (domain.Video, error) {
 	if link == nil {
 		return s.virtualVideos.Create(ctx, *title)
@@ -77,17 +72,7 @@ func (s *server) createVirtualVideo(ctx context.Context, title, link *string) (d
 	if title != nil {
 		typed = *title
 	}
-	video, err := s.virtualVideos.CreateFromLink(ctx, typed, *link)
-	if err != nil {
-		return domain.Video{}, err
-	}
-	normalized, _ := domain.NormalizeVirtualLink(*link)
-	if s.workInfoPlugins == nil {
-		err := s.virtualVideos.FinishLinkFetch(ctx, video.ContentKey, "", "Plugins are not available.")
-		return video, err
-	}
-	s.workInfoPlugins.StartLinkFetch(video, normalized)
-	return video, nil
+	return s.virtualVideos.CreateFromLink(ctx, typed, *link)
 }
 
 func (s *server) DeleteVideo(w http.ResponseWriter, r *http.Request, id gen.VideoId, params gen.DeleteVideoParams) {

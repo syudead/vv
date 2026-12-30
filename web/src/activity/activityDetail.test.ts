@@ -74,7 +74,7 @@ describe("stageLines", () => {
 
   it("says the stages were not recorded for an import from before them, and has none for other kinds", () => {
     expect(stageLines(detail({ stagesRecorded: false }))).toBe("notRecorded");
-    expect(stageLines(detail({ kind: "auto_tag", feature: "auto_tagging" }))).toBeNull();
+    expect(stageLines(detail({ kind: "auto_tag", feature: "tags" }))).toBeNull();
   });
 });
 
@@ -174,7 +174,7 @@ describe("detailNotice", () => {
           detail({
             id: 3,
             kind: "auto_tag",
-            feature: "auto_tagging",
+            feature: "tags",
             status: "attention",
             reason: "failed",
             detail: "connection refused",
@@ -184,7 +184,7 @@ describe("detailNotice", () => {
           detail({
             id: 4,
             kind: "auto_tag",
-            feature: "auto_tagging",
+            feature: "tags",
             status: "attention",
             reason: "failed",
             detail: "model missing",

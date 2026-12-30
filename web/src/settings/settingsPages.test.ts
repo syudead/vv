@@ -20,24 +20,16 @@ describe("settingsRoute", () => {
       kind: "replace",
       to: "/settings/scan",
     });
-    expect(settingsRoute("/settings/scan/extra", "#comfyui")).toEqual({
+    expect(settingsRoute("/settings/scan/extra", "#scan-status")).toEqual({
       kind: "replace",
       to: "/settings/scan",
     });
   });
 
   it("forwards a known anchor on /settings to its page, keeping the anchor", () => {
-    expect(settingsRoute("/settings", "#comfyui")).toEqual({
-      kind: "replace",
-      to: "/settings/connections#comfyui",
-    });
     expect(settingsRoute("/settings", "#scan-status")).toEqual({
       kind: "replace",
       to: "/settings/scan#scan-status",
-    });
-    expect(settingsRoute("/settings", "#work-info-plugins")).toEqual({
-      kind: "replace",
-      to: "/settings/plugins#work-info-plugins",
     });
   });
 
@@ -51,8 +43,8 @@ describe("settingsRoute", () => {
 });
 
 describe("pageForAnchor", () => {
-  it("maps #comfyui to the Connections page", () => {
-    expect(pageForAnchor("#comfyui")?.slug).toBe("connections");
+  it("maps #scan-status to the Scan page", () => {
+    expect(pageForAnchor("#scan-status")?.slug).toBe("scan");
     expect(pageForAnchor("")).toBeUndefined();
   });
 });
@@ -62,16 +54,12 @@ describe("settingsPages", () => {
     expect(settingsPages.map((page) => page.slug)).toEqual([
       "scan",
       "library",
-      "auto-tagging",
-      "face-recognition",
       "connections",
-      "plugins",
       "conversion",
       "network",
       "pairing",
       "account",
       "api",
-      "danger-zone",
     ]);
     expect(Object.keys(t.settings.pages)).toEqual(settingsPages.map((page) => page.slug));
     const sections = settingsPages.flatMap((page) => page.sections);

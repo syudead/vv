@@ -102,7 +102,7 @@ func TestCheckNamesMissingGenerationModel(t *testing.T) {
 	if err := check("clef-flash", "gemma3"); !errors.Is(err, domain.ErrGenerationModelMissing) || !strings.Contains(err.Error(), `"gemma3"`) {
 		t.Errorf("generation missing: err = %v", err)
 	}
-	// The decision model is reported first, since auto-tagging depends on it.
+	// The decision model is reported first, since duplicate judging depends on it.
 	if err := check("clef", "gemma3"); !errors.Is(err, domain.ErrModelUnavailable) || errors.Is(err, domain.ErrGenerationModelMissing) {
 		t.Errorf("both missing: err = %v", err)
 	}

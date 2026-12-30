@@ -1,4 +1,4 @@
-import { Camera, Crop, Film, ImageUp, Trash2 } from "lucide-react";
+import { Camera, Crop, ImageUp, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { type Person, personFaceSrc, removePersonImage } from "../../api/credits";
@@ -18,7 +18,6 @@ import {
 import { imageRefusal, RemoveImageDialog, withImageOf } from "../CreditImageParts";
 import { creditDisplayName } from "../displayName";
 import FaceCropDialog from "./FaceCropDialog";
-import FacePickerDialog from "./FacePickerDialog";
 
 const text = t.credits.personPage;
 
@@ -37,7 +36,6 @@ export default function PersonFaceControl({
 }) {
   const [cropping, setCropping] = useState<File | string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
-  const [picking, setPicking] = useState(false);
   const [uploading, setUploading] = useState(false);
 
   function pick() {
@@ -91,10 +89,6 @@ export default function PersonFaceControl({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setPicking(true)}>
-                  <Film aria-hidden="true" />
-                  {text.face.fromVideos}
-                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={pick}>
                   <ImageUp aria-hidden="true" />
                   {text.face.upload}
@@ -134,17 +128,6 @@ export default function PersonFaceControl({
           onClose={() => setCropping(null)}
           onSaved={(saved) => {
             setCropping(null);
-            onChanged(withImageOf(saved));
-          }}
-          onGone={onGone}
-        />
-      )}
-      {picking && (
-        <FacePickerDialog
-          person={person}
-          onClose={() => setPicking(false)}
-          onSaved={(saved) => {
-            setPicking(false);
             onChanged(withImageOf(saved));
           }}
           onGone={onGone}

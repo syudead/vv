@@ -13,7 +13,6 @@ import (
 type BackgroundCounts interface {
 	// BackgroundRemaining counts the unfinished jobs of each job group under the audience.
 	BackgroundRemaining(ctx context.Context, audience domain.Audience) (map[domain.BackgroundGroup]int, error)
-	VideoIDsByContentKey(ctx context.Context, keys []string) (map[string]int64, error)
 }
 
 // BackgroundScanStore reads the latest scan and the watch directories held through a pause.
@@ -122,16 +121,6 @@ func (s *BackgroundStatus) scanGroup(ctx context.Context) (domain.BackgroundGrou
 
 func (s *BackgroundStatus) runningList(ctx context.Context, audience domain.Audience) ([]domain.BackgroundActivity, error) {
 	work := s.running.Running()
-	var keys []string
-	for _, w := range work {
-		if namesVideoByKey(w) {
-			keys = append(keys, w.ContentKey)
-		}
-	}
-	ids, err := s.counts.VideoIDsByContentKey(ctx, keys)
-	if err != nil {
-		return nil, err
-	}
 	list := make([]domain.BackgroundActivity, 0, len(work))
 	for _, w := range work {
 		entry := domain.BackgroundActivity{Group: domain.BackgroundScan, Kind: domain.BackgroundRegistering}
@@ -145,21 +134,13 @@ func (s *BackgroundStatus) runningList(ctx context.Context, audience domain.Audi
 		if w.Path != "" {
 			entry.FileName = filepath.Base(w.Path)
 		}
-		id := w.VideoID
-		if namesVideoByKey(w) {
-			id = ids[w.ContentKey]
-		}
-		if entry.Video, err = s.listedVideo(ctx, audience, id); err != nil {
+		var err error
+		if entry.Video, err = s.listedVideo(ctx, audience, w.VideoID); err != nil {
 			return nil, err
 		}
 		list = append(list, entry)
 	}
 	return list, nil
-}
-
-// namesVideoByKey reports work whose subject is one video's content key; a duplicate judgement names two.
-func namesVideoByKey(w RunningWork) bool {
-	return w.VideoID == 0 && w.ContentKey != "" && (w.Job == domain.JobAutoTag || w.Job == domain.JobFace)
 }
 
 // listedVideo returns the video when the audience lists it: it can see the video and a folder switched on holds it.

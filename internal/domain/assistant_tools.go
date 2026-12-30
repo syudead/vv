@@ -35,13 +35,10 @@ const (
 	pageOrganizations    = "/organizations"
 	pageOnboarding       = "/welcome"
 	pageSettingsLibrary  = "/settings/library"
-	pageSettingsFaces    = "/settings/face-recognition"
-	pageSettingsPlugins  = "/settings/plugins"
 	pageSettingsNetwork  = "/settings/network"
 	pageSettingsPairing  = "/settings/pairing"
 	pageSettingsAccount  = "/settings/account"
 	pageSettingsAPI      = "/settings/api"
-	pageSettingsDangers  = "/settings/danger-zone"
 	pageSettingsServices = "/settings/connections"
 )
 
@@ -55,9 +52,8 @@ var assistantPages = []AssistantPage{
 		"information and thumbnail"},
 	{"/videos/:id/edit", "Video details editor", "Edit a video's display name and work information at once"},
 	{"/tags", "Tags", "Create, rename, merge, confirm or reject tags, and manage tag kinds and synonyms"},
-	{"/people", "People", "List people, with their face recognition candidates"},
+	{"/people", "People", "List people"},
 	{pagePerson, "Person", "A person's videos, image, names and profile"},
-	{"/people/:id/faces", "Person faces", "Confirm, move or split the face appearances recognised as a person"},
 	{"/people/:id/edit", "Person editor", "Edit a person's names, profile and image"},
 	{pageOrganizations, "Organizations", "List, create, merge and edit organizations"},
 	{pageHistory, "History", "The videos watched recently, with their positions"},
@@ -72,16 +68,12 @@ var assistantPages = []AssistantPage{
 	{pageOnboarding, "Welcome", "First-run setup of the library"},
 	{"/settings/scan", "Settings: Scan", "Import progress and starting a scan"},
 	{pageSettingsLibrary, "Settings: Library", "Media folders, automatic import and version judging"},
-	{"/settings/auto-tagging", "Settings: Auto tagging", "Automatic tagging with the classifier"},
-	{pageSettingsFaces, "Settings: Face recognition", "Face recognition and its runtime"},
-	{pageSettingsServices, "Settings: Connections", "The Ollama and ComfyUI connections"},
-	{pageSettingsPlugins, "Settings: Plugins", "Upload, approve and configure work information plugins"},
+	{pageSettingsServices, "Settings: Connections", "The Ollama connection"},
 	{"/settings/conversion", "Settings: Conversion", "Video transcoding"},
-	{pageSettingsNetwork, "Settings: Network", "Network access and the plugin proxy"},
+	{pageSettingsNetwork, "Settings: Network", "Network access"},
 	{pageSettingsPairing, "Settings: Pairing", "Pairing with another VVMDM node"},
 	{pageSettingsAccount, "Settings: Account", "The owner's account and sign-in"},
-	{pageSettingsAPI, "Settings: API", "API tokens for external clients"},
-	{pageSettingsDangers, "Settings: Danger zone", "Clearing every person"},
+	{pageSettingsAPI, "Settings: API", "API tokens and webhooks for external tools"},
 }
 
 // AssistantPages returns the app's pages in navigation order.
@@ -122,43 +114,29 @@ var assistantExclusions = slices.Concat(
 	excluded("API tokens", outOfScope, pageSettingsAPI, true, "createApiToken", "deleteApiToken", "listApiTokens"),
 	excluded("Webhooks", outOfScope, pageSettingsAPI, false,
 		"createWebhook", "updateWebhook", "deleteWebhook", "listWebhooks"),
-	excluded("Plugin upload, approval, switch, settings and order", outOfScope, pageSettingsPlugins, true,
-		"uploadWorkInfoPlugin", "deleteWorkInfoPlugin", "approveWorkInfoPlugin", "revokeWorkInfoPluginApproval",
-		"setWorkInfoPluginEnabled", "setWorkInfoPluginSettings", "setWorkInfoPluginLinkOrder"),
-	excluded("Network and proxy settings", outOfScope, pageSettingsNetwork, true,
-		"updateNetworkSettings", "updatePluginProxySettings"),
-	excluded("Credentials in the response",
-		"Its url may hold the proxy's user and password, which would reach the model", pageSettingsNetwork, false,
-		"getPluginProxySettings"),
+	excluded("Network settings", outOfScope, pageSettingsNetwork, true, "updateNetworkSettings"),
 	excluded("Media folders", outOfScope, pageSettingsLibrary, true,
 		"createMediaFolder", "updateMediaFolder", "deleteMediaFolder", "setMediaFolderEnabled",
 		"setPeerLinkMediaFolderEnabled"),
 	excluded("Watch history deletion", outOfScope, pageHistory, true, "clearWatchHistory", "deleteWatchHistoryEntry"),
-	excluded("Face runtime download", outOfScope, pageSettingsFaces, true, "downloadFaceRuntime"),
 	excluded("Background work pause",
 		"A pause stops every scan and job until the owner resumes it, so the owner sets it with the switch", "/settings/scan",
 		false, "setBackgroundPause"),
 	excluded("Onboarding", outOfScope, pageOnboarding, true, "updateOnboarding", "pickOnboardingInterests"),
 	// Pairing is a trust decision made with the other node's code and certificate fingerprint on its own page,
-	// and the fetch, match and vocabulary calls are the paired node's, with its credential, never the screens'.
+	// and the vocabulary calls are the paired node's, with its credential, never the screens'.
 	excluded("Pairing and the peer's own calls",
 		"Pairing is a trust decision made with the other node's code, and the peer's calls carry its credential",
 		pageSettingsPairing, true,
 		"issuePairingCode", "pairPeer", "updatePeerAddress", "confirmPeerCertificate", "unpairPeer", "forgetPeer",
-		"revokePeerGrant", "applyPeerVocabulary", "matchPeerCredits", "applyPeerFetchedWorkInfo",
-		"applyPeerFetchedPerson", "peerHandshake", "getPeerRelatedClues", "rankPeerRelated", "countPeerRuleMatches",
-		"listPeerMediaFolders"),
+		"revokePeerGrant", "applyPeerVocabulary", "peerHandshake",
+		"getPeerRelatedClues", "rankPeerRelated", "countPeerRuleMatches", "listPeerMediaFolders"),
 	excluded("Synonym operations of the tag page",
 		"The tag page moves one synonym at a time; the synonym and merge tools cover the same names", "/tags", false,
 		"promoteTagSynonym", "moveTagSynonym", "detachTagSynonym"),
 	excluded("Irreversible deletion", outOfScope, pageVideo, true, "deleteVideo"),
-	excluded("Irreversible deletion", outOfScope, pageSettingsDangers, true, "clearPeople"),
-	excluded("Files the browser sends",
-		"The server holds no such file; the fetch-apply tools cover plugin images", pageVideo, false,
-		"uploadThumbnailImage", "startThumbnailEditFromImage"),
-	excluded("Files the browser sends",
-		"The server holds no such file; the fetch-apply tools cover plugin images", pagePerson, false,
-		"uploadPersonImage"),
+	excluded("Files the browser sends", "The server holds no such file", pageVideo, false, "uploadThumbnailImage"),
+	excluded("Files the browser sends", "The server holds no such file", pagePerson, false, "uploadPersonImage"),
 	excluded("Files the browser sends", "The server holds no such file", pageOrganizations, false,
 		"uploadOrganizationImage"),
 	excluded("Files the browser sends", "The server holds no such file", pageLibrary, false, "searchByImage"),
@@ -179,10 +157,7 @@ var assistantSelf = AssistantExclusion{Group: "The assistant itself", Reason: "T
 
 // assistantReadPosts write nothing although they are sent as POST.
 var assistantReadPosts = []string{
-	"tagImpact", "summarizeVideoTags", "summarizeVideoEdits", "summarizeVideoCodeEdits", "matchProvisionalPeople",
-	"listWorkInfoFillTargets",
-	"searchWorkInfo", "fetchWorkInfo", "searchPeopleWithPlugin", "fetchPersonWithPlugin", "checkOllama",
-	"checkComfyUI", "checkAutoTaggingClassifier",
+	"tagImpact", "summarizeVideoTags", "summarizeVideoEdits", "checkOllama",
 }
 
 // AssistantCatalog returns the write rows in contract order; callers may not change the shared rows.
@@ -197,14 +172,6 @@ func AssistantToolNameFromModel(name string) string { return strings.ReplaceAll(
 
 // AssistantExclusions returns the operations the assistant leaves out on purpose.
 func AssistantExclusions() []AssistantExclusion { return slices.Clone(assistantExclusions) }
-
-// Operations lists the operations a row calls: its own, or a composite row's stages and cleanup.
-func (a AssistantAction) Operations() []string {
-	if a.Operation != "" {
-		return []string{a.Operation}
-	}
-	return slices.Concat(a.Stages, a.Cleanup)
-}
 
 var (
 	// ErrAssistantUnclassified is an owner operation in no list; a GET is a read without being listed.
@@ -236,7 +203,7 @@ func ClassifyAssistantOperation(operation, method, path string) (AssistantClassi
 	}
 	// Variants of one operation (updateVideoTags.add and .remove) list it once; the first row stands for them.
 	if i := slices.IndexFunc(assistantCatalog, func(row AssistantAction) bool {
-		return slices.Contains(row.Operations(), operation)
+		return row.Operation == operation
 	}); i >= 0 {
 		found = append(found, AssistantClassification{Kind: AssistantToolWrite, Row: &assistantCatalog[i]})
 	}
@@ -259,7 +226,7 @@ func ClassifyAssistantOperation(operation, method, path string) (AssistantClassi
 func AssistantListedOperations() []string {
 	var out []string
 	for _, row := range assistantCatalog {
-		out = append(out, row.Operations()...)
+		out = append(out, row.Operation)
 	}
 	for _, exclusion := range assistantExclusions {
 		out = append(out, exclusion.Operation)
@@ -270,7 +237,6 @@ func AssistantListedOperations() []string {
 // assistantEntityKinds are the kinds of id a confirmation card can label with a name.
 var assistantEntityKinds = []string{
 	"video", "tag", "tagKind", "person", "organization", "playlist", "group", "smartFolder", "activity",
-	"faceAppearance",
 }
 
 // AssistantLabelsEntity reports whether a card can label an id of the kind.

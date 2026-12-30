@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -104,34 +104,6 @@ describe("PersonPage", () => {
 
     const name = await screen.findByRole<HTMLInputElement>("textbox", { name: "Name" });
     expect(name.value).toBe("");
-  });
-
-  it("leads to the faces page from Faces, counting the pairs to review", async () => {
-    const user = userEvent.setup();
-    server.faceCandidates = [
-      { person: { id: 9, name: "Alice", provisional: false }, similarity: 0.72 },
-    ];
-    renderPage();
-
-    await user.click(await screen.findByRole("link", { name: "Faces, 1 to review" }));
-
-    expect(await screen.findByRole("heading", { name: "Faces", level: 1 })).toBeTruthy();
-    expect(await screen.findByRole("group", { name: "Pair with Alice" })).toBeTruthy();
-  });
-
-  it("hides Faces while face recognition is off", async () => {
-    server.faceRecognition = false;
-    server.faceCandidates = [
-      { person: { id: 9, name: "Alice", provisional: false }, similarity: 0.72 },
-    ];
-    renderPage();
-    await screen.findByRole("link", { name: /Video 1/ });
-
-    await waitFor(() =>
-      expect(sent("GET", "/api/settings/face-recognition")).toHaveLength(1),
-    );
-    expect(screen.queryByRole("link", { name: /^Faces/ })).toBeNull();
-    expect(sent("GET", "/api/people/7/face-candidates")).toHaveLength(0);
   });
 
   it("shows the gone state when the person no longer exists", async () => {

@@ -69,8 +69,8 @@ flowchart LR
 | Layer | Packages | Owns | Must not import |
 | --- | --- | --- | --- |
 | Domain | `internal/domain` | Value types and pure rules, including the business rules the store enforces | `net/http`, `database/sql`, `os`, `os/exec`, the SQLite driver, any other `internal/*` package |
-| Application | `internal/app` | The use cases (scans, auto-import, ingest, catalog, media folders, encoder choice, authentication, auto-tagging, duplicate judging, the assistant) | `net/http`, `database/sql`, `os/exec`, the SQLite driver, any adapter |
-| Adapters | `internal/httpapi`, `store`, `media`, `artifacts`, `mediafs`, `opener`, `scanner`, `watcher`, `jobs`, `password`, `ollama`, `comfyui`, `wasmplugin`, `faceruntime`, `peer`, `webhook` | Talking to the outside world | Each other and `internal/app` |
+| Application | `internal/app` | The use cases (scans, auto-import, ingest, catalog, media folders, encoder choice, authentication, duplicate judging, the assistant) | `net/http`, `database/sql`, `os/exec`, the SQLite driver, any adapter |
+| Adapters | `internal/httpapi`, `store`, `media`, `artifacts`, `mediafs`, `opener`, `scanner`, `watcher`, `jobs`, `password`, `ollama`, `peer`, `webhook` | Talking to the outside world | Each other and `internal/app` |
 | Beside the adapters | `internal/eventbus`, `internal/desktop` | In-process event delivery; the desktop app's OS side | Imported by `cmd/mdm` only |
 
 `internal/app` reaches storage, `ffmpeg` and generated files only through
@@ -93,10 +93,8 @@ API's own shapes ([peer-library.md](docs/design-docs/peer-library.md)).
 
 `cmd/mdm` reads the configuration, creates the adapters and the
 application-layer values, wires them together, and starts and stops them; it
-holds no use case of its own. Its host commands are thin compositions of the
-same packages: `mdm account` over `internal/store`, and `mdm plugin pack` and
-`mdm plugin run` over `internal/wasmplugin` and the `internal/domain` rules,
-which open no database. Each consuming package declares the interfaces it
+holds no use case of its own. Its host command, `mdm account`, is a thin
+composition over `internal/store`. Each consuming package declares the interfaces it
 needs, and the values crossing them (`domain.VideoFile`, `domain.Job`,
 `domain.VideoQuery`, …) live in `internal/domain`, so neither side imports the
 other. [`cmd/mdm/events.go`](cmd/mdm/events.go) is the only place that
@@ -143,8 +141,8 @@ worker or a scan.
 **One owner for opening files.** `internal/mediafs` alone decides whether a
 file may be opened: inside a registered media folder, after resolving symbolic
 links, and a regular file. Streaming, live transcoding, subtitles, opening in
-the default app, the directory picker, the import stages, the backfills, the
-search index's keyframe read (`frame_index`) and face analysis all go through it, and a location that fails the check is
+the default app, the directory picker, the import stages, the backfills and the
+search index's keyframe read (`frame_index`) all go through it, and a location that fails the check is
 answered like a missing file.
 
 **One owner for generated files.** `internal/artifacts` alone places, publishes,
@@ -196,8 +194,8 @@ pairing and unpairing change no other user data.
 trees and identifies their files, and only a user-started scan walks them
 whole. Outside a scan a file is opened only for one known video, through
 `internal/mediafs`: playback, live transcoding, the import stages that read
-the file (probe, thumbnail, seek sprites, preview), the backfills that re-read
-it and face analysis, which needs full frames. The folder watcher (`internal/watcher`) reads directory entries
+the file (probe, thumbnail, seek sprites, preview) and the backfills that
+re-read it. The folder watcher (`internal/watcher`) reads directory entries
 only, to place a watch on each directory, and never opens a file. The folder index (the
 folder names above each video), the folder members of automatic groups, folder
 browsing and the import status are derived from SQLite, never from the
@@ -205,15 +203,15 @@ filesystem.
 
 ## Queue workers
 
-Ingest, auto-tagging, face, duplicate-judging and backfill jobs run under one
-scheduler that grants each job its kind's CPU, classifier and face lane slots
+Ingest, duplicate-judging and backfill jobs run under one
+scheduler that grants each job its kind's CPU and classifier slots
 and read slots of its disk, taking disks in turn, so several jobs and disks run
 at once, and skips the kinds of a feature that is off
 ([job-scheduling.md](docs/design-docs/job-scheduling.md)). Every other
 background queue has one worker that takes one item at a time. The waiting is
 shared: `jobs.Loop` runs a worker's or the scheduler's step, then sleeps as the
 step asks (`domain.WorkerWait`) until a wakeup ends the wait. A job handler
-(`AutoTagger.HandleJob`, `FaceRecognizer.HandleJob`, `VersionJudge.HandleJob`)
+(`VersionJudge.HandleJob`)
 does the work and wakes its loop through the `Wake`
 function `cmd/mdm` passes in, so the application layer never imports the loop.
 
@@ -246,13 +244,8 @@ and stops when its context ends.
 | Sidecar subtitles (`internal/httpapi`, `internal/media`) | Finding sidecar files per request and converting them to WebVTT | [sidecar-subtitles.md](docs/design-docs/sidecar-subtitles.md) |
 | `internal/app` (`Classifier`, `ClassifierWire`, `ToolChat`, `OllamaConnection`), `internal/ollama` | The AI layer: task-agnostic classifier, classifier wire and tool-calling chat ports, and the Ollama provider behind them with its connection settings | [ai-layer.md](docs/design-docs/ai-layer.md) |
 | `internal/app` (`Assistant`), `internal/store` (`AssistantStore`), `internal/httpapi` (`ActionRunner`) | The in-app assistant: each request a server-side turn that loops over the tool-calling chat port, calling the screen API's operations as read tools and turning write calls into the steps of one proposal; names resolved by the server, a grounding check on the answer, proposals that a worker runs step by step through the screen API's handlers after the owner approves them, and review runs judged through the classifier port | [assistant.md](docs/design-docs/assistant.md) |
-| `internal/app` (`ComfyUIConnection`), `internal/comfyui` | The image-edit provider: one adapter for a self-hosted ComfyUI and Comfy Cloud, with its connection settings and test | [ai-layer.md](docs/design-docs/ai-layer.md#image-edit-provider) |
-| `internal/app` (`WorkInfoPluginRuntime`, `WorkInfoPlugins`), `internal/store` (`WorkInfoPluginStore`, `OverrideStore.ApplyFetchedWorkInfo`), `internal/wasmplugin` | Work-info plugins: inspecting a WebAssembly module without running it, running it in a wazero sandbox with no files or environment and fixed limits, performing its HTTP requests so that only public internet addresses are reached, the owner's plugin rows with an approval bound to the module's digest and per-plugin setting values, and searching, fetching into a 10-minute in-memory result, and applying the selected title, tags and work details in one transaction that re-checks the plugin's approval, matches the fetched people and organizations again and creates only the entities the merge keeps | [work-info-plugins.md](docs/design-docs/work-info-plugins.md) |
-| `internal/app` (`AutoTagger`) | Asking the classifier port which existing tags fit a video, and its queue | [auto-tagging.md](docs/design-docs/auto-tagging.md) |
 | `internal/app` (`VersionJudge`), `internal/store` (`version_judge` jobs, `VersionStore.ApplyJudgement`) | Judging possible duplicates from their per-frame fingerprints and, for a differing run, the classifier port; bundling or dismissing the pair as the owner's actions do | [duplicate-judging.md](docs/design-docs/duplicate-judging.md) |
 | `internal/store` (`ActivityStore`), `internal/app` (`Activity`) | The activity log: one entry per run and subject written in the transaction of its change, listed newest first to the owner, with retry and undo dispatched by kind | [activity.md](docs/design-docs/activity.md) |
-| `internal/app` (`FaceRecognitionSettings`), `internal/faceruntime` | Downloading the pinned face runtime and models only while face recognition is on, reading their state from the files at startup, and starting the face helper and talking to it | [face-recognition.md](docs/design-docs/face-recognition.md#the-runtime-is-downloaded-only-when-the-feature-is-on) |
-| `cmd/mdm-face`, `internal/faceinfer`, `internal/faceproto` | The face helper: a second binary, shipped in the face runtime archive, that runs face detection and recognition through onnxruntime, and the protocol `mdm` speaks to it | [face-recognition.md](docs/design-docs/face-recognition.md) |
 | `internal/app` (`Pairing`), `internal/store` (`PeerStore`), `internal/peer`, `internal/httpapi` (`peer*.go`) | One-directional pairing: the pairing code, the outgoing link this VVMDM reads with its connection state and the read VVMDM's events, the incoming grant and credential of the VVMDM that reads this one, and the merged lists and forwarded requests that show the read library with this one | [peer-library.md](docs/design-docs/peer-library.md) |
 | `internal/app` (`VocabularyChanges`), `internal/httpapi` (`peer_vocabulary_writes.go`) | Writing a rename, promote, unnaming or deletion of a tag, person or organization on every link by name in slot order and then here, with the checks before any write and the tag-name lock; the HTTP layer adapts the links to its port and maps its errors | [peer-library.md](docs/design-docs/peer-library.md#vocabulary-by-name) |
 | `internal/app` (`Webhooks`), `internal/store` (`WebhookStore`), `internal/webhook` | Telling the owner's registered receivers which videos of the external API's list were added, updated or removed, with signed requests and bounded retries | [webhooks.md](docs/design-docs/webhooks.md) |

@@ -20,8 +20,6 @@ services:
       MDM_LOG_LEVEL: "${MDM_LOG_LEVEL:-info}"
       # Trusted forwarding proxies; empty trusts loopback and private addresses. See Network exposure in docs/how-to/running-vv.md.
       MDM_TRUSTED_PROXIES: "${MDM_TRUSTED_PROXIES:-}"
-      # Optional replacement diffusion model; see Try a derived model in docs/how-to/comfyui-thumbnails.md.
-      MDM_COMFYUI_DIFFUSION_MODEL: "${MDM_COMFYUI_DIFFUSION_MODEL:-}"
     volumes:
       # Container paths selectable in settings; host paths are configurable.
       - "${MDM_MEDIA_HOST_DIR:-./media}:/media:ro"

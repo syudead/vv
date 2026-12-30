@@ -13,11 +13,17 @@ import { remoteIdOffset } from "../lib/remoteId";
 import PeerNotice, { usePeerNoticeShown } from "../shell/PeerNotice";
 import { PeerProvider } from "../shell/PeerProvider";
 import { ScanProvider } from "../shell/ScanProvider";
+import { editSummary, openBulkEditor, removeTagInBulkEditor } from "../testing/bulkEdit";
 import { ToastProvider } from "../ui/Toast";
 import { TooltipProvider } from "../ui/shadcn/tooltip";
 import LibraryPage from "./LibraryPage";
 
 const remoteId = remoteIdOffset + 5;
+const travelOnBoth = {
+  tag: { id: 1, name: "travel", tentative: false, kind: null },
+  count: 2,
+  manualCount: 2,
+};
 const peerInfo = {
   slot: 1,
   nodeId: "n1",
@@ -71,7 +77,7 @@ const server = {
   extra: [] as Video[],
   peerListed: true,
   libraryReads: 0,
-  codeAnswer: { applied: 1 } as unknown,
+  editAnswer: { applied: 1, tags: [] } as unknown,
   groupRequests: [] as string[],
   favoriteBodies: [] as unknown[],
 };
@@ -102,8 +108,8 @@ function install() {
       server.groupRequests.push(url.search);
       return Promise.resolve(json({ groups: [] }));
     }
-    if (url.pathname === "/api/video-code-edits/summary" && method === "POST") {
-      return Promise.resolve(json({ rows: [{ video: local }, { video: remote }] }));
+    if (url.pathname === "/api/video-edits/summary" && method === "POST") {
+      return Promise.resolve(json(editSummary(2, [travelOnBoth])));
     }
     if (url.pathname === "/api/favorites" && method === "PUT") {
       server.favoriteBodies.push(JSON.parse(String(init?.body)));
@@ -111,8 +117,8 @@ function install() {
         json({ appliedVideos: 2, appliedGroups: 0, appliedSmartFolders: 0 }),
       );
     }
-    if (url.pathname === "/api/video-code-edits" && method === "POST") {
-      return Promise.resolve(json(server.codeAnswer));
+    if (url.pathname === "/api/video-edits" && method === "POST") {
+      return Promise.resolve(json(server.editAnswer));
     }
     throw new Error(`unexpected request: ${method} ${url.toString()}`);
   });
@@ -150,11 +156,6 @@ async function selectBoth(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("checkbox", { name: 'Select "リモートの動画"' }));
 }
 
-async function applyCodes(user: ReturnType<typeof userEvent.setup>) {
-  const dialog = await screen.findByRole("dialog", { name: "Edit codes" });
-  await user.click(within(dialog).getByRole("button", { name: "Apply to 2 videos" }));
-}
-
 beforeEach(() => {
   __resetTagsForTest();
   clearListSnapshot();
@@ -164,7 +165,7 @@ beforeEach(() => {
   server.extra = [];
   server.peerListed = true;
   server.libraryReads = 0;
-  server.codeAnswer = { applied: 1 };
+  server.editAnswer = { applied: 1 };
   server.groupRequests = [];
   server.favoriteBodies = [];
   vi.stubGlobal(
@@ -239,7 +240,7 @@ describe("The library of two paired VVMDMs", () => {
     expect(within(notice).getByText("2 VVMDMs aren't connected")).toBeDefined();
   });
 
-  it("offers fill and favorites but no playlist or group picker for a mixed selection, and the peer's groups for a remote one", async () => {
+  it("offers favorites but no playlist or group picker for a mixed selection, and the peer's groups for a remote one", async () => {
     install();
     const user = userEvent.setup();
     renderLibrary();
@@ -254,7 +255,6 @@ describe("The library of two paired VVMDMs", () => {
         expect.objectContaining({ favorite: true, videoIds: [1, remoteId] }),
       ]),
     );
-    expect(within(bar).getByRole("button", { name: "Fill info…" })).toBeDefined();
     const add = within(bar).getByRole("button", { name: "Add to group" });
     expect(add.hasAttribute("disabled")).toBe(true);
     expect(add.getAttribute("title")).toBe("Select videos from one VVMDM to do this");
@@ -267,21 +267,21 @@ describe("The library of two paired VVMDMs", () => {
 
   it("names the videos the connected peer did not change and keeps only them selected", async () => {
     install();
-    server.codeAnswer = {
+    server.editAnswer = {
+      tags: [],
       applied: 1,
       remote: { applied: 0, failedVideoIds: [remoteId], reason: "content_changed" },
     };
     const user = userEvent.setup();
     renderLibrary();
     await selectBoth(user);
-    await user.click(screen.getByRole("button", { name: "Edit codes" }));
-    await applyCodes(user);
+    await removeTagInBulkEditor(user, "travel");
 
     const dialog = await screen.findByRole("dialog", {
       name: "Not changed on studio-pc",
     });
     expect(within(dialog).getByRole("list").textContent).toBe("リモートの動画");
-    expect(screen.queryByText(/Set the code of/)).toBeNull();
+    expect(screen.queryByText(/^Updated /)).toBeNull();
     await user.click(within(dialog).getByRole("button", { name: "Close" }));
     const checked = (name: string) =>
       screen
@@ -293,7 +293,8 @@ describe("The library of two paired VVMDMs", () => {
 
   it("still names the peer's videos when the peer drops between the selection and the answer", async () => {
     install();
-    server.codeAnswer = {
+    server.editAnswer = {
+      tags: [],
       applied: 1,
       remote: { applied: 0, failedVideoIds: [remoteId], reason: "peer_unreachable" },
     };
@@ -301,15 +302,16 @@ describe("The library of two paired VVMDMs", () => {
     renderLibrary();
     await emitServerEvent("peer", connected);
     await selectBoth(user);
-    await user.click(screen.getByRole("button", { name: "Edit codes" }));
-    await screen.findByRole("dialog", { name: "Edit codes" });
+    await openBulkEditor(user);
 
     server.peerListed = false;
     await emitServerEvent("peer", unreachable);
     await waitFor(() =>
       expect(screen.queryByRole("link", { name: "リモートの動画" })).toBeNull(),
     );
-    await applyCodes(user);
+    const editor = screen.getByRole("dialog", { name: "Edit videos" });
+    await user.click(within(editor).getByRole("button", { name: /^travel, on / }));
+    await user.click(within(editor).getByRole("button", { name: "Apply to 2 videos" }));
 
     const dialog = await screen.findByRole("dialog", {
       name: "Not changed on studio-pc",

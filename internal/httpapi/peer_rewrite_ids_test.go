@@ -55,21 +55,17 @@ var answerRewrites = map[string][]remoteRewrite{
 	"VideoTagsResponse":         {rewriteAs(rewriteRemoteVideoTagsResponse)},
 	"VideoEditSummary":          {rewriteAs(rewriteRemoteEditSummary)},
 	"VideoTagsSummary":          {rewriteAs(rewriteRemoteTagsSummary)},
-	"WorkInfoFillTargetList":    {rewriteAs(rewriteRemoteFillTargets)},
 }
 
 // droppedIDs are the id fields a rewriter leaves out of the answer, as no id of this node can stand for them.
 var droppedIDs = map[string][]string{
-	// The undo entry is in the peer's activity log, not this node's.
-	"FaceAppearanceMove":        {"/undoActivityId"},
-	"FaceCandidateConfirmation": {"/undoActivityId"},
 	// The grouping is edited on the node that holds the folder.
 	"FolderListing": {"/folder/grouping/groupId", "/folders/*/grouping/groupId"},
 	// A folder's rule by name is for the nodes that read it, which this node has already used.
 	"SmartFolderCards":  {"/cards/*/peerRule/names/*/id"},
 	"SmartFolderDetail": {"/smartFolder/peerRule/names/*/id"},
 	// A request of this node never gives a link a remote part, and editOnPeer reports only the link's tags.
-	"VideoEditResponse": {"/merged/*/personId", "/merged/*/undoActivityId", "/remote/failedVideoIds/*", "/skippedPersonIds/*"},
+	"VideoEditResponse": {"/remote/failedVideoIds/*"},
 	"VideoTagsResponse": {"/remote/failedVideoIds/*"},
 }
 

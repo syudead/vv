@@ -21,7 +21,6 @@ import (
 
 	"github.com/syudead/vv/internal/app"
 	"github.com/syudead/vv/internal/artifacts"
-	"github.com/syudead/vv/internal/comfyui"
 	"github.com/syudead/vv/internal/domain"
 	"github.com/syudead/vv/internal/eventbus"
 	"github.com/syudead/vv/internal/httpapi"
@@ -38,8 +37,6 @@ import (
 
 // Override version at build time with -ldflags "-X main.version=...".
 var version = domain.DefaultVersion
-
-var _ app.ImageEditor = (*comfyui.Client)(nil)
 
 // Fallback metadata for builds without .git: -ldflags "-X main.commit=... -X main.builtAt=...";
 // builtAt is the commit time in RFC 3339, like vcs.time.
@@ -193,6 +190,9 @@ func run(opts runOptions) error {
 	if err := searchUploads.Empty(); err != nil {
 		logger.Warn("could not delete interrupted image search uploads", slog.Any("error", err))
 	}
+	if err := cfg.removeFaceRuntime(); err != nil {
+		logger.Warn("could not delete the unused face recognition runtime", slog.Any("error", err))
+	}
 	sources := app.MediaFiles{Folders: settingsStore, Resolver: mediafs.New()}
 	ingest := app.NewIngest(app.IngestOptions{
 		Store: ingestStore, Generator: media.NewAssets(), Artifacts: artifactStore, Sources: sources, Publisher: bus,
@@ -201,21 +201,6 @@ func run(opts runOptions) error {
 	// Provider adapters own connection settings and expose app.Classifier; see
 	// docs/design-docs/ai-layer.md.
 	classifier := ollama.New(settingsStore)
-	// Auto-tagging runs as auto_tag jobs on the scheduler, paused while the feature is off; see
-	// docs/design-docs/auto-tagging.md. Startup recovery has already requeued interrupted jobs.
-	autoTagger := app.NewAutoTagger(app.AutoTaggerOptions{
-		Queue:      db.AutoTags(),
-		Settings:   settingsStore,
-		Undo:       db.Activity(),
-		Classifier: classifier,
-		Chooser:    classifier,
-		Images:     videoImageSource{artifacts: artifactStore},
-		Wake:       func() { scheduler.Wake() },
-		Logger:     logger,
-	})
-	// Face analysis, face-image embedding and the cast rule run as jobs on the face lane, paused while the feature is
-	// off or its runtime is not ready; see docs/design-docs/face-recognition.md.
-	faces := newFaceRecognition(backgroundCtx, cfg.DataDir, db, func() { scheduler.Wake() }, bus, logger)
 	// Duplicate judging runs as version_judge jobs on the scheduler, paused while judging is off; it compares
 	// fingerprints before asking the classifier about mismatched intervals. See docs/design-docs/duplicate-judging.md.
 	versionJudge := app.NewVersionJudge(app.VersionJudgeOptions{
@@ -231,14 +216,8 @@ func run(opts runOptions) error {
 	for _, kind := range domain.JobKinds {
 		handlers[kind] = ingest.Handler(kind)
 	}
-	handlers[domain.JobAutoTag] = autoTagger.HandleJob
-	for _, kind := range []domain.JobKind{
-		domain.JobFace, domain.JobFaceImage, domain.JobFaceCast, domain.JobQueueFaceImages,
-	} {
-		handlers[kind] = faces.analysis.HandleJob
-	}
 	handlers[domain.JobVersionJudge] = versionJudge.HandleJob
-	featureOff := app.PausedJobKinds(autoTagger, faces.analysis, versionJudge)
+	featureOff := app.PausedJobKinds(versionJudge)
 	addBackfillHandlers(handlers, ingestStore, sources, ingest)
 	scheduler = jobs.NewScheduler(jobs.Options{
 		Queue:    ingestStore,
@@ -279,13 +258,6 @@ func run(opts runOptions) error {
 		wakers[kind] = scheduler
 	}
 	ollamaConnection := app.NewOllamaConnection(settingsStore, classifier, ollama.DefaultSettings())
-	comfyUIClient := comfyui.NewWithOptions(settingsStore, comfyui.Options{DiffusionModel: cfg.ComfyUIDiffusionModel})
-	comfyUIConnection := app.NewComfyUIConnection(settingsStore, comfyUIClient, comfyui.Models)
-	// Thumbnail edits share ingestion's generation lock; see docs/design-docs/thumbnail-editing.md.
-	thumbnailEdits := app.NewThumbnailEdits(app.ThumbnailEditsOptions{
-		Settings: settingsStore, Editor: comfyUIClient, Frames: media.NewAssets(), Foreground: scheduler,
-		Images: db.Overrides(), Applier: ingest, Logger: logger,
-	})
 	// Recover activity before workers start; recovery needs only storage, not retry/cancel
 	// dispatchers.
 	recoverActivity(backgroundCtx, app.NewActivity(app.ActivityOptions{Store: db.Activity()}), logger)
@@ -307,17 +279,12 @@ func run(opts runOptions) error {
 	activity := app.NewActivity(app.ActivityOptions{
 		Store: db.Activity(),
 		Retriers: map[domain.ActivityKind]app.ActivityRetrier{
-			domain.ActivityAutoTag:          autoTagger,
 			domain.ActivityImport:           app.NewImportRetrier(ingestStore),
 			domain.ActivityScan:             scans,
 			domain.ActivityVersionJudgement: versionJudgementActivity,
-			domain.ActivityFaceAnalysis:     faces.analysis,
 		},
 		Undoers: map[domain.ActivityKind]app.ActivityUndoer{
-			domain.ActivityAutoTag:          autoTagger,
 			domain.ActivityVersionJudgement: versionJudgementActivity,
-			domain.ActivityFaceAnalysis:     app.NewFaceLinkUndoer(db.Faces()),
-			domain.ActivityFaceMerge:        app.NewFaceMergeActivity(db.Activity()),
 		},
 	})
 	// The background event reaches the screens at most once a second.
@@ -330,26 +297,14 @@ func run(opts runOptions) error {
 		Background:       backgroundEvents.Changed,
 		Workers:          wakers,
 		ReleaseArtifacts: ingest.ReleaseArtifacts,
-		ImagesFinished: func(videoID int64) {
-			autoTagger.VideoImagesFinished(backgroundCtx, videoID)
-			faces.analysis.VideoImagesFinished(backgroundCtx, videoID)
-		},
-		VersionJudge: versionJudge,
+		VersionJudge:     versionJudge,
 	})
 	checksCtx, stopChecks := context.WithCancel(backgroundCtx)
 	defer stopChecks()
 	var transcodeSettings *app.TranscodeSettings
 
 	var workersDone sync.WaitGroup
-	workersDone.Go(func() {
-		scheduler.Run(backgroundCtx)
-		// No face job runs any more, so the helper can stop.
-		faces.analysis.Close()
-	})
-
-	stopFaceRuntime := faces.start(backgroundCtx, logger)
-	defer stopFaceRuntime()
-	workersDone.Go(func() { thumbnailEdits.Run(backgroundCtx) })
+	workersDone.Go(func() { scheduler.Run(backgroundCtx) })
 	workersDone.Go(func() { webhooks.Run(backgroundCtx) })
 	workersDone.Go(func() { assistant.Run(backgroundCtx) })
 	workersDone.Go(func() { assistant.RunReviews(backgroundCtx) })
@@ -418,12 +373,7 @@ func run(opts runOptions) error {
 	pairing, peerLink := newPairing(db.Peers(), build, bus, logger)
 	stopPairing := startPairingConnection(pairing)
 	defer stopPairing()
-	// Close the plugin runtime after HTTP stops and before the database closes; read proxy settings
-	// per execution so changes apply immediately.
-	pluginProxy := app.NewWorkInfoPluginProxy(settingsStore)
 	personImages := app.NewPersonImages(db.Credits(), ingest)
-	workInfoPlugins, closeWorkInfoPlugins := newWorkInfoPlugins(context.Background(), db, pluginProxy, ingest, personImages, logger)
-	defer closeWorkInfoPlugins()
 	handler, assistantRunner := httpapi.NewServer(httpapi.Options{
 		Build:            build,
 		Pinger:           db,
@@ -439,7 +389,6 @@ func run(opts runOptions) error {
 		MediaInfo:        libraryStore,
 		Visibility:       db.Visibility(),
 		VideoEdits:       db.VideoEdits(),
-		VideoCodeEdits:   db.VideoEdits(),
 		Favorites:        db.Favorites(),
 		Playlists:        db.Playlists(),
 		PlaylistPlayback: db.Playlists(),
@@ -463,19 +412,14 @@ func run(opts runOptions) error {
 		// Read encoder settings per request so changes need no restart.
 		TranscodeSettings: transcodeSettings,
 		NetworkSettings:   networkSettings,
-		PluginProxy:       pluginProxy,
 		AutoImport:        autoImport,
 		Background:        backgroundPause,
-		AutoTagging:       autoTagger,
-		Onboarding:        app.NewOnboarding(db.Onboarding(), autoTagger),
+		Onboarding:        app.NewOnboarding(db.Onboarding()),
 		VersionJudging:    versionJudge,
 		VersionReview:     app.NewVersionJudgeReview(db.Versions(), artifactStore, versionJudge),
-		FaceRecognition:   faces.settings,
-		FaceAnalysis:      faces.analysis,
 		Ollama:            ollamaConnection,
 		Assistant:         assistant,
-		ComfyUI:           comfyUIConnection,
-		ThumbnailEdits:    thumbnailEdits,
+		VideoFrames:       app.NewVideoFrames(media.NewAssets(), scheduler),
 		ThumbnailUploads:  ingest,
 		PersonImages:      personImages,
 		ImageSearch: app.NewImageSearch(app.ImageSearchOptions{
@@ -484,7 +428,6 @@ func run(opts runOptions) error {
 				HashImage: media.ImageFrameHash, Duration: media.QueryVideoDuration, Frames: media.QueryVideoFrames,
 			},
 		}),
-		WorkInfoPlugins: workInfoPlugins,
 		TranscodeProbes: ingestStore,
 		Artifacts:       artifactStore,
 		Catalog:         catalog,

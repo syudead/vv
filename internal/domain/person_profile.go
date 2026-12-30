@@ -119,35 +119,6 @@ func FillPersonProfile(target PersonProfile, sources []PersonProfile, today time
 	return personProfiles.fill(target, sources, today)
 }
 
-// RevertFilledProfile clears each field a merge filled, from before to filled, while current still holds the filled
-// value, so an undo keeps every field the owner changed since.
-func RevertFilledProfile(current, before, filled PersonProfile) PersonProfile {
-	return personProfiles.revertFilled(current, before, filled)
-}
-
-func fillProfileField(target, source PersonProfile, field PersonProfileField, today time.Time) (PersonProfile, profileFill) {
-	return personProfiles.fillField(target, source, field, today)
-}
-
-func replaceProfileField(target, source PersonProfile, field PersonProfileField, today time.Time) (PersonProfile, profileFill) {
-	return personProfiles.replaceField(target, source, field, today)
-}
-
-// replaceProfileFields copies every field of fields that source sets, and reports false when the result together is
-// invalid, so dependent fields such as a career's start and end are checked against each other's fetched values.
-func replaceProfileFields(
-	target, source PersonProfile, fields []PersonProfileField, today time.Time,
-) (PersonProfile, bool) {
-	candidate := target
-	for _, field := range fields {
-		if !personProfiles.fieldEmpty(source, field) {
-			personProfileCopies[field](&candidate, source)
-		}
-	}
-	normalized, err := NormalizePersonProfile(candidate, today)
-	return normalized, err == nil
-}
-
 // NormalizePersonProfile trims text, clears empty values and returns the first InvalidWorkInfoError with a profile.<name> field.
 func NormalizePersonProfile(input PersonProfile, today time.Time) (PersonProfile, error) {
 	out := input

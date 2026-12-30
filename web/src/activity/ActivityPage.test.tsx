@@ -51,13 +51,11 @@ const features: ActivityFeature[] = [
   "import",
   "scan",
   "duplicate_check",
-  "auto_tagging",
   "work_info",
   "tags",
   "versions",
   "media_folders",
   "organize",
-  "face_recognition",
 ];
 
 const server = {
@@ -210,8 +208,8 @@ beforeEach(() => {
     }),
     entry(3, { kind: "tag_attach", feature: "tags", decider: "owner", detail: "cat" }),
     entry(4, {
-      kind: "auto_tag",
-      feature: "auto_tagging",
+      kind: "version_judgement",
+      feature: "duplicate_check",
       decider: "ai",
       subject: { kind: "video", items: [{ label: "gone.mp4" }] },
     }),
@@ -461,14 +459,8 @@ describe("ActivityPage retry and undo", () => {
       }),
       entry(3, {
         kind: "auto_tag",
-        feature: "auto_tagging",
+        feature: "tags",
         decider: "ai",
-        undoable: true,
-        tags: [
-          { id: 7, name: "cat", suggested: false, probability: 0.9, undone: false },
-          { id: 8, name: "dog", suggested: true, probability: 0.6, undone: false },
-          { id: 9, name: "fox", suggested: false, probability: 0.8, undone: true },
-        ],
       }),
       entry(4, {
         kind: "version_judgement",
@@ -495,8 +487,7 @@ describe("ActivityPage retry and undo", () => {
     expect(within(bundled).getByRole("button", { name: "Undo" })).toBeDefined();
     expect(within(bundled).queryByRole("button", { name: "Retry" })).toBeNull();
     const tagged = card("file-3.mp4");
-    expect(within(tagged).getByRole("button", { name: "Undo tags…" })).toBeDefined();
-    expect(within(tagged).queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(within(tagged).queryByRole("button", { name: /^Undo/ })).toBeNull();
     for (const label of ["file-4.mp4", "file-5.mp4"]) {
       expect(
         within(card(label)).queryByRole("button", { name: /^(Retry|Undo)/ }),
@@ -566,85 +557,14 @@ describe("ActivityPage retry and undo", () => {
     );
   });
 
-  it("undoes one tag of an auto-tagging card from its menu", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await waitFor(() => expect(cards()).toHaveLength(5));
-    await user.click(
-      within(card("file-3.mp4")).getByRole("button", { name: "Undo tags…" }),
-    );
-    const items = await screen.findAllByRole("menuitem");
-    expect(items.map((item) => item.textContent)).toEqual([
-      "cat90%",
-      "dog(suggested)60%",
-    ]);
-    await user.click(items[1]!);
-    await waitFor(() =>
-      expect(server.operations).toEqual([
-        { path: "/api/activity/3/undo", body: { tagId: 8 } },
-      ]),
-    );
-    expect(
-      await screen.findByText("Undone. vv won't decide this again on its own"),
-    ).toBeDefined();
-  });
-
-  it("undoes one person of a face analysis by that link's appearance", async () => {
-    server.entries = [
-      entry(6, {
-        kind: "face_analysis",
-        feature: "face_recognition",
-        undoable: true,
-        faceLinks: [
-          {
-            appearanceId: 11,
-            person: { id: 5, name: "Alice", provisional: false },
-            createdPerson: false,
-            undone: false,
-          },
-          {
-            appearanceId: 12,
-            person: { id: 6, name: "", provisional: true },
-            createdPerson: true,
-            undone: false,
-          },
-          {
-            appearanceId: 13,
-            person: { id: 7, name: "Bob", provisional: false },
-            createdPerson: false,
-            undone: true,
-          },
-        ],
-      }),
-    ];
-    const user = userEvent.setup();
-    renderPage();
-    await waitFor(() => expect(cards()).toHaveLength(1));
-    const analysed = card("file-6.mp4");
-    expect(
-      within(analysed).getByText("Linked Alice, #6 (new) · 1 link undone"),
-    ).toBeDefined();
-    await user.click(within(analysed).getByRole("button", { name: "Undo links…" }));
-    const items = await screen.findAllByRole("menuitem");
-    expect(items.map((item) => item.textContent)).toEqual(["Alice", "#6", "All links"]);
-    await user.click(items[1]!);
-    await waitFor(() =>
-      expect(server.operations).toEqual([
-        { path: "/api/activity/6/undo", body: { appearanceId: 12 } },
-      ]),
-    );
-  });
-
   it("names both people of a face merge and opens the merged person", async () => {
     server.entries = [
       entry(6, {
         kind: "face_merge",
-        feature: "face_recognition",
-        undoable: true,
+        feature: "work_info",
         subject: { kind: "person", items: [{ label: "Alice", personId: 5 }] },
       }),
     ];
-    const user = userEvent.setup();
     renderPage();
     await waitFor(() => expect(cards()).toHaveLength(1));
     const merged = card("Alice");
@@ -652,10 +572,6 @@ describe("ActivityPage retry and undo", () => {
     expect(
       within(merged).getByRole("link", { name: "Open person" }).getAttribute("href"),
     ).toBe("/people/5");
-    await user.click(within(merged).getByRole("button", { name: "Undo" }));
-    await waitFor(() =>
-      expect(server.operations).toEqual([{ path: "/api/activity/6/undo", body: {} }]),
-    );
   });
 
   it("says so when the owner had already changed the decision back", async () => {
@@ -669,7 +585,7 @@ describe("ActivityPage retry and undo", () => {
         "Already changed back. vv won't decide this again on its own",
       ),
     ).toBeDefined();
-    expect(server.operations).toEqual([{ path: "/api/activity/2/undo", body: {} }]);
+    expect(server.operations).toEqual([{ path: "/api/activity/2/undo", body: null }]);
   });
 
   it("keeps the card and shows the reason when the request fails", async () => {
@@ -743,7 +659,7 @@ describe("ActivityPage import runs", () => {
     renderPage();
     await waitFor(() => expect(toggle().getAttribute("aria-expanded")).toBe("true"));
     server.entries = [
-      run({ status: "done" }, [task(11), task(12, { kind: "auto_tag", tagCount: 0 })]),
+      run({ status: "done" }, [task(11), task(12, { kind: "auto_tag" })]),
     ];
     await emitServerEvent("activity");
     await waitFor(() => expect(toggle().getAttribute("aria-expanded")).toBe("false"));

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strconv"
 
 	"github.com/syudead/vv/internal/domain"
 )
@@ -94,8 +93,7 @@ func (s *IngestStore) queueBackfillJobs(
 }
 
 // takeJob marks the next due job of kind, in maxPriority or a more urgent class, running and counts the attempt. It
-// suits kinds whose claim is one attempt with no location, and returns the job's subject and activity entry: its
-// video, its content key, or the person of a face_image job.
+// suits kinds whose claim is one attempt with no location, and returns the job's subject and activity entry.
 func takeJob(
 	ctx context.Context, q rowQueryer, kind domain.JobKind, maxPriority domain.JobPriority,
 ) (domain.Job, int64, error) {
@@ -112,12 +110,6 @@ func takeJob(
 	}
 	if err != nil {
 		return domain.Job{}, 0, fmt.Errorf("cannot claim a %s job: %w", kind, err)
-	}
-	if kind == domain.JobFaceImage {
-		if job.PersonID, err = strconv.ParseInt(job.ContentKey, 10, 64); err != nil {
-			return domain.Job{}, 0, fmt.Errorf("cannot read the person of face image job %d: %w", job.ID, err)
-		}
-		job.ContentKey = ""
 	}
 	return job, activityID, nil
 }

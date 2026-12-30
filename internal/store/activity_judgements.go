@@ -29,8 +29,8 @@ func updateActivity(ctx context.Context, tx *sql.Tx, c *changes, id int64, updat
 	}
 	if _, err := tx.ExecContext(ctx, `update activity_entries set status = ?, reason = ?, outcome = ?, decider = ?,
 		probability = ?, detail = ?, undo_keys = ?, updated_at = ? where id = ?`,
-		string(update.state.Status), nullString(string(update.state.Reason)), nullString(string(update.state.Outcome)),
-		string(decider), update.probability, nullString(update.detail), nullString(update.undoKeys), now.UnixMilli(),
+		string(update.state.Status), nullableString(string(update.state.Reason)), nullableString(string(update.state.Outcome)),
+		string(decider), update.probability, nullableString(update.detail), nullableString(update.undoKeys), now.UnixMilli(),
 		id); err != nil {
 		return fmt.Errorf("cannot update the activity entry (id=%d): %w", id, err)
 	}
@@ -374,8 +374,6 @@ func moveActivityKey(ctx context.Context, tx *sql.Tx, from, to string, now time.
 	}
 	for _, statement := range []string{
 		`update activity_entries set subject_key = ?2, updated_at = ?3 where subject_kind = 'video' and subject_key = ?1`,
-		`update activity_entry_tags set user_key = ?2 where user_key = ?1`,
-		`update or ignore activity_entry_tag_keys set user_key = ?2 where user_key = ?1`,
 		`update or ignore activity_entry_keys set content_key = ?2 where content_key = ?1`,
 	} {
 		result, err := tx.ExecContext(ctx, statement, from, to, now.UnixMilli())

@@ -96,7 +96,7 @@ flowchart LR
 | Built-in arguments that are `null` or an empty string are dropped, and `"true"`, `"false"` and numbers written as strings are read as the boolean or integer the schema asks for, before the schema check | Chat models write them for an argument they mean to leave out, or quote scalars |
 | A directive's or review run's result ends with a note to answer now | Small models otherwise call the same directive again until the step limit |
 | Each tool call adds a progress item (`tool`, `kind`, the names its id arguments point at, `error`) composed by the server, committed as the call starts | The panel shows what is running from facts only, never from model text |
-| The system message carries the rules, today's date, the screen as names and counts, and on a follow-up the previous request and its proposal's steps; the request, the screen and the tool results are marked as data | A follow-up needs only the previous request and proposal, and titles from files or plugins can carry instructions |
+| The system message carries the rules, today's date, the screen as names and counts, and on a follow-up the previous request and its proposal's steps; the request, the screen and the tool results are marked as data | A follow-up needs only the previous request and proposal, and titles from files can carry instructions |
 | The model answers in the request's language | The panel's own labels follow the app's language |
 
 The grounding check reads the answer before the turn ends
@@ -244,7 +244,7 @@ The classification follows these rules
 | --- | --- |
 | Excluded | The listed exclusions and `/api/assistant/*`; each answers its reason and page |
 | Write | Every operation a catalog row calls |
-| Read | Every other `GET`, and the `POST`s that write nothing (`tagImpact`, `summarizeVideoTags`, `searchWorkInfo`, `fetchWorkInfo`, the connection checks, …) |
+| Read | Every other `GET`, and the `POST`s that write nothing (`tagImpact`, `summarizeVideoTags`, the connection checks, …) |
 
 A test in [`assistantcheck`](../../internal/domain/assistantcheck) reads the
 generated file and fails when an owner operation is in no list or in two,
@@ -252,13 +252,12 @@ when a listed operation is missing from the spec, when a read answers a
 credential or a stream, or when a schema row's id has no kind a card can
 label. A new screen operation is therefore a decision, not an accident.
 
-Write rows come in three kinds:
+Write rows come in two kinds:
 
 | Kind | Arguments | Examples |
 | --- | --- | --- |
-| Name-based | A target and named arguments that plan builders resolve to ids | `updateVideoTags.add`, `mergeTag`, `applyWorkInfoFetch` |
-| Schema | The operation's own path parameters and body, ids included | `moveFaceAppearances`, `undoActivity`, `setVideoDetails` |
-| Composite | A target and named arguments; the row runs its stages in order and calls its cleanup when a stage fails | `editVideoThumbnail`: `startThumbnailEdit`, `runThumbnailEdit`, `applyThumbnailEdit`, then `cancelThumbnailEdit` or `discardThumbnailEdit` |
+| Name-based | A target and named arguments that plan builders resolve to ids | `updateVideoTags.add`, `mergeTag` |
+| Schema | The operation's own path parameters and body, ids included | `undoActivity`, `setVideoDetails` |
 
 The runner checks every row's body, as it sends it, against the operation's
 request schema before the handler runs: the call's fields over the current
@@ -277,27 +276,23 @@ update takes every setting and the call carries one field, so a check of the
 fields alone would need a copy of the schema without `required`, and would
 miss a setting the read no longer answers. A refused step comes back to the
 model as an error result, so the model can correct the call and the owner never
-approves a step that cannot run; a composite row is not checked then, since
-the worker builds its stages' requests. Execution checks again, because the
+approves a step that cannot run. Execution checks again, because the
 settings or the schema can change before approval.
 `TestAssistantPlanBuildersMatchTheRequestSchemas`
 ([`internal/app`](../../internal/app/assistant_plan_schema_test.go)) builds a
 representative call for every plan builder, fails for a builder without a
-case, and checks the path, query and body of each call, and of each stage of a
-composite row, against the generated registry, so such a change fails the
+case, and checks the path, query and body of each call against the generated registry, so such a change fails the
 tests instead.
 
 An id's entity kind comes from its path parameter's name in
 `components/parameters` (`PersonId` names a person) or from `x-vv-entity` on
 the parameter or property, which wins. Body ids need the annotation, since
-body `$ref`s are inlined: `FaceAppearanceMoveRequest.targetId` is a
-`person`, and its `appearanceIds` items are `faceAppearance`s. An annotation on
+body `$ref`s are inlined. An annotation on
 an object names the kind of that object's own `id`, which lets the shared
 `CreditIdRef` name a person in one place and an organization in another.
 
 Credentials stay away from the model in two ways. The spec marks a response
-property that may hold one with `x-vv-secret: true`
-(`PluginProxySettings.url`, which may carry `user:pass@`), and the generator
+property that may hold one with `x-vv-secret: true`, and the generator
 also flags `format: password` and string properties named `password`,
 `secret`, `token`, `apiKey` or `credential`; such an operation must be
 excluded. The runner then replaces the userinfo of every URL in a read result
@@ -312,20 +307,18 @@ no URL.
 
 | Excluded | Page | Why |
 | --- | --- | --- |
-| The account, sign-in and API tokens; plugin upload, approval and settings; network and proxy settings; media folders; watch history deletion; the face runtime download; onboarding | Their settings page, History, or Welcome | The feature's requirement keeps them on their own pages |
-| `getPluginProxySettings` | Settings, Network | Its URL may hold the proxy's user and password |
+| The account, sign-in and API tokens; webhooks; network settings; media folders; watch history deletion; onboarding | Their settings page, History, or Welcome | The feature's requirement keeps them on their own pages |
 | Pairing with another node and the peer's own calls (`applyPeerVocabulary`, `rankPeerRelated`, …) | Settings, Pairing | Pairing is a trust decision made with the other node's code; the peer's calls carry its credential ([peer-library.md](peer-library.md)) |
 | `promoteTagSynonym`, `moveTagSynonym`, `detachTagSynonym` | Tags | The tag page moves one synonym at a time; the synonym and merge rows cover the same names ([tag-organizing.md](tag-organizing.md)) |
-| `deleteVideo`, `clearPeople` | The video page; Settings, Danger zone | An irreversible delete stays on its page |
-| `uploadThumbnailImage`, `uploadPersonImage`, `uploadOrganizationImage`, `startThumbnailEditFromImage` | The video, person or organizations page | The server holds no such file; the fetch-apply rows cover plugin images |
+| `deleteVideo` | The video page | An irreversible delete stays on its page |
+| `uploadThumbnailImage`, `uploadPersonImage`, `uploadOrganizationImage` | The video, person or organizations page | The server holds no such file |
 | Drag operations (`organize*`) | Library | They take drag tokens; the group, bundle and playlist rows make the same changes |
 | `openVideoFile`, video and event streams, subtitles, the transcode start, `getHealth` | The video page | Loopback-only, or a stream rather than data |
 | `/api/assistant/*` | | The assistant does not call itself |
 
 A name-based row whose request cannot be built from names alone is not
 offered by `find_tools`, and a call to it answers an error result: rows
-addressed by an item id within a playlist or group, per-video work codes, a
-virtual video's content version, a version candidate pair and a smart folder
+addressed by an item id within a playlist or group, a virtual video's content version, a version candidate pair and a smart folder
 change.
 
 ## Write calls become steps
@@ -341,7 +334,6 @@ pending proposal of the turn it follows.
 | --- | --- | --- |
 | Name-based | `target` (when the row has one) and the row's arguments, each with one shared description (`domain.AssistantRowParameters`); the person and organization create and update rows take `names` as the entity's own list of strings ([credit-names.md](credit-names.md#requests-send-names-or-name-to-respell-the-display-name)) | The shipped plan builder resolves the names; a name item may be `{ name, id }`, and the id wins only among the entities the name finds |
 | Schema | The operation's own schema; `ActionRunner.WriteCall` validates the arguments and splits them into path, query and body | Each path and body id is labeled by the kind the registry records: a path id names the target, a body id the change under its field, and a list of ids shows its first entity and its count; the other body fields show as values, and so does the whole top-level field a nested id sits in, so the card covers the exact body. A path video id is kept by its user key and filled with that key's current id at execution, like a name-based video target |
-| Composite | As a name-based row | `editVideoThumbnail`: the worker runs its stages, polls the session until the run ends, and cancels and discards the session when a stage fails |
 
 | Rule | Why |
 | --- | --- |
@@ -357,7 +349,6 @@ pending proposal of the turn it follows.
 | The rules say `start_review` only merges or groups, and that a request leaving the choice to the model (tags that are meaningless or badly named) is read, judged by reasoning and proposed, without asking the owner to confirm in text | The rules sent every tidy-up request to a review run, and models asked "reject these?" in the answer instead of proposing, so nothing reached the card |
 | A missing or unusable target or argument, an id that names nothing, and invalid schema arguments come back to the model as an error result | The model can fix the call itself |
 | A name that an earlier create step of the turn makes resolves to that step: the step carries `createdBy`, a tag input goes by name, and an id in a path parameter or a top-level body field is filled from that step's response (`stepIds`); a nested id is refused | The entity has no id when the card is shown |
-| A fetch-apply row (`applyWorkInfoFetch`, `applyPersonPluginFetch`) takes the `fetchId` of a fetch read in the same turn and the field names; the card lists each field with its fetched value | The owner approves the values, not a fetch id |
 | A call identical to an earlier step of the turn is answered as that step | Models repeat a call after its result |
 | A blank name comes back to the model as an error result, never as `clarify` | A clarification about an empty name asks the owner nothing they can answer |
 
@@ -376,7 +367,7 @@ this node's library holds no user key for it
 
 | Rule | Why |
 | --- | --- |
-| The rows that take the peer's videos are the bulk edits that split a selection between the nodes (`updateVideoTags`, `applyVideoEdits`, `applyVideoCodeEdits`, `updateVideoVisibility`) and the single-video rows whose operations `remoteBoundary` forwards or answers for a remote video (`setVideoDisplayName`, `setVideoWorkInfo`, `setVideoDetails`, `setVideoThumbnailPosition`, `confirmVideoTag`, `rejectVideoTag`, `applyWorkInfoFetch`, `makeRepresentativeVersion`, `unbundleVideo`, `revertThumbnailImage`, `editVideoThumbnail`, `putVideoProgress`); a test holds the single-video rows to the boundary's routes | The assistant edits the peer's videos wherever the screens do |
+| The rows that take the peer's videos are the bulk edits that split a selection between the nodes (`updateVideoTags`, `applyVideoEdits`, `updateVideoVisibility`) and the single-video rows whose operations `remoteBoundary` forwards or answers for a remote video (`setVideoDisplayName`, `setVideoWorkInfo`, `setVideoDetails`, `setVideoThumbnailPosition`, `makeRepresentativeVersion`, `unbundleVideo`, `revertThumbnailImage`, `putVideoProgress`); a test holds the single-video rows to the boundary's routes | The assistant edits the peer's videos wherever the screens do |
 | Any other row answers the model `… is not available for a video of the other VVMDM` as the call's error result | The model tells the owner instead of the turn ending in an empty clarification |
 | The peer's video is resolved by its remote id: the open or selected video, a `{ name, id }` item with a remote id, or a title that matches a remote video the screen shows or selects. The server reads its title through `ActionRunner`, which forwards the read; a read that fails is the call's error result. A title that several of those videos share, with no id or clarification pinning one, ends the turn `clarify` with them as candidates, as the title search does | The title search reads this node's library only, and the order of the selection must not pick the video |
 | The plan keeps the video by the key `peer:<remote id>`, and the worker sends that id at execution without the stale check's presence test | The peer answers a video it no longer has with the forwarded call's error |
@@ -465,7 +456,7 @@ the status of that step.
 
 ## Review runs judge candidate sets for the owner
 
-A request to merge duplicate tags or people, or to group the parts of works, starts a review run of one kind;
+A request to merge duplicate tags, or to group the parts of works, starts a review run of one kind;
 removing or changing items the request describes is the model's own judgement, made as write calls. A finder lists
 candidate sets from the store, the run asks `app.Classifier` one yes/no
 question per set with facts only, and the review list
@@ -476,7 +467,6 @@ for the owner to adopt or reject together
 | Kind | Candidate set | Adoption |
 | --- | --- | --- |
 | `tags` | Two of the 2,000 most used tags whose folded names or synonyms are equal or near: distance 1 when the longer has 4 or 5 characters, 2 when it has 6 or more, none when the shorter has under 4 | `mergeTag` into the tag on more videos |
-| `people` | Two people with an equal folded name, or the same link URL | `mergePeople` into the person with more credits |
 | `works` | Ungrouped videos sharing a work code, or titles that differ only in a trailing number or part marker | `createGroup` named by the common title |
 
 | Rule | Why |

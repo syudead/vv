@@ -7,11 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"maps"
-	"mime/multipart"
 	"net/http"
 	"net/url"
-	"slices"
 	"strings"
 
 	"github.com/syudead/vv/internal/domain"
@@ -34,7 +31,7 @@ func (r *ActionRunner) Run(ctx context.Context, call domain.AssistantCall) (doma
 	if err != nil {
 		return domain.AssistantCallResult{}, err
 	}
-	return r.send(ctx, op.Method, target, op.BodyType, body)
+	return r.send(ctx, op.Method, target, body)
 }
 
 // CheckCall implements app.ActionRunner: it builds the request Run would send, reading a settings row's current
@@ -53,14 +50,7 @@ func (r *ActionRunner) request(
 	if !ok {
 		return nil, "", nil, fmt.Errorf("%w: %q", domain.ErrAssistantActionUnknown, call.ActionID)
 	}
-	operation := row.Operation
-	if operation == "" {
-		operation = call.Operation
-	}
-	if !slices.Contains(row.Operations(), operation) || (row.Operation != "" && call.Operation != "" && call.Operation != row.Operation) {
-		return nil, "", nil, fmt.Errorf("%w: %q does not call %q", domain.ErrAssistantActionUnknown, row.ID, call.Operation)
-	}
-	op, ok := loadAssistantRegistry().byID[operation]
+	op, ok := loadAssistantRegistry().byID[row.Operation]
 	if !ok {
 		return nil, "", nil, fmt.Errorf("%w: %q has no operation", domain.ErrAssistantActionUnknown, row.ID)
 	}
@@ -154,7 +144,7 @@ func requestTarget(op *registryOperation, path map[string]string, query url.Valu
 
 // current reads the settings and keeps the fields the update request takes.
 func (r *ActionRunner) current(ctx context.Context, op *registryOperation, target string) (map[string]any, error) {
-	result, err := r.send(ctx, http.MethodGet, target, "", nil)
+	result, err := r.send(ctx, http.MethodGet, target, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -175,15 +165,15 @@ func (r *ActionRunner) current(ctx context.Context, op *registryOperation, targe
 	return body, nil
 }
 
-// send calls the operation; bodyType is the generated registry's media type of a non-nil body.
+// send calls the operation with a JSON body unless it is nil.
 func (r *ActionRunner) send(
-	ctx context.Context, method, target, bodyType string, body map[string]any,
+	ctx context.Context, method, target string, body map[string]any,
 ) (domain.AssistantCallResult, error) {
 	var reader io.Reader = http.NoBody
 	contentType := ""
 	if body != nil {
 		var err error
-		if reader, contentType, err = encodeBody(bodyType, body); err != nil {
+		if reader, contentType, err = encodeBody(body); err != nil {
 			return domain.AssistantCallResult{}, fmt.Errorf("encode the request of %s %s: %w", method, target, err)
 		}
 	}
@@ -207,34 +197,9 @@ func (r *ActionRunner) send(
 	return domain.AssistantCallResult{}, callError(res)
 }
 
-const multipartBody = "multipart/form-data"
-
-// encodeBody writes a JSON body, or a multipart body with one text part per field, and returns its Content-Type.
-func encodeBody(bodyType string, body map[string]any) (io.Reader, string, error) {
-	if bodyType != multipartBody {
-		encoded, err := json.Marshal(body)
-		return bytes.NewReader(encoded), "application/json", err
-	}
-	var buf bytes.Buffer
-	form := multipart.NewWriter(&buf)
-	for _, name := range slices.Sorted(maps.Keys(body)) {
-		var value string
-		switch field := body[name].(type) {
-		case string:
-			value = field
-		case float64, int, int64, bool:
-			value = fmt.Sprint(field)
-		default:
-			return nil, "", fmt.Errorf("%w: the form field %s is not text", domain.ErrAssistantInvalidArguments, name)
-		}
-		if err := form.WriteField(name, value); err != nil {
-			return nil, "", err
-		}
-	}
-	if err := form.Close(); err != nil {
-		return nil, "", err
-	}
-	return &buf, form.FormDataContentType(), nil
+func encodeBody(body map[string]any) (io.Reader, string, error) {
+	encoded, err := json.Marshal(body)
+	return bytes.NewReader(encoded), "application/json", err
 }
 
 // callError keeps the screen API's code and reason so the proposal row can show them.

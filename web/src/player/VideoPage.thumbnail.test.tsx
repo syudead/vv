@@ -11,18 +11,13 @@ import { useEffect, useState } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  setRenderedAudience as forgetAudience,
-  type ThumbnailEdit,
-  type Video,
-} from "../api/client";
+import { setRenderedAudience as forgetAudience, type Video } from "../api/client";
 import { installFakeEventSource } from "../api/fakeEventSource";
 import { type Audience, AudienceProvider } from "../auth/audience";
 import { ToastProvider } from "../ui/Toast";
 import { TooltipProvider } from "../ui/shadcn/tooltip";
 import type { PlayerControls } from "./playerControls";
 import type { PlayerStatus } from "./VideoPlayer";
-import { PRESETS } from "./thumbnailEdit/presets";
 import VideoPage from "./VideoPage";
 
 interface PlayerProps {
@@ -99,28 +94,6 @@ const uploaded: Video = {
   thumbnailUrl: "/api/videos/7/thumbnail?v=r1-g3",
 };
 
-/** The short-lived session that reads the current thumbnail for the preview. */
-const sourceSession: ThumbnailEdit = {
-  id: "s0",
-  videoId: 7,
-  state: "ready",
-  source: "thumbnail",
-  frameUrl: "/api/thumbnail-edits/s0/frame",
-  frameWidth: 1920,
-  frameHeight: 1080,
-};
-
-/** The editor's session, started from the preview's framing. */
-const session: ThumbnailEdit = {
-  id: "e1",
-  videoId: 7,
-  state: "ready",
-  source: "image",
-  frameUrl: "/api/thumbnail-edits/e1/frame",
-  frameWidth: 1920,
-  frameHeight: 1080,
-};
-
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -129,15 +102,6 @@ function json(body: unknown, status = 200): Response {
 }
 
 const server = {
-  ready: true,
-  /** Consume responses in order, then repeat the last response. */
-  reads: [] as ThumbnailEdit[],
-  run: vi.fn<(form: FormData) => Response>(),
-  apply: vi.fn<() => Response>(),
-  cancel: vi.fn<() => Response>(),
-  start: vi.fn<() => Response>(),
-  starts: [] as unknown[],
-  startImage: vi.fn<() => Response>(),
   upload: vi.fn<(form: FormData) => Response | Promise<Response>>(),
   position: vi.fn<(body: unknown) => Response>(),
   video,
@@ -217,20 +181,6 @@ function current() {
   return screen.getByRole("region", { name: "Current" });
 }
 
-async function openPreview() {
-  await openThumbnail();
-  fireEvent.click(way("Touch up…"));
-  return screen.findByRole("dialog", { name: "Preview thumbnail" });
-}
-
-async function openEditor() {
-  const preview = await openPreview();
-  fireEvent.click(
-    await within(preview).findByRole("button", { name: "Paint or add a reference…" }),
-  );
-  return screen.findByRole("dialog", { name: "Edit thumbnail" });
-}
-
 async function uploadDialog() {
   const open = screen.queryByRole("dialog", { name: "Upload a thumbnail" });
   if (open !== null) return open;
@@ -264,10 +214,6 @@ async function tick(ms = 1000) {
   await act(() => vi.advanceTimersByTimeAsync(ms));
 }
 
-function runArea(dialog: HTMLElement) {
-  return within(dialog).getByRole("status");
-}
-
 describe("VideoPage Thumbnail tab", () => {
   const fetchMock = vi.fn<typeof fetch>();
 
@@ -275,16 +221,6 @@ describe("VideoPage Thumbnail tab", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     playerMock.props = undefined;
     playerMock.controls = controls();
-    server.ready = true;
-    server.reads = [session];
-    server.run.mockReset();
-    server.apply.mockReset();
-    server.cancel.mockReset();
-    server.start.mockReset();
-    server.start.mockImplementation(() => json(sourceSession, 201));
-    server.starts = [];
-    server.startImage.mockReset();
-    server.startImage.mockImplementation(() => json(session, 201));
     server.upload.mockReset();
     server.position.mockReset();
     compose.loadUploadImage.mockReset();
@@ -299,7 +235,7 @@ describe("VideoPage Thumbnail tab", () => {
     server.requests = [];
     installFakeEventSource();
     forgetAudience(null);
-    // jsdom cannot draw the canvas; keep the mask layer unavailable.
+    // jsdom cannot draw the canvas.
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     fetchMock.mockReset();
     fetchMock.mockImplementation((input, init) => {
@@ -307,32 +243,6 @@ describe("VideoPage Thumbnail tab", () => {
       const method = init?.method ?? "GET";
       server.requests.push(`${method} ${url}`);
       if (url === "/api/auth/session") return Promise.resolve(json({ state: "owner" }));
-      if (url === "/api/work-info-plugins") return Promise.resolve(json({ plugins: [] }));
-      if (url === "/api/thumbnail-edits/readiness")
-        return Promise.resolve(json({ connection: server.ready }));
-      if (url === "/api/videos/7/thumbnail-edits" && method === "POST") {
-        server.starts.push(JSON.parse(String(init?.body)));
-        return Promise.resolve(server.start());
-      }
-      if (url === "/api/videos/7/thumbnail-edits/image" && method === "POST")
-        return Promise.resolve(server.startImage());
-      if (url === "/api/thumbnail-edits/s0/frame")
-        return Promise.resolve(new Response("frame"));
-      if (url === "/api/thumbnail-edits/s0" && method === "DELETE")
-        return Promise.resolve(new Response(null, { status: 204 }));
-      if (url === "/api/thumbnail-edits/e1/result")
-        return Promise.resolve(new Response("result"));
-      if (url === "/api/thumbnail-edits/e1" && method === "GET") {
-        const next = server.reads.length > 1 ? server.reads.shift() : server.reads[0];
-        return Promise.resolve(json(next));
-      }
-      if (url === "/api/thumbnail-edits/e1" && method === "DELETE")
-        return Promise.resolve(new Response(null, { status: 204 }));
-      if (url === "/api/thumbnail-edits/e1/runs")
-        return Promise.resolve(server.run(init?.body as FormData));
-      if (url === "/api/thumbnail-edits/e1/apply") return Promise.resolve(server.apply());
-      if (url === "/api/thumbnail-edits/e1/cancel")
-        return Promise.resolve(server.cancel());
       if (url === "/api/videos/7/thumbnail-image" && method === "POST")
         return Promise.resolve(server.upload(init?.body as FormData));
       if (url === "/api/videos/7/thumbnail-position" && method === "PUT")
@@ -396,7 +306,7 @@ describe("VideoPage Thumbnail tab", () => {
     );
   });
 
-  it("プレイヤーが出ない動画では「Use this frame」が無く、「Upload…」と「Touch up with ComfyUI」は残る", async () => {
+  it("プレイヤーが出ない動画では「Use this frame」が無く、「Upload…」は残る", async () => {
     server.video = { ...video, probeState: "failed" };
     renderPage();
     await screen.findByRole("heading", { level: 1 });
@@ -404,7 +314,6 @@ describe("VideoPage Thumbnail tab", () => {
     openTab("Thumbnail");
     expect(screen.queryByRole("button", { name: "Use this frame" })).toBeNull();
     expect(way("Upload…")).toBeDefined();
-    expect(way("Touch up…")).toBeDefined();
   });
 
   it("「Upload…」は PNG・JPEG・WebP に限ったアップロードのダイアログを開き、選んだファイルで送らずにプレビューを開く", async () => {
@@ -448,38 +357,6 @@ describe("VideoPage Thumbnail tab", () => {
     expect(compose.loadUploadImage).not.toHaveBeenCalled();
   });
 
-  it("「Touch up with ComfyUI」は今のサムネイルを位置なしで読んでプレビューを開き、読んだセッションは捨てる", async () => {
-    const preview = await openPreview();
-    expect(server.starts).toEqual([{ source: "thumbnail" }]);
-    expect(within(preview).getByText("Current thumbnail")).toBeDefined();
-    expect(server.requests).toContain("GET /api/thumbnail-edits/s0/frame");
-    await waitFor(() =>
-      expect(server.requests).toContain("DELETE /api/thumbnail-edits/s0"),
-    );
-  });
-
-  it("ComfyUI が無ければ、プレビューは仕上げの欄の代わりに設定への案内を出す", async () => {
-    server.ready = false;
-    const preview = await openPreview();
-    expect(
-      (await within(preview).findByRole("link", { name: "Open Settings" })).getAttribute(
-        "href",
-      ),
-    ).toBe("/settings/connections#comfyui");
-    expect(within(preview).queryByRole("button", { name: "Remove text" })).toBeNull();
-  });
-
-  it("今のサムネイルを読み始められなければ、パネルの失敗の行に理由を出す", async () => {
-    server.start.mockImplementation(() =>
-      json({ code: "internal", message: "temporarily unavailable" }, 500),
-    );
-    await openThumbnail();
-    fireEvent.click(way("Touch up…"));
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Couldn't start editing the thumbnail:");
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
   it("送信中はほかの入口が aria-disabled で何も送らず、Overview へ移っても送信は終わり、戻ると結果が出る", async () => {
     let answer: (response: Response) => void = () => undefined;
     server.upload.mockReturnValueOnce(
@@ -493,12 +370,9 @@ describe("VideoPage Thumbnail tab", () => {
     const form = server.upload.mock.calls[0]?.[0];
     expect((form?.get("image") as File).type).toBe("image/png");
     expect(form?.get("contentVersion")).toBe("r1");
-    for (const name of ["Use this frame", "Touch up…"]) {
-      expect(way(name).getAttribute("aria-disabled")).toBe("true");
-      fireEvent.click(way(name));
-    }
+    expect(way("Use this frame").getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(way("Use this frame"));
     expect(server.position).not.toHaveBeenCalled();
-    expect(server.starts).toEqual([]);
 
     openTab("Overview");
     expect(screen.queryByRole("region", { name: "Current" })).toBeNull();
@@ -510,7 +384,7 @@ describe("VideoPage Thumbnail tab", () => {
     expect(within(current()).getByRole("img").getAttribute("src")).toBe(
       "/api/videos/7/thumbnail?v=r1-g3",
     );
-    expect(way("Touch up…").getAttribute("aria-disabled")).toBeNull();
+    expect(way("Use this frame").getAttribute("aria-disabled")).toBeNull();
     expect(posts()).toHaveLength(1);
   });
 
@@ -621,237 +495,8 @@ describe("VideoPage Thumbnail tab", () => {
     });
   });
 
-  it("ゲストには Thumbnail タブも、ComfyUI への要求も無い", async () => {
+  it("ゲストには Thumbnail タブが無い", async () => {
     await openPage("guest");
     expect(screen.queryByRole("tab", { name: "Thumbnail" })).toBeNull();
-    expect(server.requests.some((r) => r.includes("thumbnail-edits"))).toBe(false);
-  });
-
-  it("プレビューの構図から編集を始め、実行の状態を経過時間・進み具合とともに見せ、結果を構図と並べ、使うとプレビューに戻す", async () => {
-    const dialog = await openEditor();
-    expect(server.startImage).toHaveBeenCalledTimes(1);
-    expect(within(dialog).getByText("Your framing")).toBeDefined();
-    const instructions = within(dialog).getByRole("textbox", { name: "Instructions" });
-    await waitFor(() => expect(document.activeElement).toBe(instructions));
-
-    server.run.mockReturnValueOnce(
-      json({ ...session, state: "queued", elapsedMs: 0 }, 202),
-    );
-    server.reads = [
-      { ...session, state: "preparing", elapsedMs: 1_000 },
-      { ...session, state: "preparing", elapsedMs: 21_000 },
-      { ...session, state: "running", elapsedMs: 22_000, progress: { value: 3, max: 8 } },
-      {
-        ...session,
-        state: "succeeded",
-        elapsedMs: 23_000,
-        resultUrl: "/api/thumbnail-edits/e1/result",
-      },
-    ];
-    fireEvent.change(instructions, { target: { value: "remove the caption" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Generate" }));
-
-    await waitFor(() =>
-      expect(runArea(dialog).textContent).toContain("Waiting in the queue"),
-    );
-    expect(runArea(dialog).textContent).toContain("Elapsed 0:00");
-    const form = server.run.mock.calls[0]?.[0];
-    expect(form?.get("prompt")).toBe("remove the caption");
-    expect(form?.has("mask")).toBe(false);
-    expect(within(dialog).queryByRole("progressbar")).toBeNull();
-    expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeDefined();
-
-    await tick();
-    await waitFor(() => expect(runArea(dialog).textContent).toContain("Preparing"));
-    expect(runArea(dialog).textContent).toContain("Elapsed 0:01");
-    expect(within(dialog).queryByRole("progressbar")).toBeNull();
-    expect(runArea(dialog).textContent).not.toContain("The first run can take a minute");
-
-    await tick();
-    await waitFor(() =>
-      expect(runArea(dialog).textContent).toContain(
-        "The first run can take a minute while ComfyUI loads its models.",
-      ),
-    );
-
-    await tick();
-    await waitFor(() => expect(runArea(dialog).textContent).toContain("Generating"));
-    expect(runArea(dialog).textContent).toContain("Elapsed 0:22");
-    expect(within(dialog).getByRole("progressbar", { name: "Progress" })).toBeDefined();
-    expect(runArea(dialog).textContent).toContain("Step 3 of 8");
-
-    await tick();
-    const generated = await within(dialog).findByRole("img", { name: "Generated" });
-    expect(generated.getAttribute("src")).toBe("/api/thumbnail-edits/e1/result");
-    expect(within(dialog).getByRole("img", { name: "Framing" }).getAttribute("src")).toBe(
-      "/api/thumbnail-edits/e1/frame",
-    );
-
-    compose.loadUploadImage.mockClear();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Use result" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Edit thumbnail" })).toBeNull(),
-    );
-    expect(server.requests).toContain("GET /api/thumbnail-edits/e1/result");
-    expect(server.requests).toContain("DELETE /api/thumbnail-edits/e1");
-    expect(compose.loadUploadImage).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("dialog", { name: "Preview thumbnail" })).toBeDefined();
-    expect(server.apply).not.toHaveBeenCalled();
-  });
-
-  it("定型を押すと指示欄にその文が入り、その指示で実行する", async () => {
-    const dialog = await openEditor();
-    server.run.mockReturnValueOnce(
-      json({ ...session, state: "queued", elapsedMs: 0 }, 202),
-    );
-    fireEvent.click(within(dialog).getByRole("button", { name: "Remove text" }));
-    const instructions = within(dialog).getByRole("textbox", { name: "Instructions" });
-    expect((instructions as HTMLTextAreaElement).value).toBe(PRESETS[2]?.prompt);
-    fireEvent.click(within(dialog).getByRole("button", { name: "Generate" }));
-    await waitFor(() => expect(server.run).toHaveBeenCalled());
-    expect(server.run.mock.calls[0]?.[0].get("prompt")).toBe(PRESETS[2]?.prompt);
-  });
-
-  it("「Add image…」のダイアログにドロップした画像は参照画像になる", async () => {
-    // jsdom has no object URLs; the editor shows the reference through one.
-    vi.stubGlobal(
-      "URL",
-      class extends URL {
-        static createObjectURL = () => "blob:ref";
-        static revokeObjectURL = () => undefined;
-      },
-    );
-    const dialog = await openEditor();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Add image…" }));
-    const upload = await screen.findByRole("dialog", { name: "Add a reference image" });
-    const reference = new File(["ref"], "reference.png", { type: "image/png" });
-    fireEvent.drop(upload, {
-      dataTransfer: { types: ["Files"], files: [reference] },
-    });
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Add a reference image" })).toBeNull(),
-    );
-    expect(within(dialog).getByText("reference.png")).toBeTruthy();
-  });
-
-  it("実行が失敗したら理由の文と提供元の文を出し、入力を残して Compose に戻る", async () => {
-    const dialog = await openEditor();
-    server.run.mockReturnValueOnce(
-      json({ ...session, state: "queued", elapsedMs: 0 }, 202),
-    );
-    server.reads = [
-      {
-        ...session,
-        state: "failed",
-        elapsedMs: 2_000,
-        error: { reason: "unreachable", message: "connection refused" },
-      },
-    ];
-    const instructions = within(dialog).getByRole("textbox", { name: "Instructions" });
-    fireEvent.change(instructions, { target: { value: "make it brighter" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Generate" }));
-    await waitFor(() =>
-      expect(runArea(dialog).textContent).toContain("Waiting in the queue"),
-    );
-
-    await tick();
-    const alert = await within(dialog).findByRole("alert");
-    expect(alert.textContent).toContain(
-      "Couldn't generate the image: ComfyUI can't be reached",
-    );
-    expect(alert.textContent).toContain("connection refused");
-    expect(within(dialog).getByRole("button", { name: "Generate again" })).toBeDefined();
-    expect(
-      (
-        within(dialog).getByRole("textbox", {
-          name: "Instructions",
-        }) as HTMLTextAreaElement
-      ).value,
-    ).toBe("make it brighter");
-  });
-
-  it("実行の開始が 502 で断られたら、失敗したセッションから提供元の文を読んで出す", async () => {
-    const dialog = await openEditor();
-    server.run.mockReturnValueOnce(
-      json(
-        { code: "provider_failed", message: "provider failed", reason: "unreachable" },
-        502,
-      ),
-    );
-    server.reads = [
-      {
-        ...session,
-        state: "failed",
-        error: { reason: "unreachable", message: "dial tcp: connection refused" },
-      },
-    ];
-    fireEvent.click(within(dialog).getByRole("button", { name: "Generate" }));
-    const alert = await within(dialog).findByRole("alert");
-    expect(alert.textContent).toContain("Couldn't generate the image:");
-    await waitFor(() =>
-      expect(alert.textContent).toContain("dial tcp: connection refused"),
-    );
-  });
-
-  it("中止が届かなくても読み続け、実行の終わりを見せる", async () => {
-    const dialog = await openEditor();
-    server.run.mockReturnValueOnce(
-      json({ ...session, state: "queued", elapsedMs: 0 }, 202),
-    );
-    server.reads = [{ ...session, state: "running", elapsedMs: 1_000 }];
-    fireEvent.click(within(dialog).getByRole("button", { name: "Generate" }));
-    await waitFor(() =>
-      expect(runArea(dialog).textContent).toContain("Waiting in the queue"),
-    );
-    await tick();
-    await waitFor(() => expect(runArea(dialog).textContent).toContain("Generating"));
-
-    server.cancel.mockReturnValueOnce(
-      json({ code: "internal", message: "temporarily unavailable" }, 500),
-    );
-    server.reads = [
-      {
-        ...session,
-        state: "succeeded",
-        elapsedMs: 3_000,
-        resultUrl: "/api/thumbnail-edits/e1/result",
-      },
-    ];
-    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(server.cancel).toHaveBeenCalledTimes(1));
-    await tick();
-    await tick();
-    expect(await within(dialog).findByRole("img", { name: "Generated" })).toBeDefined();
-  });
-
-  it("ページを離れるとセッションを捨てる", async () => {
-    await openEditor();
-    cleanup();
-    await tick(10);
-    expect(server.requests).toContain("DELETE /api/thumbnail-edits/e1");
-  });
-
-  it("実行中に閉じるときは確かめ、捨てるとセッションを捨てて入口へフォーカスを戻す", async () => {
-    const dialog = await openEditor();
-    server.run.mockReturnValueOnce(
-      json({ ...session, state: "queued", elapsedMs: 0 }, 202),
-    );
-    server.reads = [{ ...session, state: "queued", elapsedMs: 1_000 }];
-    fireEvent.click(within(dialog).getByRole("button", { name: "Generate" }));
-    await waitFor(() =>
-      expect(runArea(dialog).textContent).toContain("Waiting in the queue"),
-    );
-
-    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
-    const confirm = await screen.findByRole("alertdialog", {
-      name: "Discard this edit?",
-    });
-    expect(server.requests).not.toContain("DELETE /api/thumbnail-edits/e1");
-    fireEvent.click(within(confirm).getByRole("button", { name: "Discard" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Edit thumbnail" })).toBeNull(),
-    );
-    expect(server.requests).toContain("DELETE /api/thumbnail-edits/e1");
-    expect(screen.getByRole("dialog", { name: "Preview thumbnail" })).toBeDefined();
   });
 });

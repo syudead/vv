@@ -3,7 +3,14 @@ import { useState } from "react";
 
 import type { Video } from "../../api/client";
 import { t } from "../../i18n";
-import { hostOf } from "../workInfoFetch/fetchRules";
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
 
 /**
  * The player frame's content for a virtual video: its image, as a file video's frame shows its thumbnail, or a quiet

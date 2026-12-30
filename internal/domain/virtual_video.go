@@ -74,24 +74,7 @@ func NormalizeVirtualLink(raw string) (string, error) {
 }
 
 // LinkTitle is the title of a virtual video created from link without one: the link itself, cut to the
-// display-name limit, until a fetch or the owner replaces it.
+// display-name limit.
 func LinkTitle(link string) string {
 	return TruncateRunes(link, DisplayNameMaxLength)
-}
-
-// LinkFetchState is the progress of the fetch started when a virtual video was created from a link.
-type LinkFetchState string
-
-const (
-	LinkFetchRunning LinkFetchState = "running"
-	LinkFetchFailed  LinkFetchState = "failed"
-	LinkFetchDone    LinkFetchState = "done"
-)
-
-// LinkFetch is a virtual video's link fetch; Failure tells the owner why a failed one failed.
-type LinkFetch struct {
-	State   LinkFetchState
-	Failure string
-	// Plugin names the plugin that ran, empty when none did.
-	Plugin string
 }

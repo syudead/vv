@@ -1,14 +1,8 @@
-import { Check, Folder, Plus, X } from "lucide-react";
+import { Folder, Plus, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
-import {
-  confirmVideoTag,
-  rejectVideoTag,
-  RequestFailed,
-  type TagRef,
-  type VideoTag,
-} from "../api/client";
+import { RequestFailed, type TagRef, type VideoTag } from "../api/client";
 import {
   attachVideoTagByID,
   attachVideoTagByName,
@@ -22,7 +16,6 @@ import {
   applyTagToTags,
   compareNatural,
   isFolderOnly,
-  showsTentative,
   tagsReflectChange,
 } from "../api/tagOrder";
 import { subscribeVideoTags } from "../api/videoTagsEvents";
@@ -194,38 +187,6 @@ export default function VideoTags({
       .finally(() => setSubmitting(false));
   }
 
-  // Apply confirmation/rejection immediately after success, then refresh video data.
-  function settleTag(tag: VideoTag, action: "confirm" | "reject") {
-    setOpError(null);
-    setRemovingIds((current) => new Set(current).add(tag.id));
-    const settle = action === "confirm" ? confirmVideoTag : rejectVideoTag;
-    void settle(videoId, tag.id)
-      .then(() => {
-        setTags((current) =>
-          action === "confirm"
-            ? current.map((item) =>
-                item.id === tag.id ? { ...item, unconfirmed: false } : item,
-              )
-            : current.filter((item) => item.id !== tag.id),
-        );
-        onChanged?.();
-      })
-      .catch((error: unknown) => {
-        if (error instanceof RequestFailed && error.status === 404) {
-          onStaleVideo();
-          return;
-        }
-        setOpError(t.player.tags.settleFailed(errorText(error)));
-      })
-      .finally(() => {
-        setRemovingIds((current) => {
-          const next = new Set(current);
-          next.delete(tag.id);
-          return next;
-        });
-      });
-  }
-
   function removeTag(tag: TagRef, index: number) {
     // Focus only manually assigned chips with remove buttons; fall back next, previous, then input.
     const next =
@@ -306,16 +267,16 @@ export default function VideoTags({
                 <Link
                   to={libraryFilterPath(TAG_PARAM, tag.id)}
                   aria-label={
-                    showsTentative(tag)
+                    tag.tentative
                       ? t.player.tags.filterByTentative(tag.name)
                       : t.player.tags.filterBy(tag.name)
                   }
                   className={cn(
                     "min-w-0 hover:text-primary",
-                    showsTentative(tag) ? "inline-flex items-center gap-1" : "truncate",
+                    tag.tentative ? "inline-flex items-center gap-1" : "truncate",
                   )}
                 >
-                  {showsTentative(tag) ? (
+                  {tag.tentative ? (
                     <>
                       <span className="min-w-0 truncate">{tag.name}</span>
                       <TentativeMark />
@@ -325,51 +286,20 @@ export default function VideoTags({
                   )}
                 </Link>
                 <span aria-hidden="true" className="ml-1.5 h-4 w-px shrink-0 bg-input" />
-                {tag.unconfirmed === true ? (
-                  <>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={t.player.tags.confirm(tag.name)}
-                      title={t.player.tags.confirm(tag.name)}
-                      disabled={removingIds.has(tag.id)}
-                      onClick={() => settleTag(tag, "confirm")}
-                      className="size-6 rounded-none [&_svg]:size-3"
-                    >
-                      <Check aria-hidden="true" />
-                    </Button>
-                    <Button
-                      ref={(node) => {
-                        if (node) buttonRefs.current.set(tag.id, node);
-                        else buttonRefs.current.delete(tag.id);
-                      }}
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={t.player.tags.reject(tag.name)}
-                      title={t.player.tags.reject(tag.name)}
-                      disabled={removingIds.has(tag.id)}
-                      onClick={() => settleTag(tag, "reject")}
-                      className="size-6 rounded-l-none rounded-r-sm [&_svg]:size-3"
-                    >
-                      <X aria-hidden="true" />
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    ref={(node) => {
-                      if (node) buttonRefs.current.set(tag.id, node);
-                      else buttonRefs.current.delete(tag.id);
-                    }}
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t.player.tags.remove(tag.name)}
-                    disabled={removingIds.has(tag.id)}
-                    onClick={() => removeTag(tag, index)}
-                    className="size-6 rounded-l-none rounded-r-sm [&_svg]:size-3"
-                  >
-                    <X aria-hidden="true" />
-                  </Button>
-                )}
+                <Button
+                  ref={(node) => {
+                    if (node) buttonRefs.current.set(tag.id, node);
+                    else buttonRefs.current.delete(tag.id);
+                  }}
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t.player.tags.remove(tag.name)}
+                  disabled={removingIds.has(tag.id)}
+                  onClick={() => removeTag(tag, index)}
+                  className="size-6 rounded-l-none rounded-r-sm [&_svg]:size-3"
+                >
+                  <X aria-hidden="true" />
+                </Button>
               </Badge>
             )}
           </li>

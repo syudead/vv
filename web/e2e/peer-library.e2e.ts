@@ -1,6 +1,5 @@
 import { rm } from "node:fs/promises";
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
 
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 
@@ -27,26 +26,16 @@ import {
 const query = "pairing";
 const localTitle = "pairing-local";
 const remoteTitle = "pairing-remote";
-// The person face recognition found in the second node's video, and the main node's person its face moves to.
-const faceName = "pairing-face";
-const targetName = "pairing-target";
-// A 16 x 16 grey JPEG standing in for the crop face recognition keeps.
-const faceCrop = Buffer.from(
-  "/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzYwLjMxLjEwMgD/2wBDAAgUFBcUFxsbGxsbGyAeICEhISAgICAhISEkJCQqKiokJCQhISQkKCgqKi4vLisrKisvLzIyMjw8OTlGRkhWVmf/xABKAAEAAAAAAAAAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAAAAAAAAEAEAAAAAAAAAAAAAAAAAAAAAEQEAAAAAAAAAAAAAAAAAAAAA/8AAEQgAEAAQAwEiAAIRAAMRAP/aAAwDAQACEQMRAD8AAA//2Q==",
-  "base64",
-);
 
 let second: RunningNode | undefined;
 let secondRequest: APIRequestContext | undefined;
 let localFolder: MediaFolder | undefined;
 let peerName = "";
 let localVideo: Video | undefined;
-// The second node's video and person with its own ids, and as this node reads them once the link has a slot.
+// The second node's video with its own id, and as this node reads it once the link has a slot.
 let remoteOwnVideo: Video | undefined;
-let remoteOwnPerson: number | undefined;
 let linkOffset = 0;
 let remoteVideo: Video | undefined;
-let remoteFacePerson: number | undefined;
 
 function mediaRoot(): string {
   const root = process.env.MDM_E2E_PEER_MEDIA_DIR;
@@ -62,62 +51,6 @@ async function setUpSecondNode(request: APIRequestContext): Promise<Video> {
     remoteTitle,
   );
   return video;
-}
-
-async function createPerson(
-  request: APIRequestContext,
-  name: string,
-  headers?: Record<string, string>,
-): Promise<number> {
-  const created = await request.post("/api/people", {
-    headers,
-    data: { names: [{ name }] },
-  });
-  expect(created.status()).toBe(201);
-  return ((await created.json()) as { id: number }).id;
-}
-
-async function findPerson(
-  request: APIRequestContext,
-  name: string,
-): Promise<number | undefined> {
-  const found = await request.get(`/api/people?q=${encodeURIComponent(name)}`);
-  expect(found.status()).toBe(200);
-  const { items } = (await found.json()) as { items: { id: number; name: string }[] };
-  return items.find((item) => item.name === name)?.id;
-}
-
-/**
- * Stores on the second node one appearance of a new performer faceName in its video, seen from 0:10 to 0:14, as a
- * finished face analysis would; the e2e servers have no face runtime to find it. video has the second node's own id;
- * returns the person's id there.
- */
-async function seedRemoteFace(request: APIRequestContext, video: Video): Promise<number> {
-  const personId = await createPerson(request, faceName);
-  // The People tab lists credited people, as face analysis credits the person it links.
-  const credited = await request.put(`/api/videos/${String(video.id)}/work-info`, {
-    data: { people: [{ role: "performer", person: { id: personId } }] },
-  });
-  expect(credited.ok()).toBe(true);
-  const db = new DatabaseSync(path.join(secondNode.dataDir, "mdm.db"));
-  try {
-    db.exec("pragma busy_timeout = 5000");
-    const row = db
-      .prepare("select content_key from videos where id = ?")
-      .get(video.id) as { content_key: string } | undefined;
-    const contentKey = required(row, "content key").content_key;
-    db.prepare(
-      `insert into face_results (content_key, state, recognizer, updated_at)
-       values (?, 'done', 'sface_int8', ?)`,
-    ).run(contentKey, Date.now());
-    db.prepare(
-      `insert into face_appearances (content_key, recognizer, person_id, tracks, good_seconds, track_count, crop)
-       values (?, 'sface_int8', ?, ?, 4, 1, ?)`,
-    ).run(contentKey, personId, JSON.stringify([[10, 14, 0.5, 0.5, 0.2]]), faceCrop);
-  } finally {
-    db.close();
-  }
-  return personId;
 }
 
 function card(page: Page, video: Video) {
@@ -194,7 +127,6 @@ test.describe.serial("paired library", () => {
     second = await startNode(secondNode);
     secondRequest = second.request;
     remoteOwnVideo = await setUpSecondNode(secondRequest);
-    remoteOwnPerson = await seedRemoteFace(secondRequest, remoteOwnVideo);
 
     const local = await indexFolder(request, path.join(mediaRoot(), "local"), localTitle);
     localFolder = local.folder;
@@ -238,7 +170,6 @@ test.describe.serial("paired library", () => {
     linkOffset = link.slot * remoteOffset;
     const ownVideo = required(remoteOwnVideo, "remote video");
     remoteVideo = { ...ownVideo, id: ownVideo.id + linkOffset };
-    remoteFacePerson = linkOffset + required(remoteOwnPerson, "remote face person");
     // The node that showed the code reads nothing: it holds the grant and no link, and never connects here.
     const other = (await (await peer.get("/api/peer")).json()) as {
       links: unknown[];
@@ -342,54 +273,6 @@ test.describe.serial("paired library", () => {
         ),
       )
       .toEqual([String(remote.id), String(local.id)]);
-  });
-
-  test("相手の動画の people タブに相手の台が見つけた顔の出現位置が出て、そこから再生する", async ({
-    page,
-  }) => {
-    const remote = required(remoteVideo, "remote video");
-    await page.goto(`/videos/${String(remote.id)}`);
-    await page
-      .getByRole("tablist", { name: "About this video" })
-      .getByRole("tab", { name: "People" })
-      .click();
-    const spans = page.getByRole("group", { name: `When ${faceName} is on screen` });
-    await spans.getByRole("button", { name: "0:10–0:14" }).click();
-    await page.waitForFunction(() => {
-      const element = document.querySelector("video");
-      return element !== null && !element.paused && element.currentTime >= 10;
-    });
-  });
-
-  test("相手の人物の顔をこの台の人物へ移すと、相手の台でその名前の人物の顔になる", async ({
-    page,
-    request,
-  }) => {
-    const peer = required(secondRequest, "second node");
-    const person = required(remoteFacePerson, "remote face person");
-    // A retry finds the main node's target from the previous run.
-    if ((await findPerson(request, targetName)) === undefined) {
-      await createPerson(request, targetName, mutationHeaders);
-    }
-
-    await page.goto(`/people/${String(person)}/faces?tab=faces`);
-    await page.getByRole("button", { name: "Select" }).click();
-    await page.getByRole("checkbox", { name: `Select ${remoteTitle}` }).click();
-    await page.getByRole("button", { name: "Move to person…" }).click();
-    const dialog = page.getByRole("dialog", { name: "Move 1 face to…" });
-    await dialog.getByRole("combobox", { name: "Search by name" }).fill(targetName);
-    await dialog.getByRole("option", { name: new RegExp(targetName) }).click();
-    await dialog.getByRole("button", { name: "Move", exact: true }).click();
-    await expect(page.getByText(`Moved to ${targetName}`)).toBeVisible();
-
-    // The move made the name on the second node, which now holds the face.
-    const target = required(
-      await findPerson(peer, targetName),
-      "the second node's target",
-    );
-    const moved = await peer.get(`/api/people/${String(target)}/appearances`);
-    const appearances = (await moved.json()) as { items: { title: string }[] };
-    expect(appearances.items.map((item) => item.title)).toEqual([remoteTitle]);
   });
 
   test("この台で相手の動画を途中まで再生すると、相手の台に続きの位置と視聴履歴の項目が残る", async ({

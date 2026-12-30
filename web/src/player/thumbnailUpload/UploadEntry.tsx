@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
 import {
-  discardThumbnailEdit,
-  getThumbnailEditFrame,
   isAborted,
   RequestFailed,
-  startThumbnailEdit,
-  type ThumbnailEditStart,
   uploadThumbnailImage,
   type Video,
 } from "../../api/client";
@@ -14,18 +10,10 @@ import { detailMark, type DetailMark } from "../../api/useVideoDetail";
 import { errorText, t, type UiText } from "../../i18n";
 import { isNarrowVideo } from "../../lib/format";
 import { ImageUploadDialog } from "../../ui/ImageUploadDialog";
-import {
-  encodeComposition,
-  type LoadResult,
-  loadUploadImage,
-  type UploadImage,
-} from "./composeImage";
+import { encodeComposition, loadUploadImage, type UploadImage } from "./composeImage";
 import { type Fit, frameAspect } from "./framing";
 import UploadPreview from "./UploadPreview";
 import { UPLOAD_TYPES, uploadRefusal } from "./uploadRules";
-
-/** Which way opened the current preview: a picked file or a stored image read through a session. */
-export type UploadFrom = "file" | "source";
 
 export interface UploadPreviewState {
   videoId: number;
@@ -46,18 +34,14 @@ export function useThumbnailUpload(
   sending: boolean;
   preparing: boolean;
   applying: boolean;
-  /** The way that started the last preparation or send, kept until the next one starts. */
-  from: UploadFrom | null;
   preview: UploadPreviewState | null;
   choose: (file: File) => void;
-  chooseSource: (start: ThumbnailEditStart, name: string) => void;
-  apply: (fit: Fit, replaced: UploadImage | null) => void;
+  apply: (fit: Fit) => void;
   cancel: () => void;
 } {
   const [sending, setSending] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [applying, setApplying] = useState(false);
-  const [from, setFrom] = useState<UploadFrom | null>(null);
   const [preview, setPreview] = useState<UploadPreviewState | null>(null);
   // A ref also blocks two clicks within the same render.
   const busy = useRef(false);
@@ -87,17 +71,10 @@ export function useThumbnailUpload(
   const text = t.player.thumbnailUpload;
 
   /** Decode in the background and open the preview unless the page or the video changed meanwhile. */
-  const open = (
-    current: Video,
-    way: UploadFrom,
-    name: string,
-    load: Promise<LoadResult>,
-    failed: (error: unknown) => void,
-  ) => {
+  const open = (current: Video, file: File) => {
     const started = generation.current;
     const isCurrent = () => generation.current === started;
     busy.current = true;
-    setFrom(way);
     report(null);
     setPreparing(true);
     const opened = {
@@ -105,7 +82,7 @@ export function useThumbnailUpload(
       aspect: frameAspect(current),
       contentVersion: current.contentVersion ?? "",
     };
-    load
+    loadUploadImage(file)
       .then((loaded) => {
         if (!isCurrent()) {
           if ("image" in loaded) loaded.image.bitmap.close();
@@ -116,11 +93,11 @@ export function useThumbnailUpload(
           busy.current = false;
           return;
         }
-        setPreview({ image: loaded.image, name, ...opened });
+        setPreview({ image: loaded.image, name: file.name, ...opened });
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         if (!isCurrent()) return;
-        if (!isAborted(error)) failed(error);
+        report(text.failed(t.errors.reason.thumbnail_upload_invalid));
         busy.current = false;
       })
       .finally(() => {
@@ -135,18 +112,7 @@ export function useThumbnailUpload(
       report(refusal === "type" ? text.refusedType : text.refusedSize);
       return;
     }
-    open(video, "file", file.name, loadUploadImage(file), () =>
-      report(text.failed(t.errors.reason.thumbnail_upload_invalid)),
-    );
-  };
-
-  /** A frame or the current thumbnail, read through a short-lived edit session at its full size. */
-  const chooseSource = (start: ThumbnailEditStart, name: string) => {
-    if (busy.current || video === undefined) return;
-    open(video, "source", name, loadSource(video.id, start), (error) => {
-      report(t.player.thumbnailEdit.startFailed(errorText(error)));
-      if (staleAfter(error)) onStale?.();
-    });
+    open(video, file);
   };
 
   const close = (current: UploadPreviewState) => {
@@ -160,21 +126,18 @@ export function useThumbnailUpload(
     busy.current = false;
   };
 
-  /** replaced, a touch-up result standing for the picked image, is closed with it. */
-  const apply = (fit: Fit, replaced: UploadImage | null) => {
+  const apply = (fit: Fit) => {
     if (preview === null || applying) return;
     const current = preview;
     const started = generation.current;
     setApplying(true);
-    encodeComposition(replaced ?? current.image, current.aspect, fit)
+    encodeComposition(current.image, current.aspect, fit)
       .then((composed) => {
-        replaced?.bitmap.close();
         if (generation.current !== started) return;
         close(current);
         send(new File([composed], "thumbnail.png", { type: "image/png" }), current);
       })
       .catch(() => {
-        replaced?.bitmap.close();
         if (generation.current !== started) return;
         close(current);
         busy.current = false;
@@ -212,25 +175,11 @@ export function useThumbnailUpload(
     sending,
     preparing,
     applying,
-    from,
     preview,
     choose,
-    chooseSource,
     apply,
     cancel,
   };
-}
-
-async function loadSource(
-  videoId: number,
-  start: ThumbnailEditStart,
-): Promise<LoadResult> {
-  const session = await startThumbnailEdit(videoId, start);
-  try {
-    return await loadUploadImage(await getThumbnailEditFrame(session.id));
-  } finally {
-    void discardThumbnailEdit(session.id).catch(() => undefined);
-  }
 }
 
 function staleAfter(error: unknown): boolean {
@@ -272,22 +221,18 @@ export function ThumbnailUploadDialog({
 export function UploadPreviewDialog({
   video,
   upload,
-  framingOnly = false,
 }: {
   video: Video;
   upload: ReturnType<typeof useThumbnailUpload>;
-  framingOnly?: boolean;
 }) {
   if (upload.preview === null) return null;
   return (
     <UploadPreview
-      videoId={video.id}
       image={upload.preview.image}
       name={upload.preview.name}
       aspect={upload.preview.aspect}
       narrow={isNarrowVideo(video)}
       applying={upload.applying}
-      framingOnly={framingOnly}
       onApply={upload.apply}
       onCancel={upload.cancel}
     />

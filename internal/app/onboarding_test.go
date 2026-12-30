@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"slices"
 	"testing"
 
 	"github.com/syudead/vv/internal/domain"
@@ -40,45 +39,28 @@ func (s *fakeOnboardingStore) PickInterests(_ context.Context, interests []domai
 	return folders, nil
 }
 
-func newTestOnboarding(settings *fakeAutoTagSettings) (*Onboarding, *fakeOnboardingStore, *fakeAutoTagQueue) {
+func newTestOnboarding() (*Onboarding, *fakeOnboardingStore) {
 	store := &fakeOnboardingStore{step: domain.OnboardingFolders}
-	queue := newFakeAutoTagQueue()
-	tagger := NewAutoTagger(AutoTaggerOptions{Queue: queue, Settings: settings, Classifier: &fakeClassifier{}})
-	return NewOnboarding(store, tagger), store, queue
+	return NewOnboarding(store), store
 }
 
-func TestPickInterestsQueuesEveryVideoWhenAutoTaggingIsOn(t *testing.T) {
-	onboarding, store, queue := newTestOnboarding(enabledAutoTagSettings())
+func TestPickInterestsMakesAFolderPerInterest(t *testing.T) {
+	onboarding, store := newTestOnboarding()
 
 	result, err := onboarding.PickInterests(context.Background(), []string{"anime", "music"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(result.Folders) != 2 || result.Queued != 3 {
-		t.Fatalf("result = %+v, want 2 folders and the 3 queued videos", result)
-	}
-	if !slices.Equal(queue.modes, []domain.AutoTagQueueMode{domain.AutoTagScopeAll.QueueMode()}) {
-		t.Fatalf("queue modes = %v, want one queue of every video", queue.modes)
+	if len(result.Folders) != 2 {
+		t.Fatalf("result = %+v, want 2 folders", result)
 	}
 	if len(store.picked) != 1 || store.picked[0][0].ID != "anime" || store.picked[0][1].ID != "music" {
 		t.Fatalf("picked = %+v", store.picked)
 	}
 }
 
-func TestPickInterestsMakesFoldersWithoutQueuingWhenAutoTaggingIsOff(t *testing.T) {
-	onboarding, _, queue := newTestOnboarding(&fakeAutoTagSettings{settings: domain.DefaultAutoTagSettings()})
-
-	result, err := onboarding.PickInterests(context.Background(), []string{"travel"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(result.Folders) != 1 || result.Queued != 0 || len(queue.modes) != 0 {
-		t.Fatalf("result = %+v, queue modes = %v; want 1 folder and nothing queued", result, queue.modes)
-	}
-}
-
-func TestPickInterestsRefusesBadPicksBeforeQueuing(t *testing.T) {
-	onboarding, store, queue := newTestOnboarding(enabledAutoTagSettings())
+func TestPickInterestsRefusesBadPicks(t *testing.T) {
+	onboarding, store := newTestOnboarding()
 	ctx := context.Background()
 
 	if _, err := onboarding.PickInterests(ctx, []string{"opera"}); !errors.Is(err, domain.ErrInvalidInterestPick) {
@@ -88,13 +70,13 @@ func TestPickInterestsRefusesBadPicksBeforeQueuing(t *testing.T) {
 	if _, err := onboarding.PickInterests(ctx, []string{"news"}); !errors.Is(err, store.err) {
 		t.Fatalf("store error = %v", err)
 	}
-	if len(store.picked) != 0 || len(queue.modes) != 0 {
-		t.Fatalf("picked = %+v, queue modes = %v; want neither", store.picked, queue.modes)
+	if len(store.picked) != 0 {
+		t.Fatalf("picked = %+v, want none", store.picked)
 	}
 }
 
 func TestSetStepWritesTheNamedStep(t *testing.T) {
-	onboarding, store, _ := newTestOnboarding(enabledAutoTagSettings())
+	onboarding, store := newTestOnboarding()
 	ctx := context.Background()
 
 	if step, err := onboarding.SetStep(ctx, domain.OnboardingInterests); err != nil || step != domain.OnboardingInterests {

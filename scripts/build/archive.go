@@ -1,10 +1,9 @@
 package main
 
 import (
-	"archive/tar"
 	"archive/zip"
-	"compress/gzip"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -12,32 +11,14 @@ import (
 	"path/filepath"
 )
 
-// archiveWriter adds one directory (source nil) or file to an archive.
-type archiveWriter interface {
-	add(name string, info fs.FileInfo, source io.Reader) error
-	Close() error
-}
-
 // zipDir preserves the root folder name and removes partial archives on failure.
 func zipDir(root, out string) error {
-	return archiveDir(root, out, func(w io.Writer) archiveWriter { return zipArchive{zip.NewWriter(w)} })
-}
-
-// tarGzDir preserves the root folder name and file modes and removes partial archives on failure.
-func tarGzDir(root, out string) error {
-	return archiveDir(root, out, func(w io.Writer) archiveWriter {
-		gz := gzip.NewWriter(w)
-		return tarGzArchive{tar.NewWriter(gz), gz}
-	})
-}
-
-func archiveDir(root, out string, newWriter func(io.Writer) archiveWriter) error {
 	temp, err := os.CreateTemp(filepath.Dir(out), filepath.Base(out)+".*.part")
 	if err != nil {
 		return err
 	}
 	defer func() { _ = os.Remove(temp.Name()) }()
-	writer := newWriter(temp)
+	writer := zipArchive{zip.NewWriter(temp)}
 	base := filepath.Base(root)
 	walkErr := filepath.WalkDir(root, func(name string, entry os.DirEntry, err error) error {
 		if err != nil {
@@ -97,24 +78,23 @@ func (z zipArchive) add(name string, info fs.FileInfo, source io.Reader) error {
 	return err
 }
 
-type tarGzArchive struct {
-	tw *tar.Writer
-	gz *gzip.Writer
+func requireFound(archive string, want map[string]string, found map[string]bool) error {
+	for inner := range want {
+		if !found[inner] {
+			return fmt.Errorf("%s に %s がありません", filepath.Base(archive), inner)
+		}
+	}
+	return nil
 }
 
-func (t tarGzArchive) add(name string, info fs.FileInfo, source io.Reader) error {
-	header, err := tar.FileInfoHeader(info, "")
+func writeFile(target string, source io.Reader, mode os.FileMode) error {
+	out, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode)
 	if err != nil {
 		return err
 	}
-	header.Name = name
-	if err := t.tw.WriteHeader(header); err != nil || source == nil {
+	if _, err := io.Copy(out, source); err != nil {
+		_ = out.Close()
 		return err
 	}
-	_, err = io.Copy(t.tw, source)
-	return err
-}
-
-func (t tarGzArchive) Close() error {
-	return errors.Join(t.tw.Close(), t.gz.Close())
+	return out.Close()
 }

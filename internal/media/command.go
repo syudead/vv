@@ -50,12 +50,6 @@ func normalCommand(ctx context.Context, name string, args ...string) *exec.Cmd {
 	return command(ctx, PriorityNormal, name, args...).Cmd
 }
 
-// Command builds a child process with this package's OS-specific settings and priority, for other adapters that
-// start helpers, such as the face runtime's.
-func Command(ctx context.Context, priority Priority, name string, args ...string) *Cmd {
-	return command(ctx, priority, name, args...)
-}
-
 func (c *Cmd) Start() error {
 	if err := c.Cmd.Start(); err != nil {
 		return err

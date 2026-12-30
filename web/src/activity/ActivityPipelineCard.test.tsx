@@ -66,7 +66,7 @@ const processing = pipeline({ status: "running", reason: "processing" }, [
   }),
   member(3, {
     kind: "auto_tag",
-    feature: "auto_tagging",
+    feature: "tags",
     status: "running",
     reason: "waiting",
     outcome: undefined,
@@ -79,7 +79,7 @@ const failedTagging = pipeline(
     member(2),
     member(3, {
       kind: "auto_tag",
-      feature: "auto_tagging",
+      feature: "tags",
       status: "attention",
       reason: "failed",
       outcome: undefined,
@@ -162,7 +162,7 @@ describe("ActivityPipelineCard", () => {
     },
     {
       state: "done",
-      item: pipeline({}, [member(2), member(3, { kind: "auto_tag", tagCount: 2 })]),
+      item: pipeline({}, [member(2), member(3, { kind: "auto_tag" })]),
       summary: "Finished · 2 tasks",
       tone: "default",
     },
@@ -224,7 +224,7 @@ describe("ActivityPipelineCard", () => {
           member(2, { matched: false }),
           member(3, {
             kind: "auto_tag",
-            feature: "auto_tagging",
+            feature: "tags",
             status: "attention",
             reason: "failed",
             outcome: undefined,
@@ -233,8 +233,7 @@ describe("ActivityPipelineCard", () => {
           }),
           member(4, {
             kind: "auto_tag",
-            feature: "auto_tagging",
-            tagCount: 1,
+            feature: "tags",
             matched: true,
           }),
         ])}
@@ -244,7 +243,7 @@ describe("ActivityPipelineCard", () => {
     expect(within(row("Import")).queryByText("Matches")).toBeNull();
     const tagging = row("Auto-tagging");
     expect(within(tagging).getByText("Matches")).toBeDefined();
-    expect(within(tagging).getByText("Added 1 tag")).toBeDefined();
+    expect(within(tagging).getByText("Done")).toBeDefined();
     expect(
       within(tagging).getByRole("link", { name: "Auto-tagging" }).getAttribute("href"),
     ).toBe("/activity/4");

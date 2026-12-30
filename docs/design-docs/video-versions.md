@@ -18,7 +18,6 @@ key, never its members' own keys, which keep what they held before they joined.
 | Publication | Public when either side is public: both files are the same video |
 | Playback position | The most recently updated side's |
 | Work information (code, description, dates, URLs, IDs, people, organisations) | The first side in order that has any, the representative's first; one record across its tables, since mixing two would describe neither work |
-| Auto-tagging provenance | Only for the tag rows that side added, so undoing an automatic tag never removes the owner's own row on the other side |
 
 Display names and applied thumbnails belong to each file's content key, not
 the user key, so the bundle shows the representative's. Undo of a drag-organize

@@ -215,12 +215,8 @@ func (s *CreditStore) Update(ctx context.Context, kind domain.CreditKind, id int
 	if !changes.any() {
 		return current, tx.Commit()
 	}
-	events, err := queuePersonFace(ctx, tx, current, updated)
-	if err != nil {
-		return domain.Credit{}, err
-	}
 	// Smart-folder notices and collection values depend on names and links, not on profiles.
-	if err := s.db.commitMatchChangeIf(ctx, tx, changes.matched(), events...); err != nil {
+	if err := s.db.commitMatchChangeIf(ctx, tx, changes.matched()); err != nil {
 		return domain.Credit{}, fmt.Errorf("cannot update the %s: %w", kind, err)
 	}
 	return updated, nil
@@ -354,18 +350,13 @@ func deleteCreditInTx(ctx context.Context, tx *sql.Tx, t creditTables, id int64)
 	if err != nil {
 		return err
 	}
-	if t.kind == domain.CreditPerson {
-		if err := deletePersonFaceData(ctx, tx, id); err != nil {
-			return err
-		}
-	}
 	if _, err := tx.ExecContext(ctx, t.q(`delete from {entity} where id = ?`), id); err != nil {
 		return fmt.Errorf("cannot delete %s %d: %w", t.kind, id, err)
 	}
 	return renumberCreditLinks(ctx, tx, t, affected)
 }
 
-// Merge transfers links, names, external IDs, children and face data and fills empty profile fields and a missing face atomically; reject self-merges, parent cycles and merged limits.
+// Merge transfers links, names, external IDs, and children and fills empty profile fields and a missing image atomically; reject self-merges, parent cycles and merged limits.
 func (s *CreditStore) Merge(ctx context.Context, kind domain.CreditKind, targetID int64, sourceIDs []int64) (domain.CreditMergeOutcome, error) {
 	t, err := creditTablesFor(kind)
 	if err != nil {
@@ -377,46 +368,35 @@ func (s *CreditStore) Merge(ctx context.Context, kind domain.CreditKind, targetI
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	outcome, events, err := mergeCreditsInTx(ctx, tx, t, targetID, sourceIDs)
+	outcome, err := mergeCreditsInTx(ctx, tx, t, targetID, sourceIDs)
 	if err != nil {
 		return domain.CreditMergeOutcome{}, err
 	}
-	if err := s.db.commitMatchChange(ctx, tx, events...); err != nil {
+	if err := s.db.commitMatchChange(ctx, tx); err != nil {
 		return domain.CreditMergeOutcome{}, fmt.Errorf("cannot merge into %s %d: %w", kind, targetID, err)
 	}
 	return outcome, nil
 }
 
-// mergeCreditsInTx performs Merge inside tx and reads the merged target; the caller commits as a match change with
-// the returned events, which report a face or a name the target took.
-func mergeCreditsInTx(ctx context.Context, tx *sql.Tx, t creditTables, targetID int64, sourceIDs []int64) (
-	domain.CreditMergeOutcome, []domain.Event, error,
-) {
+// mergeCreditsInTx performs Merge inside tx and reads the merged target; the caller commits as a match change.
+func mergeCreditsInTx(ctx context.Context, tx *sql.Tx, t creditTables, targetID int64, sourceIDs []int64) (domain.CreditMergeOutcome, error) {
 	merged, notFound, err := mergeSources(ctx, tx, t, targetID, sourceIDs)
 	if err != nil {
-		return domain.CreditMergeOutcome{}, nil, err
-	}
-	before, err := creditByID(ctx, tx, t, targetID)
-	if err != nil {
-		return domain.CreditMergeOutcome{}, nil, err
+		return domain.CreditMergeOutcome{}, err
 	}
 	if len(merged) > 0 {
 		if err := mergeCreditsInto(ctx, tx, t, targetID, merged); err != nil {
-			return domain.CreditMergeOutcome{}, nil, err
+			return domain.CreditMergeOutcome{}, err
 		}
 		if err := checkMergedCreditLimits(ctx, tx, t, targetID); err != nil {
-			return domain.CreditMergeOutcome{}, nil, err
+			return domain.CreditMergeOutcome{}, err
 		}
 	}
 	credit, err := creditByID(ctx, tx, t, targetID)
 	if err != nil {
-		return domain.CreditMergeOutcome{}, nil, err
+		return domain.CreditMergeOutcome{}, err
 	}
-	events, err := queuePersonFace(ctx, tx, before, credit)
-	if err != nil {
-		return domain.CreditMergeOutcome{}, nil, err
-	}
-	return domain.CreditMergeOutcome{Credit: credit, NotFoundIDs: notFound}, events, nil
+	return domain.CreditMergeOutcome{Credit: credit, NotFoundIDs: notFound}, nil
 }
 
 // Validate the target, self-merges and parent cycles; deduplicate sources in input order and report missing IDs.
@@ -464,22 +444,11 @@ func mergeCreditsInto(ctx context.Context, tx *sql.Tx, t creditTables, targetID 
 	if err := fillMergedProfile(ctx, tx, t, targetID, sourceIDs); err != nil {
 		return err
 	}
-	imageFrom, err := fillMergedImage(ctx, tx, t, targetID, sourceIDs)
-	if err != nil {
+	if err := fillMergedImage(ctx, tx, t, targetID, sourceIDs); err != nil {
 		return err
 	}
 	if err := mergeFavorites(ctx, tx, t, targetID, string(encoded)); err != nil {
 		return err
-	}
-	if t.kind == domain.CreditPerson {
-		if imageFrom != 0 {
-			if err := moveFaceVector(ctx, tx, targetID, imageFrom); err != nil {
-				return err
-			}
-		}
-		if err := mergePersonFaceData(ctx, tx, targetID, string(encoded)); err != nil {
-			return err
-		}
 	}
 	affected, err := creditLinkLists(ctx, tx, t, sourceIDs)
 	if err != nil {

@@ -49,20 +49,14 @@ func kinds(op Operation) map[string]string {
 	return out
 }
 
-const moveTargetID = `        targetId:
-          type: integer
-          format: int64
-          minimum: 1
-          x-vv-entity: person
-`
-
 func TestLoadTakesIDKindsFromParameterNamesAndAnnotations(t *testing.T) {
 	registry, err := Load(specPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := kinds(operation(t, registry, "moveFaceAppearances"))
-	want := map[string]string{"path id": "person", "body /targetId": "person", "body /appearanceIds": "faceAppearance"}
+	got := kinds(operation(t, registry, "movePlaylistItem"))
+	// The spec does not annotate afterItemId, so it has no kind.
+	want := map[string]string{"path id": "playlist", "path itemId": "playlistItem", "body /afterItemId": ""}
 	if len(got) != len(want) {
 		t.Errorf("ids = %v, want %v", got, want)
 	}
@@ -78,10 +72,6 @@ func TestLoadTakesIDKindsFromParameterNamesAndAnnotations(t *testing.T) {
 		t.Errorf("setVideoDetails ids = %v", details)
 	}
 
-	unannotated := loadChanged(t, moveTargetID, strings.Replace(moveTargetID, "          x-vv-entity: person\n", "", 1))
-	if kind := kinds(operation(t, unannotated, "moveFaceAppearances"))["body /targetId"]; kind != "" {
-		t.Errorf("targetId without its annotation = %q, want no kind", kind)
-	}
 }
 
 func TestLoadMarksResponsesThatReachACredential(t *testing.T) {
@@ -89,8 +79,8 @@ func TestLoadMarksResponsesThatReachACredential(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !operation(t, registry, "getPluginProxySettings").Secret {
-		t.Error("getPluginProxySettings is not marked secret")
+	if !operation(t, registry, "createWebhook").Secret {
+		t.Error("createWebhook is not marked secret")
 	}
 	// The new token is a string property named token, which no annotation marks.
 	if !operation(t, registry, "createApiToken").Secret {
@@ -100,10 +90,6 @@ func TestLoadMarksResponsesThatReachACredential(t *testing.T) {
 		t.Error("getOllamaSettings is marked secret")
 	}
 
-	unmarked := loadChanged(t, "          maxLength: 2048\n          x-vv-secret: true\n", "          maxLength: 2048\n")
-	if operation(t, unmarked, "getPluginProxySettings").Secret {
-		t.Error("the proxy URL without x-vv-secret still marks the operation")
-	}
 }
 
 func TestLoadDescribesParametersBodyAndResponse(t *testing.T) {
@@ -121,21 +107,14 @@ func TestLoadDescribesParametersBodyAndResponse(t *testing.T) {
 	if login := operation(t, registry, "login"); login.Owner {
 		t.Error("login, which needs no session, is an owner operation")
 	}
-	move := operation(t, registry, "moveFaceAppearances")
-	properties, _ := move.Parameters["properties"].(map[string]any)
+	details := operation(t, registry, "setVideoDetails")
+	properties, _ := details.Parameters["properties"].(map[string]any)
 	body, _ := properties[BodyArgument].(map[string]any)
-	if _, ok := properties["id"]; !ok || !move.Body || move.BodyType != bodyJSON || body["type"] != "object" {
-		t.Errorf("moveFaceAppearances parameters = %v, want the path id and the JSON body", move.Parameters)
-	}
-	// A multipart body keeps its text fields and drops its file parts, which the assistant cannot send.
-	run := operation(t, registry, "runThumbnailEdit")
-	runBody, _ := run.Parameters["properties"].(map[string]any)[BodyArgument].(map[string]any)
-	fields, _ := runBody["properties"].(map[string]any)
-	if _, ok := fields["prompt"]; !ok || len(fields) != 1 || !run.Body || run.BodyType != bodyMultipart {
-		t.Errorf("runThumbnailEdit body = %v (%s), want the prompt field of a multipart body", runBody, run.BodyType)
+	if _, ok := properties["id"]; !ok || !details.Body || body["type"] != "object" {
+		t.Errorf("setVideoDetails parameters = %v, want the path id and the JSON body", details.Parameters)
 	}
 	if image := operation(t, registry, "uploadPersonImage"); image.Body {
-		t.Error("uploadPersonImage, whose only part is a file, takes a body")
+		t.Error("uploadPersonImage, which takes a file, has a body for the assistant")
 	}
 	if strings.Contains(mustEncode(t, registry), "$ref") || strings.Contains(mustEncode(t, registry), "x-vv-") {
 		t.Error("the registry keeps a $ref or an x-vv- extension")

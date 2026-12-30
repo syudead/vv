@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -19,7 +18,7 @@ type fakeActivity struct {
 	page      domain.ActivityPage
 	details   map[int64]domain.ActivityDetail
 	requested []int64
-	undone    []domain.ActivityUndoTarget
+	undone    []int64
 }
 
 func (f *fakeActivity) ListActivity(
@@ -41,8 +40,8 @@ func (f *fakeActivity) RetryActivity(context.Context, int64) error {
 	return domain.ErrActivityNotRetryable
 }
 
-func (f *fakeActivity) UndoActivity(_ context.Context, _ int64, target domain.ActivityUndoTarget) (domain.ActivityEntry, error) {
-	f.undone = append(f.undone, target)
+func (f *fakeActivity) UndoActivity(_ context.Context, id int64) (domain.ActivityEntry, error) {
+	f.undone = append(f.undone, id)
 	return domain.ActivityEntry{}, domain.ErrActivityNotUndoable
 }
 
@@ -160,7 +159,6 @@ func TestListActivitySummarizesPipelineMembers(t *testing.T) {
 	matched := true
 	tags := videoEntry(2, domain.ActivityAutoTag, domain.ActivityDone)
 	tags.Decider, tags.Detail = domain.ActivityByAI, "ignored"
-	tags.Tags = []domain.ActivityEntryTag{{TagID: 4, Name: "beach"}, {TagID: 5, Name: "sea"}}
 	imported := videoEntry(1, domain.ActivityImport, domain.ActivityDone)
 	imported.Stages = []domain.ActivityStage{{Stage: domain.JobProbe, State: domain.ActivityStageDone, Detail: "kept out"}}
 	pipeline := videoEntry(3, domain.ActivityPipeline, domain.ActivityDone)
@@ -183,74 +181,18 @@ func TestListActivitySummarizesPipelineMembers(t *testing.T) {
 		if _, ok := member["detail"]; ok {
 			t.Errorf("member %s carries detail", member["id"])
 		}
-		if _, ok := member["tags"]; ok {
-			t.Errorf("member %s carries tags", member["id"])
-		}
 	}
 	var page gen.ActivityPage
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatal(err)
 	}
 	members := *page.Items[0].Members
-	if first := members[0]; !first.Replaced || first.Matched != nil || first.TagCount != nil || first.Stages == nil ||
+	if first := members[0]; !first.Replaced || first.Matched != nil || first.Stages == nil ||
 		!slices.Equal(*first.Stages, []gen.ActivityStageSummary{{Stage: gen.ActivityStageProbe, State: gen.ActivityStageStateDone}}) {
 		t.Errorf("import member = %+v, want replaced with its stages", first)
 	}
-	if second := members[1]; second.Replaced || second.Matched == nil || !*second.Matched || second.TagCount == nil ||
-		*second.TagCount != 2 || !second.Undoable || second.Stages != nil {
-		t.Errorf("auto_tag member = %+v, want matched, two tags and undoable", second)
+	if second := members[1]; second.Replaced || second.Matched == nil || !*second.Matched || second.Undoable ||
+		second.Stages != nil {
+		t.Errorf("auto_tag member = %+v, want matched and not undoable", second)
 	}
-}
-
-func TestFaceAnalysisEntryListsItsLinksAndUndoTakesAnAppearance(t *testing.T) {
-	entry := videoEntry(4, domain.ActivityFaceAnalysis, domain.ActivityDone)
-	entry.Feature = domain.ActivityFeatureFaceRecognition
-	entry.FaceLinks = []domain.ActivityFaceLink{
-		{AppearanceID: 11, Person: &domain.CreditRef{ID: 3, Provisional: true}, CreatedPerson: true},
-		{AppearanceID: 12, UndoneBy: 9},
-	}
-	activity := &fakeActivity{details: map[int64]domain.ActivityDetail{4: {ActivityEntry: entry}}}
-
-	var detail gen.ActivityDetail
-	if err := json.Unmarshal(serveActivity(t, activity, "/api/activity/4").Body.Bytes(), &detail); err != nil {
-		t.Fatal(err)
-	}
-	// A link without a person is written as person id 0.
-	type link struct {
-		appearance, person   int64
-		provisional, created bool
-		undone               bool
-	}
-	var got []link
-	for _, l := range derefOr(detail.FaceLinks) {
-		row := link{appearance: l.AppearanceId, created: l.CreatedPerson, undone: l.Undone}
-		if l.Person != nil {
-			row.person, row.provisional = l.Person.Id, l.Person.Provisional
-		}
-		got = append(got, row)
-	}
-	if want := []link{{11, 3, true, true, false}, {12, 0, false, false, true}}; !slices.Equal(got, want) {
-		t.Errorf("faceLinks = %+v, want %+v", got, want)
-	}
-
-	handler := newTestServer(t, Options{Activity: activity, Scans: &lockedScans{current: domain.Scan{ID: 1}}})
-	// An explicit 0 is not the omitted id, which undoes every link.
-	var rec *httptest.ResponseRecorder
-	for _, body := range []string{`{"appearanceId":11}`, `{}`, `{"appearanceId":0}`} {
-		req := httptest.NewRequest(http.MethodPost, "/api/activity/4/undo", strings.NewReader(body))
-		req.Header.Set("Content-Type", "application/json")
-		rec = httptest.NewRecorder()
-		handler.ServeHTTP(rec, req)
-	}
-	assertErrorCode(t, rec, http.StatusBadRequest, codeInvalidRequest)
-	if want := []domain.ActivityUndoTarget{{AppearanceID: 11}, {}}; !slices.Equal(activity.undone, want) {
-		t.Errorf("undo targets = %+v, want %+v", activity.undone, want)
-	}
-}
-
-func derefOr[T any](p *[]T) []T {
-	if p == nil {
-		return nil
-	}
-	return *p
 }

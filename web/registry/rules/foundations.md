@@ -75,10 +75,10 @@ step: `navbar`, `sidebar`, `sidebar-rail`, `rail-item`, `card-0` to `card-3`, `c
 `settings-nav`, `settings-nav-max`, `assistant-panel` (a side panel's width),
 `assistant-composer` (its field's four lines), `related-thumb`, `facts-column` (the
 right column of a two-column video page panel), `replace-preview` (the preview
-of a `Replace with` row), `compare-label`, `neighbor-arrow`,
+of a `Replace with` row), `neighbor-arrow`,
 `neighbor-arrow-min`, `neighbor-arrow-min-sm`, `control-bar-clearance`,
 `versions-popover`, `playlist-panel`, `technical-x`,
-`issue-list`, `folder-list`, `run-output`, and the activity screen's
+`issue-list`, `folder-list`, and the activity screen's
 `activity-card` (a card's minimum height), `activity-time` (its time column)
 and `activity-bar` (its import progress bar). The video page's player frame uses `player-width`,
 `player-height` and their `-lg` forms with `aspect-player`; they read the
@@ -87,7 +87,7 @@ video's aspect ratio from the frame's `--vv-video-aspect` at run time. Fractions
 A width the scale lacks becomes a named step in `tokens.css`, not an
 arbitrary value. A value no step can name becomes a named utility in
 `tokens.css` (`grid-cols-term`, `grid-cols-list-aside`, `grid-cols-form-page`, `grid-cols-settings-page`,
-`grid-cols-profile-page`, `grid-cols-record-editor`, `grid-cols-compare-fill`, `grid-cols-compare-replace`, `object-face`, `w-folder-preview`, `top-data-table-head`, `bottom-indicator`, `mask-scroll-edges`).
+`grid-cols-profile-page`, `grid-cols-record-editor`, `object-face`, `w-folder-preview`, `top-data-table-head`, `bottom-indicator`, `mask-scroll-edges`).
 Ratios are `aspect-video`, `aspect-square` and `aspect-portrait` (2:3, the
 person page's face).
 `style` carries only values known at run time (a position, a ratio, a measured

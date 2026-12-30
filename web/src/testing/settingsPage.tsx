@@ -48,22 +48,19 @@ const transcodingSettings: TranscodingSettings = {
 export const idleBackgroundWork: BackgroundWork = {
   paused: false,
   running: [],
-  groups: (
-    ["scan", "import", "auto_tag", "face", "version_judge", "backfill"] as const
-  ).map((group) => ({ group, remaining: 0 })),
+  groups: (["scan", "import", "version_judge", "backfill"] as const).map((group) => ({
+    group,
+    remaining: 0,
+  })),
 };
 
-/**
- * Keep section defaults minimal: section tests cover behavior; network defaults to non-desktop 404
- * with no proxy.
- */
+/** Keep section defaults minimal: section tests cover behavior; network defaults to non-desktop 404. */
 function sectionResponses(): Record<string, () => Response> {
   return {
     "/api/settings/transcoding": () => json(transcodingSettings),
     "/api/api-tokens": () => json({ items: [] }),
     "/api/webhooks": () => json({ items: [] }),
     "/api/settings/network": () => json({ code: "not_found", message: "not found" }, 404),
-    "/api/settings/plugin-proxy": () => json({ url: "" }),
     "/api/peer": () => json({ links: [] }),
     "/api/settings/auto-import": () => json({ enabled: false, watch: { state: "off" } }),
     "/api/settings/ollama": () =>
@@ -73,25 +70,7 @@ function sectionResponses(): Record<string, () => Response> {
         generationModel: "",
         saved: false,
       }),
-    "/api/settings/auto-tagging": () =>
-      json({
-        enabled: false,
-        afterImport: false,
-        threshold: 0.8,
-        tentativeThreshold: 0.5,
-        queue: { queued: 0, running: 0, done: 0, failed: 0 },
-      }),
-    "/api/settings/face-recognition": () =>
-      json({
-        enabled: false,
-        recognizer: "sface_int8",
-        recognizers: [],
-        runtime: { state: "absent" },
-        counts: { queued: 0, running: 0, done: 0, failed: 0 },
-      }),
     "/api/settings/version-judging": () => json({ enabled: false }),
-    "/api/settings/comfyui": () => json({ apiKeySet: false, model: "flux2_klein_4b" }),
-    "/api/work-info-plugins": () => json({ plugins: [] }),
   };
 }
 

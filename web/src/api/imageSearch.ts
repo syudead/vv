@@ -1,6 +1,5 @@
 import { request } from "./client";
 import type { components } from "./gen/openapi";
-import { videoFramePath } from "./personFaces";
 import { uploadRequest } from "./upload";
 
 export type ImageSearchResult = components["schemas"]["ImageSearchResult"];
@@ -41,5 +40,5 @@ export function matchFramePath(
   match: ImageSearchMatch,
   frame: ImageSearchMatchFrame,
 ): string {
-  return videoFramePath(match.videoId, frame.positionMs, stripFrameEdge);
+  return `/api/videos/${String(match.videoId)}/frame?positionMs=${String(frame.positionMs)}&maxEdge=${String(stripFrameEdge)}`;
 }

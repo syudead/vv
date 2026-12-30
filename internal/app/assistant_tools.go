@@ -318,7 +318,6 @@ func (l *turnLoop) runTool(
 		return "", fmt.Sprintf("%s with %s: %s", domain.AssistantModelToolName(call.Name),
 			trimArguments(args), readFailure(err)), nil
 	}
-	l.writes.remember(tool.Operation, result.Body)
 	body := domain.AssistantCompactResult(tool.Operation, result.Body)
 	l.learnItemBytes(tool.Operation, body)
 	return domain.AssistantToolResultText(body), "", nil

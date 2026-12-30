@@ -282,7 +282,7 @@ maintainer approves this tier on the showcase and each screen migrates.
 | `TagCommand`                                                                                              | `ui/Combobox`, the selection bar's former `library/TagCommand`            | vv component; a `Command` with the tag-name rules                                                                                                                                   |
 | `CreditCommand`                                                                                           | —                                                                         | vv component; `TagCommand`'s sibling with the rules for the names of people and organizations, on the same base (`NameCommand`), offering its create row even beside an exact match |
 | `FilterDropdownButton`                                                                                    | —                                                                         | vv component; one toolbar filter that shows its value and opens a `DropdownMenu`, `primary-soft` when not at its default                                                            |
-| `PersonFace`                                                                                              | —                                                                         | vv component; a person's face or the `UserRound` placeholder in one frame, in the `card`, `profile`, `chip`, `token`, `option`, `compare`, `judge` and `scene` shapes               |
+| `PersonFace`                                                                                              | —                                                                         | vv component; a person's face or the `UserRound` placeholder in one frame, in the `card`, `profile`, `chip`, `token`, `option`, `scene` and `mark` shapes               |
 | `OrganizationLogo` | — | vv component; an organization's logo drawn whole in a bordered frame, or the `Building2` placeholder in the same frame, in the `profile` shape; it shares the frame body and corner marks with `PersonFace` |
 | `SpanBar` | — | vv component; when something happens in a video, as blocks on a lane the video's length, pressable while the player can play |
 | `RateRing` | — | vv component; a rate of 100 as a ring with its whole percent inside, in `primary` or `muted-foreground`; not a control |
@@ -362,8 +362,8 @@ and capped at `list-aside-max` while it sticks under the top bar.
 `grid-cols-settings-page` within `max-w-4xl`; below `sm` the list alone or the
 page alone under a back link, chosen in CSS by its `view`.
 Its optional `notice` holds one `Alert` between the header and the sections
-for a condition of the whole page, such as the Auto-tagging page locked until
-an Ollama connection is saved.
+for a condition of the whole page, such as one locked until a connection is
+saved.
 The video page's player frame sizes itself
 from named steps declared in an `@theme inline` block (`player-width`,
 `player-height`, `aspect-player`), because their values read the video's
@@ -478,8 +478,8 @@ reads as finished when the steps are not, and `CenteredForm` holds one form
 with no way to skip it
 ([Home and onboarding](home.md)).
 
-`FormDialog` takes `size="wide"` for a form that sets values side by side for
-comparison, such as the current and the fetched details of a video: it stops
+`FormDialog` takes `size="wide"` for a form whose rows set several values side
+by side, such as a smart folder's rules: it stops
 at `max-w-2xl` instead of `max-w-lg`, and below `sm` it spans the screen with
 the 16px margin as the default size does. Without `cancelLabel` its footer
 holds only the submit button, for a last step whose only action is closing.

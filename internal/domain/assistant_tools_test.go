@@ -16,9 +16,7 @@ func TestClassifyAssistantOperation(t *testing.T) {
 		{"何も書かない POST は読み取り", "tagImpact", "POST", "/api/tags/{id}/impact", AssistantToolRead, ""},
 		{"カタログの操作は書き込み", "renameTag", "PATCH", "/api/tags/{id}", AssistantToolWrite, "renameTag"},
 		{"スキーマ行の操作は書き込み", "undoActivity", "POST", "/api/activity/{id}/undo", AssistantToolWrite, "undoActivity"},
-		{"複合行の後始末も書き込み", "discardThumbnailEdit", "DELETE", "/api/thumbnail-edits/{editId}",
-			AssistantToolWrite, "editVideoThumbnail"},
-		{"除外の GET", "getPluginProxySettings", "GET", "/api/settings/plugin-proxy", AssistantToolExcluded, ""},
+		{"除外の GET", "listWebhooks", "GET", "/api/webhooks", AssistantToolExcluded, ""},
 		{"除外の書き込み", "deleteVideo", "DELETE", "/api/videos/{id}", AssistantToolExcluded, ""},
 		{"アシスタント自身", "listAssistantProposals", "GET", "/api/assistant/proposals", AssistantToolExcluded, ""},
 	}

@@ -148,7 +148,7 @@ export default function VideoPage() {
     positionMs: number;
     kind: PlaybackFailureKind;
   } | null>(null);
-  // A `t` in the address, as a face span links, wins over the saved position, also on reload.
+  // A `t` in the address, as an image search match links, wins over the saved position, also on reload.
   const linkedStartMs = startFromSearch(location.search);
   const [attempt, setAttempt] = useState<Attempt>(() => ({
     key: 0,
@@ -509,7 +509,6 @@ export default function VideoPage() {
             status,
             statusShown: shownStatus !== null,
           })}
-          player={showPlayer ? controls : null}
           detail={{ refresh, replace, setFavorite }}
           related={{ rename: renameRelated, rethumb: rethumbRelated }}
           handoff={detailsHandoff}

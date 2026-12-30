@@ -211,39 +211,13 @@ func TestASynonymStaysOnItsNode(t *testing.T) {
 	}
 }
 
-// provisionalPersonOn stores a face analysis of one of f's videos, which creates a person without a name.
 func provisionalPersonOn(t *testing.T, f *guestFixture) int64 {
 	t.Helper()
-	ctx := context.Background()
-	faces := f.env.db.Faces()
-	if _, err := faces.QueueLibrary(ctx, domain.FaceQueueMissing, domain.ActivityByOwner); err != nil {
-		t.Fatal(err)
-	}
-	claimed, err := f.env.db.Ingest().ClaimJob(ctx, domain.JobFace)
+	id, err := f.env.db.AddProvisionalPersonForTest(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	job, err := faces.FaceJob(ctx, claimed.ContentKey)
-	if err != nil {
-		t.Fatal(err)
-	}
-	centroid := make([]float32, 128)
-	centroid[0] = 1
-	if err := faces.Store(ctx, domain.FaceAnalysis{
-		ContentKey: job.ContentKey, Recognizer: domain.FaceRecognizerSFaceInt8, Generation: job.Generation,
-		People: []domain.FaceAnalysedPerson{{
-			Spans: []domain.FaceSpan{{Start: 0, End: 10, X: 0.5, Y: 0.5, W: 0.1}}, GoodSeconds: 10,
-			Centroid: centroid, FaceVector: centroid, Crop: domain.PersonImage{JPEG: []byte("crop"), Width: 2, Height: 2},
-		}},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	provisional := true
-	page, err := f.env.db.Credits().List(ctx, domain.AudienceOwner, domain.CreditPerson, domain.CreditQuery{Provisional: &provisional})
-	if err != nil || len(page.Items) != 1 {
-		t.Fatalf("provisional people = %+v, %v; want one", page.Items, err)
-	}
-	return page.Items[0].ID
+	return id
 }
 
 func personNamesOn(t *testing.T, f *guestFixture) []string {
@@ -280,12 +254,6 @@ func TestRenameAnEntryThePeerLacksToANameThePeerHoldsChangesNothing(t *testing.T
 		}, `{"name":"鈴木"}`, wantError{
 			status: http.StatusConflict, code: gen.ErrorCodeConflict, reason: gen.ErrorReasonPersonNameTaken, peer: "node-a",
 		}},
-		{"provisional person", func(t *testing.T, fb *guestFixture) string {
-			t.Helper()
-			return "/api/people/" + strconv.FormatInt(provisionalPersonOn(t, fb), 10)
-		}, `{"name":"鈴木"}`, wantError{
-			status: http.StatusConflict, code: gen.ErrorCodeConflict, reason: gen.ErrorReasonPersonNameTaken, peer: "node-a",
-		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -307,7 +275,7 @@ func TestRenameAnEntryThePeerLacksToANameThePeerHoldsChangesNothing(t *testing.T
 	}
 }
 
-// Undoing a face split merges the split's provisional person back by id; it has no name to send to the peer.
+// A provisional person merges by id, as it has no name to send to the peer.
 func TestMergeAProvisionalPersonMergesItHere(t *testing.T) {
 	fa, fb, b, _ := mergedNodes(t)
 	sato := fb.createWorkInfoPerson(t, "佐藤")
@@ -329,7 +297,7 @@ func TestMergeAProvisionalPersonMergesItHere(t *testing.T) {
 	}
 }
 
-// Undoing a face split of the peer's person merges the peer's provisional person back on the peer by id.
+// The peer's provisional person merges on the peer by id.
 func TestMergeThePeersProvisionalPersonMergesItOnThePeer(t *testing.T) {
 	fa, fb, b, _ := mergedNodes(t)
 	sato := fa.createWorkInfoPerson(t, "佐藤")

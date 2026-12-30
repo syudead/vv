@@ -114,15 +114,15 @@ func TestAssistantClassificationCheckCatchesSpecChanges(t *testing.T) {
 		{"資格情報を返す読み取り", func(ops []registryOperation) []registryOperation {
 			return setOperation(ops, "getOllamaSettings", func(op *registryOperation) { op.Secret = true })
 		}, "getOllamaSettings answers a credential"},
-		{"注釈を外した targetId", func(ops []registryOperation) []registryOperation {
-			return setOperation(ops, "moveFaceAppearances", func(op *registryOperation) {
+		{"注釈を外した人物の id", func(ops []registryOperation) []registryOperation {
+			return setOperation(ops, "setVideoDetails", func(op *registryOperation) {
 				for i := range op.IDs {
-					if op.IDs[i].Field == "/targetId" {
+					if op.IDs[i].Field == "/workInfo/people/*/person/id" {
 						op.IDs[i].Kind = ""
 					}
 				}
 			})
-		}, "/targetId"},
+		}, "/workInfo/people/*/person/id"},
 		{"スペックから消えた操作", func(ops []registryOperation) []registryOperation {
 			return slices.DeleteFunc(ops, func(op registryOperation) bool { return op.ID == "undoActivity" })
 		}, "undoActivity is listed"},
@@ -146,37 +146,19 @@ func setOperation(ops []registryOperation, id string, change func(*registryOpera
 	return ops
 }
 
-func TestAssistantExcludesTheProxySettingsForTheirCredentials(t *testing.T) {
+func TestAssistantExcludesWebhookCreationForItsSecret(t *testing.T) {
 	for _, op := range loadRegistry(t) {
-		if op.ID != "getPluginProxySettings" {
+		if op.ID != "createWebhook" {
 			continue
 		}
 		class, err := domain.ClassifyAssistantOperation(op.ID, op.Method, op.Path)
 		if !op.Secret || err != nil || class.Kind != domain.AssistantToolExcluded {
 			t.Fatalf("secret %v, %+v, %v: want 資格情報の印と対象外", op.Secret, class, err)
 		}
-		if class.Exclusion.Reason == "" || class.Exclusion.Page != "/settings/network" {
-			t.Errorf("除外 = %+v, want 理由とネットワーク設定のページ", class.Exclusion)
+		if class.Exclusion.Reason == "" || class.Exclusion.Page != "/settings/api" {
+			t.Errorf("除外 = %+v, want 理由とAPI の設定ページ", class.Exclusion)
 		}
 		return
 	}
-	t.Fatal("getPluginProxySettings が一覧に無い")
-}
-
-func TestAssistantRegistryLabelsTheIDsOfAFaceMove(t *testing.T) {
-	for _, op := range loadRegistry(t) {
-		if op.ID != "moveFaceAppearances" {
-			continue
-		}
-		got := map[string]string{}
-		for _, id := range op.IDs {
-			got[id.In+" "+id.Field] = id.Kind
-		}
-		want := map[string]string{"path id": "person", "body /targetId": "person", "body /appearanceIds": "faceAppearance"}
-		if fmt.Sprint(got) != fmt.Sprint(want) {
-			t.Errorf("id の種類 = %v, want %v", got, want)
-		}
-		return
-	}
-	t.Fatal("moveFaceAppearances が一覧に無い")
+	t.Fatal("createWebhook が一覧に無い")
 }

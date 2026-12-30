@@ -8,12 +8,12 @@ import (
 	"image"
 	_ "image/gif" // Register supported image decoders.
 	_ "image/jpeg"
-	"image/png" // ComfyUI outputs PNG.
+	"image/png"
 	"math"
 	"os/exec"
 	"strconv"
 
-	_ "golang.org/x/image/webp" // Accept provider WebP output like reference images.
+	_ "golang.org/x/image/webp" // Decode uploaded WebP.
 
 	"github.com/syudead/vv/internal/domain"
 )

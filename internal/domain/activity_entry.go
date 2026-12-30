@@ -18,9 +18,7 @@ type ActivityKind string
 const (
 	ActivityImport             ActivityKind = "import"
 	ActivityScan               ActivityKind = "scan"
-	ActivityAutoTag            ActivityKind = "auto_tag"
 	ActivityVersionJudgement   ActivityKind = "version_judgement"
-	ActivityWorkInfoFetch      ActivityKind = "work_info_fetch"
 	ActivityBundle             ActivityKind = "bundle"
 	ActivityUnbundle           ActivityKind = "unbundle"
 	ActivityMakeRepresentative ActivityKind = "make_representative"
@@ -32,39 +30,39 @@ const (
 	ActivityWorkInfoApply      ActivityKind = "work_info_apply"
 	ActivityMediaFolderRemove  ActivityKind = "media_folder_remove"
 	ActivityOrganizeUndo       ActivityKind = "organize_undo"
-	// ActivityFaceAnalysis records one video's face analysis and the people it linked to the video.
-	ActivityFaceAnalysis ActivityKind = "face_analysis"
-	// ActivityFaceMerge records an automatic merge of a provisional person into another person.
-	ActivityFaceMerge ActivityKind = "face_merge"
 	// ActivityPipeline groups one video's import run with the follow-up processes that run started.
 	ActivityPipeline ActivityKind = "pipeline"
 	// ActivityUndo inherits the feature of the entry it reverses.
 	ActivityUndo ActivityKind = "undo"
 	// ActivityAssistantRun records one approved assistant proposal and its counts.
 	ActivityAssistantRun ActivityKind = "assistant_run"
+
+	// Earlier versions recorded these kinds; their entries are only read.
+	ActivityAutoTag       ActivityKind = "auto_tag"
+	ActivityWorkInfoFetch ActivityKind = "work_info_fetch"
+	ActivityFaceAnalysis  ActivityKind = "face_analysis"
+	ActivityFaceMerge     ActivityKind = "face_merge"
 )
 
 type ActivityFeature string
 
 const (
-	ActivityFeatureImport          ActivityFeature = "import"
-	ActivityFeatureScan            ActivityFeature = "scan"
-	ActivityFeatureDuplicateCheck  ActivityFeature = "duplicate_check"
-	ActivityFeatureAutoTagging     ActivityFeature = "auto_tagging"
-	ActivityFeatureWorkInfo        ActivityFeature = "work_info"
-	ActivityFeatureTags            ActivityFeature = "tags"
-	ActivityFeatureVersions        ActivityFeature = "versions"
-	ActivityFeatureMediaFolders    ActivityFeature = "media_folders"
-	ActivityFeatureOrganize        ActivityFeature = "organize"
-	ActivityFeatureFaceRecognition ActivityFeature = "face_recognition"
-	ActivityFeatureAssistant       ActivityFeature = "assistant"
+	ActivityFeatureImport         ActivityFeature = "import"
+	ActivityFeatureScan           ActivityFeature = "scan"
+	ActivityFeatureDuplicateCheck ActivityFeature = "duplicate_check"
+	ActivityFeatureWorkInfo       ActivityFeature = "work_info"
+	ActivityFeatureTags           ActivityFeature = "tags"
+	ActivityFeatureVersions       ActivityFeature = "versions"
+	ActivityFeatureMediaFolders   ActivityFeature = "media_folders"
+	ActivityFeatureOrganize       ActivityFeature = "organize"
+	ActivityFeatureAssistant      ActivityFeature = "assistant"
 )
 
 // ActivityFeatures follows the UI filter order.
 var ActivityFeatures = []ActivityFeature{
-	ActivityFeatureImport, ActivityFeatureScan, ActivityFeatureDuplicateCheck, ActivityFeatureAutoTagging,
+	ActivityFeatureImport, ActivityFeatureScan, ActivityFeatureDuplicateCheck,
 	ActivityFeatureWorkInfo, ActivityFeatureTags, ActivityFeatureVersions, ActivityFeatureMediaFolders,
-	ActivityFeatureOrganize, ActivityFeatureFaceRecognition, ActivityFeatureAssistant,
+	ActivityFeatureOrganize, ActivityFeatureAssistant,
 }
 
 var activityKindFeatures = map[ActivityKind]ActivityFeature{
@@ -72,7 +70,7 @@ var activityKindFeatures = map[ActivityKind]ActivityFeature{
 	ActivityPipeline:           ActivityFeatureImport,
 	ActivityScan:               ActivityFeatureScan,
 	ActivityVersionJudgement:   ActivityFeatureDuplicateCheck,
-	ActivityAutoTag:            ActivityFeatureAutoTagging,
+	ActivityAutoTag:            ActivityFeatureTags,
 	ActivityWorkInfoFetch:      ActivityFeatureWorkInfo,
 	ActivityWorkInfoApply:      ActivityFeatureWorkInfo,
 	ActivityTagAttach:          ActivityFeatureTags,
@@ -85,8 +83,8 @@ var activityKindFeatures = map[ActivityKind]ActivityFeature{
 	ActivityDismiss:            ActivityFeatureVersions,
 	ActivityMediaFolderRemove:  ActivityFeatureMediaFolders,
 	ActivityOrganizeUndo:       ActivityFeatureOrganize,
-	ActivityFaceAnalysis:       ActivityFeatureFaceRecognition,
-	ActivityFaceMerge:          ActivityFeatureFaceRecognition,
+	ActivityFaceAnalysis:       ActivityFeatureWorkInfo,
+	ActivityFaceMerge:          ActivityFeatureWorkInfo,
 	ActivityAssistantRun:       ActivityFeatureAssistant,
 }
 
@@ -189,7 +187,7 @@ var ErrInvalidActivityFilter = errors.New("invalid activity filter")
 // ErrActivityNotRetryable also covers targets that no longer exist.
 var ErrActivityNotRetryable = errors.New("the activity entry cannot be retried")
 
-// ErrActivityNotUndoable also covers entries or tags already undone.
+// ErrActivityNotUndoable also covers entries already undone.
 var ErrActivityNotUndoable = errors.New("the activity entry cannot be undone")
 
 // ActivitySubject orders pairs by Key < KeyB; labels are snapshots retained after deletion.
@@ -230,10 +228,7 @@ type ActivityEntry struct {
 
 	// The following fields are populated by list reads and ignored on writes.
 
-	Tags []ActivityEntryTag
-	// FaceLinks are the people a face_analysis entry linked to its video.
-	FaceLinks []ActivityFaceLink
-	Undoes    *ActivityUndone
+	Undoes *ActivityUndone
 	// VideoIDs maps subject keys to currently accessible videos; missing keys map to zero.
 	VideoIDs  [2]int64
 	Candidate bool
@@ -252,35 +247,9 @@ type ActivityEntry struct {
 	Stages []ActivityStage
 }
 
-type ActivityEntryTag struct {
-	TagID       int64
-	Name        string
-	Suggested   bool
-	Probability float64
-	UndoneBy    int64
-}
-
-// ActivityFaceLink is one person a face_analysis entry linked to its video as a performer.
-type ActivityFaceLink struct {
-	AppearanceID int64
-	// Person is nil once the person is deleted.
-	Person *CreditRef
-	// CreatedPerson is true when the analysis created the provisional person.
-	CreatedPerson bool
-	UndoneBy      int64
-}
-
-// ActivityUndoTarget names the part of an entry to undo: TagID for auto_tag, AppearanceID for face_analysis, where
-// zero undoes every link not yet undone. Other kinds ignore both.
-type ActivityUndoTarget struct {
-	TagID        int64
-	AppearanceID int64
-}
-
 type ActivityUndone struct {
 	Kind    ActivityKind
 	Outcome ActivityOutcome
-	TagName string
 }
 
 // ActivityImportProgress counts completed stages out of five.
@@ -296,11 +265,10 @@ func (d ActivityDecider) automatic() bool {
 }
 
 var activityRetryKinds = []ActivityKind{
-	ActivityImport, ActivityScan, ActivityAutoTag, ActivityVersionJudgement, ActivityFaceAnalysis,
+	ActivityImport, ActivityScan, ActivityVersionJudgement,
 }
 
-// RetryOffered accepts failed or interrupted import, scan, auto_tag, version_judgement and face_analysis entries
-// requiring attention.
+// RetryOffered accepts failed or interrupted import, scan and version_judgement entries requiring attention.
 func (e ActivityEntry) RetryOffered() bool {
 	if e.Status != ActivityAttention || (e.Reason != ActivityFailed && e.Reason != ActivityInterrupted) {
 		return false
@@ -308,35 +276,10 @@ func (e ActivityEntry) RetryOffered() bool {
 	return slices.Contains(activityRetryKinds, e.Kind)
 }
 
-// UndoOffered accepts automatic same/different judgements and completed automatic merges not already undone; auto_tag
-// and face_analysis entries need one tag or link that TagUndoOffered or FaceLinkUndoOffered accepts.
+// UndoOffered accepts automatic same/different judgements not already undone.
 func (e ActivityEntry) UndoOffered() bool {
-	// A face merge the owner confirmed on the faces page is undone from there like an automatic one.
-	if e.UndoneBy != 0 || !e.Decider.automatic() && e.Kind != ActivityFaceMerge {
-		return false
-	}
-	switch e.Kind {
-	case ActivityVersionJudgement:
-		return e.Status == ActivityDone && (e.Outcome == ActivitySame || e.Outcome == ActivityDifferent) && !e.Replaced
-	case ActivityAutoTag:
-		return slices.ContainsFunc(e.Tags, func(tag ActivityEntryTag) bool { return e.TagUndoOffered(tag) })
-	case ActivityFaceAnalysis:
-		return slices.ContainsFunc(e.FaceLinks, func(link ActivityFaceLink) bool { return e.FaceLinkUndoOffered(link) })
-	case ActivityFaceMerge:
-		return e.Status == ActivityDone && e.Outcome == ActivityCompleted
-	default:
-		return false
-	}
-}
-
-// TagUndoOffered accepts automatic tag assignments not already undone.
-func (e ActivityEntry) TagUndoOffered(tag ActivityEntryTag) bool {
-	return e.Kind == ActivityAutoTag && e.Decider.automatic() && tag.UndoneBy == 0
-}
-
-// FaceLinkUndoOffered accepts automatic face links not already undone.
-func (e ActivityEntry) FaceLinkUndoOffered(link ActivityFaceLink) bool {
-	return e.Kind == ActivityFaceAnalysis && e.Decider.automatic() && link.UndoneBy == 0
+	return e.Kind == ActivityVersionJudgement && e.UndoneBy == 0 && e.Decider.automatic() && e.Status == ActivityDone &&
+		(e.Outcome == ActivitySame || e.Outcome == ActivityDifferent) && !e.Replaced
 }
 
 // Supersedes closes attention entries with the same kind and subject, except version_judgement, which retains one

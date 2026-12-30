@@ -592,8 +592,7 @@ keeps it.
 While the status reports paused, every place that says `Waiting` for queued
 work says `Waiting for resume` instead, with the same icon, colour and
 position: an Activity entry's status icon name and result, a pipeline's
-`Waiting · …` line and a waiting stage row; the first figure of the `Progress`
-queue line of `Auto-tagging` and `Face recognition`; a waiting pair's automatic
+`Waiting · …` line and a waiting stage row; a waiting pair's automatic
 judgement on `Duplicates`; and a waiting stage under `Getting ready to play`
 for a video on this node, since the status does not cover a paired node's work.
 The screens read one flag from the provider (`useBackgroundPaused`), so a guest,
@@ -656,8 +655,7 @@ drawer first, as the other entries do. It opens a dialog with a `Title` field
 and a `Link` field, built from the parts `NameDialog` uses; either one is
 enough, a link that is not http or https is refused under its field, and
 `POST /api/virtual-videos` then opens the new video's page with the page the
-owner was on as its return target. A link starts the fetch that fills the
-empty fields ([link-fetch.md](link-fetch.md)).
+owner was on as its return target.
 
 Folder, group and smart folder cards show the name on up to two lines with the
 full name in `title`. On `/folders` the owner also sees each media folder's
@@ -794,20 +792,13 @@ so they read on devices without hover; the design-system bar
 (`SelectionBar`, at most `max-w-4xl`) wraps to a second line when they do not
 fit.
 
-Its items, in order, are clear, `N selected`, `Edit`, `Edit codes`, `Fill info…`,
+Its items, in order, are clear, `N selected`, `Edit`,
 `Favorite`, `Add to playlist`, `New group`, `Add to group`,
 `Bundle as versions` (2 or more videos), and, after a separator, `Delete…`.
 There is no `Select all`: selection covers only the cards the viewer checks,
 directly, as a Shift range or inside a drawn box.
 The actions sit at the right end; those that do not fit move to the right end
 of the next line.
-
-`Fill info…` shares `Edit`'s limit and opens a dialog that picks a work-info
-plugin, lists for each video the works its search finds with the chosen one's
-code and release date, and fills the empty fields from the works the owner keeps;
-a row that fills a cover shows it with `Adjust framing`
-([link-fetch.md](link-fetch.md#a-selection-fills-its-empty-fields-after-a-review)).
-A toast counts the videos filled; the selection stays.
 
 `Delete…` (`ghost-destructive`) removes the selected collections, never videos.
 It is disabled with the reason `Select a group or smart folder` until a group
@@ -828,12 +819,6 @@ same action for their child groups and child smart folders.
 
 `Edit` opens the bulk editor for the tags, people, organizations, dates and
 visibility of the selection ([bulk-editing.md](bulk-editing.md)).
-`Edit codes` opens the table editor for the codes of the selected videos
-([bulk-editing.md, Codes are edited in a table](bulk-editing.md#codes-are-edited-in-a-table-one-value-per-video)).
-It is disabled with the limit message when the videos the client knows
-(selected videos and group members) pass 1,000. Pressing it reads
-the rows first; meanwhile it shows a spinner and the other actions and clear
-are disabled.
 
 While smart folders are selected, the count names them separately
 (`3 videos and 1 smart folder selected`). `Favorite` and `Add to playlist`
@@ -986,23 +971,19 @@ end; they were moved because below `sm` they took a line of their own above the
 strip, and a strip of tabs alone reads as one control. A filled pill was chosen over `ghost` words, which read as captions
 under the title. Actions inside a list row stay `ghost` words, so a row's one
 pill is its first action, `Play`. A per-row `More` menu was rejected because it
-hides two actions behind an icon, and an empty-state block on Work was rejected
-because it would move the fetch action into the block, so the action's place
-would change with the list; Work's header row keeps it in one place instead.
+hides two actions behind an icon.
 
 | Tab          | Listed when                                                                                                           | Panel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------ | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Overview     | Always                                                                                                                | At the left, for the owner, two headed sections: `Description`, the whole description with its line breaks, folded behind `Show more` only past eight lines, and `Work`, the work summary `KYT-002 · Released 2024-03-15 · 山田 花子, 佐藤 健太` in `text-xs` muted; each section only with content. At the right, `Length`, `Resolution`, `Added` and `Last watched` (the progress row's time, owner only) as a divided `FactList`, which stands alone when there is no description or summary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Work         | Owner, and the work has an item other than the description and the performers, or an approved work-info plugin exists | While an approved work-info plugin exists, a header row above the list with a bottom border: `Fill in from a site` in `text-sm` muted at the left and a default-size `secondary` pill with a globe, `Fetch again` (`Fetch` with no item), at the right; it pauses the player and opens the fetch dialog. Under it, across the panel's whole width, a `FactList` split into two lists from `md` of `Code`, the dates as stored, the people of roles other than performer (a face chip and the name, each a link to the person page), the makers and labels (links to the filtered library), `Links` (one per line, in `primary`) and `IDs`; a row with more than three entries shows three and `+{n} more`. With no item, `No work details yet.` in its place. Every value wraps or truncates inside its own column: a link truncates with its full address in `title`, other values break anywhere. The fetch action was first a small pill in a right column, which reviewers found hard to press and which left the list too narrow, so long values ran into it                                                                                                                                                                                                                                               |
-| People       | Owner, and the work credits a person; the count is the distinct credited people                                       | `Credits`: the credited people as a face grid, one left-aligned tile per person (a square `scene` face, the name, its roles in `text-2xs`), each a link to the person page. `Seen in this video`, only once face recognition is done and found someone: the label with `0:00 — {length}` at the line's right end, then ` · press a bar to jump` while the bars can play; one row per person with the face, the name (`#1042` when unnamed) and a `SpanBar` of when the person is on screen, scaled to the video's length and absent while the length is unknown. While the player is shown, pressing a block seeks it to the span's start and plays in place; otherwise the blocks are plain. The list is read when the tab opens and again when the video response is replaced                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Work         | Owner, and the work has an item other than the description and the performers                                         | Across the panel's whole width, a `FactList` split into two lists from `md` of `Code`, the dates as stored, the people of roles other than performer (a face chip and the name, each a link to the person page), the makers and labels (links to the filtered library), `Links` (one per line, in `primary`) and `IDs`; a row with more than three entries shows three and `+{n} more`. Every value wraps or truncates inside its own column: a link truncates with its full address in `title`, other values break anywhere.                                                                                                                                                                                                                                               |
+| People       | Owner, and the work credits a person; the count is the distinct credited people                                       | `Credits`: the credited people as a face grid, one left-aligned tile per person (a square `scene` face, the name, its roles in `text-2xs`), each a link to the person page.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Versions     | Two or more visible versions; the count is the number of versions                                                     | The list, read each time the tab is selected, one divided row per version with the representative first: a `list-thumb-cell` thumbnail, ringed in `primary` on the playing version; the title in plain text with the visible chips `Representative` (`Badge secondary` with a star) and `Now playing` (`Badge soft`); resolution · codec · size · container; the owner's path (a guest's place) in `text-2xs` mono, truncated from the left. `Play`, a pill that opens that version, on every row but the playing one; for the owner, `Make representative` on every row but the representative and `Remove from versions` on every row, as `ghost` `sm` buttons with words; a guest's rows only play. Removing the playing version replaces the page's video with the removed one, which leaves Versions and selects Overview                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Thumbnail    | Owner                                                                                                                 | `Current` and `Replace with` across a vertical line from `md`. `Current`: the stored thumbnail at the card width, its origin (`Frame at 0:12`, `Uploaded image`, `Generated image` or `Automatic`) and, unless automatic, `Back to automatic`. `Replace with`: three divided rows, each a small preview, a title with its note and a pill at the end: `The frame on screen` (the seek sprite's cell at the player's position, only while the player shows a frame) with `Use this frame`, `An image` (a dashed empty frame) with `Upload…`, which opens the `Upload a thumbnail` [ImageUploadDialog](../../web/registry/rules/components.md#imageuploaddialog), and `Touch up with ComfyUI` (the current thumbnail, faded) with `Touch up…` ([thumbnail-editing.md](thumbnail-editing.md#the-thumbnail-tab-offers-three-ways-to-replace-the-thumbnail)). While the seek sprite is done, `Current` ends with `View seek sprite` (a `ghost` `sm` button), which opens `Seek sprite`, a `max-w-2xl` `Dialog` showing each sheet as it is, for viewing only; the sprite and its sheets are read when the dialog first opens. A section of sheets or frames under the panel was rejected on review: the page only needs a way to look at the sprite, and a short video's sheet is mostly the black cells that pad it |
+| Thumbnail    | Owner                                                                                                                 | `Current` and `Replace with` across a vertical line from `md`. `Current`: the stored thumbnail at the card width, its origin (`Frame at 0:12`, `Uploaded image`, `Generated image` or `Automatic`) and, unless automatic, `Back to automatic`. `Replace with`: two divided rows, each a small preview, a title with its note and a pill at the end: `The frame on screen` (the seek sprite's cell at the player's position, only while the player shows a frame) with `Use this frame`, and `An image` (a dashed empty frame) with `Upload…`, which opens the `Upload a thumbnail` [ImageUploadDialog](../../web/registry/rules/components.md#imageuploaddialog) ([thumbnails.md](thumbnails.md#the-thumbnail-tab-offers-two-ways-to-replace-the-thumbnail)). While the seek sprite is done, `Current` ends with `View seek sprite` (a `ghost` `sm` button), which opens `Seek sprite`, a `max-w-2xl` `Dialog` showing each sheet as it is, for viewing only; the sprite and its sheets are read when the dialog first opens. A section of sheets or frames under the panel was rejected on review: the page only needs a way to look at the sprite, and a short video's sheet is mostly the black cells that pad it |
 | File & media | Always                                                                                                                | At the left, `Location` (owner only, with a location): the path in `text-xs` mono and `Open file` (only when the file can be opened from this browser), `Copy path` and `Rescan` as pills; `Media`: `Video`, `Audio`, `Subtitles`, `Chapters`, `Container`, `Embedded` and `Broadcast` rows, each only with content, except that a probed video with no subtitle or chapter reads `None`. At the right, the divided figures `Size`, `Added`, `Edited in vv` (the latest vv edit, `updatedAt`), `File created` and `File modified` (the file's mtime), named `File` for screen readers; each date shows the date alone on one line, as Overview does, and its title and popover add the time with seconds, with milliseconds when the value has them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
-One pure rule over the video response and the plugin list decides which tabs
-are listed; a strip never holds a disabled tab. The plugin list is read once
-per page for the owner, and until it arrives Work is listed only for a work
-with items; its arrival adds Work in its place without changing the selection.
+One pure rule over the video response decides which tabs are listed; a strip
+never holds a disabled tab.
 
 The diagram shows what opening the page, a change of video or a refresh does
 to the selection.
@@ -1026,12 +1007,11 @@ tab. A navigation whose address names a tab selects it; one without, such as a
 link to another video, keeps the selected tab under the rule above and writes
 it into the new address. A name the page does not know, or a tab this video
 does not list (Work without items, any owner tab for a guest), opens Overview
-and drops `tab` from the address, so the next video does not reopen it. Only
-Work named on opening waits for the work-info plugin list, which may add it.
+and drops `tab` from the address, so the next video does not reopen it.
 Keeping the tab in page memory alone was rejected on review: every return to
-the video opened Overview. Only the selected panel is mounted. The thumbnail sends, the
-thumbnail preview and the work-info fetch dialog belong to the strip's
-container, so they keep running and stay open across a switch.
+the video opened Overview. Only the selected panel is mounted. The thumbnail
+sends and the thumbnail preview belong to the strip's container, so they keep
+running and stay open across a switch.
 
 A section inside a panel has a small muted uppercase heading; facts are a
 `FactList` with the term muted and the value in the body colour, and the
@@ -1116,7 +1096,7 @@ video's do.
 | Media         | The player frame holding the uploaded image (`object-contain`), as a file video's frame shows its thumbnail, or `SquareDashed` over `No thumbnail`. No play button or control bar. Where a file video's frame starts playback, a press opens the first link in a new tab, named `Open on {host}` with an `ExternalLink` badge in the centre; without a link the frame does nothing |
 | Tabs          | Overview, Work, People and Thumbnail under [the tab rules](#tabs); no Versions or File & media, since there is no file. Overview's facts are `Added` and, for the owner, `Edited`; no length or resolution. A guest sees Overview alone                                                                                                                                            |
 | Thumbnail tab | `Current`: the uploaded image, or the empty frame over `No thumbnail yet`, with `Remove image` while an image exists. `Replace with`: `An image` alone, whose `Upload…` opens the `ImageUploadDialog` and then a preview with framing only                                                                                                                                         |
-| Actions       | Favorite, `Playlist`, `Group`, `Edit` and `More` (`Ellipsis`) on the title row's action line, with the visibility switch at its right end, as on a file video; `More` holds `Merge into a file video…` and, after a separator, `Delete…`; the work-info fetch on the Work tab                                                                                                      |
+| Actions       | Favorite, `Playlist`, `Group`, `Edit` and `More` (`Ellipsis`) on the title row's action line, with the visibility switch at its right end, as on a file video; `More` holds `Merge into a file video…` and, after a separator, `Delete…` |
 
 The links first sat under the tags as buttons and then in the player frame
 over the image. The maintainer asked for the page a file video has: a virtual

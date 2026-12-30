@@ -1,15 +1,23 @@
 package app
 
 import (
+	"bytes"
 	"context"
+	"encoding/binary"
 	"errors"
+	"fmt"
+	"hash/crc32"
+	"image"
+	"image/png"
 	"io"
 	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
+	"testing"
 	"time"
 
 	"github.com/syudead/vv/internal/domain"
@@ -661,4 +669,56 @@ func jobFor(kind domain.JobKind, video domain.Video) domain.Job {
 	return domain.Job{
 		ID: 1, Kind: kind, VideoID: video.ID, LocationPath: video.Path, ContentKey: video.ContentKey,
 	}
+}
+
+type fakeMediaFolders struct {
+	mu  sync.Mutex
+	err error
+}
+
+func (m *fakeMediaFolders) setErr(err error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.err = err
+}
+
+func (m *fakeMediaFolders) ListMediaFolders(context.Context) ([]domain.MediaFolder, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.err != nil {
+		return nil, m.err
+	}
+	return []domain.MediaFolder{{Path: "/media"}}, nil
+}
+
+type fakeMediaFiles struct{}
+
+func (fakeMediaFiles) ResolveMediaFile(roots []string, path string) (string, error) {
+	if len(roots) != 1 || !strings.HasPrefix(path, roots[0]) {
+		return "", fmt.Errorf("%w: %w", domain.ErrMediaFileUnavailable, domain.ErrMediaFileOutsideRoot)
+	}
+	return "resolved:" + path, nil
+}
+
+func testPNG(t *testing.T, width, height int) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewGray(image.Rect(0, 0, width, height))); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// A 1 x 1 PNG whose header claims the supplied dimensions.
+func pngHeaderSized(t *testing.T, width, height uint32) []byte {
+	t.Helper()
+	data := testPNG(t, 1, 1)
+	ihdr := bytes.Index(data, []byte("IHDR"))
+	binary.BigEndian.PutUint32(data[ihdr+4:], width)
+	binary.BigEndian.PutUint32(data[ihdr+8:], height)
+	binary.BigEndian.PutUint32(data[ihdr+17:], crc32.ChecksumIEEE(data[ihdr:ihdr+17]))
+	if _, err := png.DecodeConfig(bytes.NewReader(data)); err != nil {
+		t.Fatal(err)
+	}
+	return data
 }

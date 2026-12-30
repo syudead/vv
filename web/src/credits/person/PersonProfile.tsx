@@ -61,17 +61,11 @@ function Figures({ figures }: { figures: readonly PersonFigure[] }) {
 export function PersonIdentity({
   person,
   today,
-  fetchEntry,
-  facesEntry,
   onMerge,
   onDelete,
 }: {
   person: Person;
   today: Date;
-  /** Fetch info…, after Edit; absent while no approved person plugin exists. */
-  fetchEntry?: ReactNode;
-  /** The way to the person's face recognition, after Show in library. */
-  facesEntry?: ReactNode;
   onMerge: () => void;
   onDelete: () => void;
 }) {
@@ -93,14 +87,12 @@ export function PersonIdentity({
             {person.provisional ? text.name : text.edit}
           </EditLink>
         </Button>
-        {fetchEntry}
         <Button asChild variant="secondary" size="sm">
           <Link to={libraryFilterPath("person", person.id)}>
             <LibraryBig aria-hidden="true" />
             {text.showInLibrary}
           </Link>
         </Button>
-        {facesEntry}
         <CreditMoreMenu kind="person" onMerge={onMerge} onDelete={onDelete} />
       </div>
     </>

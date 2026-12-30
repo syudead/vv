@@ -6,7 +6,6 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
-	"slices"
 	"testing"
 
 	"github.com/syudead/vv/internal/domain"
@@ -55,13 +54,22 @@ func TestActionRunnerReadsQueryArgumentsAsTheirWireText(t *testing.T) {
 	}
 }
 
+type storedPersonImage struct {
+	PersonImages
+	image domain.PersonImage
+}
+
+func (s storedPersonImage) CreditImage(context.Context, domain.CreditKind, int64) (domain.PersonImage, error) {
+	return s.image, nil
+}
+
 // An image operation answers a reference, and the reference reads back the handler's bytes and content type.
 func TestActionRunnerAnswersAnImageAsAReferenceThatReadsBack(t *testing.T) {
-	credits := &faceAppearanceCredits{crop: []byte("jpeg-bytes")}
-	_, runner := NewServer(testServerOptions(Options{Credits: credits, Auth: ownerAuth{}, Assets: emptyAssets{}}))
+	images := storedPersonImage{image: domain.PersonImage{JPEG: []byte("jpeg-bytes"), Width: 2, Height: 2}}
+	_, runner := NewServer(testServerOptions(Options{PersonImages: images, Auth: ownerAuth{}, Assets: emptyAssets{}}))
 
 	result, err := runner.Read(context.Background(), domain.AssistantRead{
-		Operation: "getFaceAppearanceCrop", Arguments: json.RawMessage(`{"id":9}`),
+		Operation: "getPersonImage", Arguments: json.RawMessage(`{"id":9}`),
 	})
 	if err != nil {
 		t.Fatalf("Read: %v", err)
@@ -73,8 +81,8 @@ func TestActionRunnerAnswersAnImageAsAReferenceThatReadsBack(t *testing.T) {
 	if err := json.Unmarshal(result.Body, &reference); err != nil {
 		t.Fatalf("参照を読めない: %s", result.Body)
 	}
-	if reference.Image != "getFaceAppearanceCrop?id=9" || reference.ContentType != "image/jpeg" {
-		t.Errorf("参照 = %+v, want getFaceAppearanceCrop?id=9 と image/jpeg", reference)
+	if reference.Image != "getPersonImage?id=9" || reference.ContentType != "image/jpeg" {
+		t.Errorf("参照 = %+v, want getPersonImage?id=9 と image/jpeg", reference)
 	}
 
 	image, err := runner.Image(context.Background(), reference.Image)
@@ -120,7 +128,7 @@ func TestActionRunnerRefusesReadsOutsideTheReadTools(t *testing.T) {
 		name, operation, args string
 		want                  error
 	}{
-		{"対象外の操作", "getPluginProxySettings", `{}`, domain.ErrAssistantNotReadTool},
+		{"対象外の操作", "getAccount", `{}`, domain.ErrAssistantNotReadTool},
 		{"書き込みの操作", "deleteTag", `{"id":1}`, domain.ErrAssistantNotReadTool},
 		{"ない操作", "listEverything", `{}`, domain.ErrAssistantNotReadTool},
 		{"スキーマに合わない引数", "listTags", `{"limit":"many"}`, domain.ErrAssistantInvalidArguments},
@@ -145,13 +153,13 @@ func TestActionRunnerRefusesReadsOutsideTheReadTools(t *testing.T) {
 // The refusal of an excluded operation carries the reason and the page the assistant answers with.
 func TestActionRunnerExplainsAnExcludedRead(t *testing.T) {
 	runner := &ActionRunner{api: &stubAPI{}}
-	_, err := runner.Read(context.Background(), domain.AssistantRead{Operation: "getPluginProxySettings"})
+	_, err := runner.Read(context.Background(), domain.AssistantRead{Operation: "listWebhooks"})
 	var excluded *domain.AssistantExcludedError
 	if !errors.As(err, &excluded) {
 		t.Fatalf("err = %v, want *domain.AssistantExcludedError", err)
 	}
-	if excluded.Exclusion.Page != "/settings/network" || excluded.Exclusion.Reason == "" {
-		t.Errorf("除外 = %+v, want 理由とネットワーク設定のページ", excluded.Exclusion)
+	if excluded.Exclusion.Page != "/settings/api" || excluded.Exclusion.Reason == "" {
+		t.Errorf("除外 = %+v, want 理由とAPI の設定ページ", excluded.Exclusion)
 	}
 }
 
@@ -172,52 +180,24 @@ func TestActionRunnerMasksURLCredentialsInReadResults(t *testing.T) {
 
 // A schema row's body is checked against the operation's schema before the handler runs.
 func TestActionRunnerValidatesASchemaRowsBodyBeforeTheCall(t *testing.T) {
-	credits := &faceAppearanceCredits{}
-	_, runner := NewServer(testServerOptions(Options{Credits: credits, Auth: ownerAuth{}, Assets: emptyAssets{}}))
-	call := domain.AssistantCall{
-		ActionID: "moveFaceAppearances", Path: map[string]string{"id": "4"},
-		Body: map[string]any{"appearanceIds": []int64{7}, "targetId": "someone"},
-	}
-
-	_, err := runner.Run(context.Background(), call)
-	if !errors.Is(err, domain.ErrAssistantInvalidArguments) || len(credits.calls) != 0 {
-		t.Fatalf("err = %v, 呼び出し %d 回, want 呼ぶ前の ErrAssistantInvalidArguments", err, len(credits.calls))
-	}
-
-	call.Body["targetId"] = 5
-	if _, err := runner.Run(context.Background(), call); err != nil {
-		t.Fatalf("正しい本文で Run: %v", err)
-	}
-	want := appearanceCall{personID: 4, appearances: []int64{7}, target: 5}
-	if len(credits.calls) != 1 || !slices.Equal(credits.calls[0].appearances, want.appearances) ||
-		credits.calls[0].personID != want.personID || credits.calls[0].target != want.target {
-		t.Errorf("呼び出し = %+v, want %+v", credits.calls, want)
-	}
-}
-
-// A composite row runs only the stage or cleanup operation the call names.
-func TestActionRunnerRunsTheNamedStageOfACompositeRow(t *testing.T) {
 	api := &stubAPI{}
 	runner := &ActionRunner{api: api}
 	call := domain.AssistantCall{
-		ActionID: "editVideoThumbnail", Operation: "cancelThumbnailEdit",
-		Path: map[string]string{"editId": "e1"},
-	}
-	if _, err := runner.Run(context.Background(), call); err != nil {
-		t.Fatalf("Run: %v", err)
-	}
-	if len(api.calls) != 1 || api.calls[0].target != "/api/thumbnail-edits/e1/cancel" {
-		t.Errorf("呼び出し = %+v, want 取り消しの段階", api.calls)
+		ActionID: "putVideoProgress", Path: map[string]string{"id": "4"},
+		Body: map[string]any{"positionMs": "someone"},
 	}
 
-	for _, operation := range []string{"", "deleteVideo"} {
-		call.Operation = operation
-		if _, err := runner.Run(context.Background(), call); !errors.Is(err, domain.ErrAssistantActionUnknown) {
-			t.Errorf("段階 %q: err = %v, want ErrAssistantActionUnknown", operation, err)
-		}
+	_, err := runner.Run(context.Background(), call)
+	if !errors.Is(err, domain.ErrAssistantInvalidArguments) || len(api.calls) != 0 {
+		t.Fatalf("err = %v, 呼び出し %d 回, want 呼ぶ前の ErrAssistantInvalidArguments", err, len(api.calls))
 	}
-	if len(api.calls) != 1 {
-		t.Errorf("段階の無い呼び出しでハンドラーを呼んだ: %+v", api.calls)
+
+	call.Body["positionMs"] = 5
+	if _, err := runner.Run(context.Background(), call); err != nil {
+		t.Fatalf("正しい本文で Run: %v", err)
+	}
+	if len(api.calls) != 1 || api.calls[0].target != "/api/videos/4/progress" {
+		t.Errorf("呼び出し = %+v, want 1 回の保存", api.calls)
 	}
 }
 
@@ -233,24 +213,18 @@ func TestActionRunnerToolsCarryTheirKindsAndSchemas(t *testing.T) {
 	if image := tools["getVideoFrame"]; image.Kind != domain.AssistantToolRead || !image.Image {
 		t.Errorf("getVideoFrame = %+v, want 画像の読み取り", image)
 	}
-	if excluded := tools["getPluginProxySettings"]; excluded.Kind != domain.AssistantToolExcluded || excluded.Exclusion == nil {
-		t.Errorf("getPluginProxySettings = %+v, want 理由つきの対象外", excluded)
+	if excluded := tools["listWebhooks"]; excluded.Kind != domain.AssistantToolExcluded || excluded.Exclusion == nil {
+		t.Errorf("listWebhooks = %+v, want 理由つきの対象外", excluded)
 	}
-	move := tools["moveFaceAppearances"]
-	if move.Kind != domain.AssistantToolWrite || move.Row == nil || !move.Row.Schema || len(move.Parameters) == 0 {
-		t.Errorf("moveFaceAppearances = %+v, want スキーマ行の書き込み", move)
+	details := tools["setVideoDetails"]
+	if details.Kind != domain.AssistantToolWrite || details.Row == nil || !details.Row.Schema || len(details.Parameters) == 0 {
+		t.Errorf("setVideoDetails = %+v, want スキーマ行の書き込み", details)
 	}
 	if named := tools["updateVideoTags.add"]; named.Kind != domain.AssistantToolWrite || named.Parameters != nil {
 		t.Errorf("updateVideoTags.add = %+v, want 引数を自前で持つ名前の行", named)
 	}
-	if composite := tools["editVideoThumbnail"]; composite.Kind != domain.AssistantToolWrite || composite.Summary == "" {
-		t.Errorf("editVideoThumbnail = %+v, want 複合行の書き込み", composite)
-	}
 	if _, ok := tools["deleteTag"]; !ok {
 		t.Error("書き込みの行 deleteTag が道具に無い")
-	}
-	if _, ok := tools["startThumbnailEdit"]; ok {
-		t.Error("複合行の段階が単独の道具になっている")
 	}
 }
 

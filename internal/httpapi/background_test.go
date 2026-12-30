@@ -93,19 +93,19 @@ func TestBackgroundWorkAnswersTheRunningWorkAndGroups(t *testing.T) {
 	f.background.work = domain.BackgroundWork{
 		Running: []domain.BackgroundActivity{
 			{Group: domain.BackgroundScan, Kind: domain.BackgroundRegistering, FileName: "a.mp4"},
-			{Group: domain.BackgroundAutoTag, Kind: "auto_tag", Video: &domain.BackgroundVideo{ID: 7, Title: "Clip"}},
+			{Group: domain.BackgroundVersionJudge, Kind: "version_judge", Video: &domain.BackgroundVideo{ID: 7, Title: "Clip"}},
 		},
 		Groups: []domain.BackgroundGroupStatus{
 			{Group: domain.BackgroundScan, Remaining: 4, Waiting: true},
-			{Group: domain.BackgroundAutoTag, Remaining: 2, FeatureOff: true},
+			{Group: domain.BackgroundVersionJudge, Remaining: 2, FeatureOff: true},
 		},
 	}
 
 	rec := f.env.get("/api/background", f.owner)
 	want := `{"groups":[{"group":"scan","remaining":4,"waiting":true},` +
-		`{"featureOff":true,"group":"auto_tag","remaining":2}],"paused":false,"running":[` +
+		`{"featureOff":true,"group":"version_judge","remaining":2}],"paused":false,"running":[` +
 		`{"fileName":"a.mp4","group":"scan","kind":"registering"},` +
-		`{"group":"auto_tag","kind":"auto_tag","video":{"id":7,"title":"Clip"}}]}`
+		`{"group":"version_judge","kind":"version_judge","video":{"id":7,"title":"Clip"}}]}`
 	if got := strings.TrimSpace(rec.Body.String()); got != want {
 		t.Fatalf("GET = %s\nwant %s", got, want)
 	}

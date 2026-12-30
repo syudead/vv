@@ -23,10 +23,6 @@ export default function DeleteCreditDialog({
 }) {
   const name = creditDisplayName(credit);
   const text = t.credits.deleteDialog.text(name, credit.videoCount);
-  const note =
-    kind === "organization"
-      ? t.credits.deleteDialog.organizationNote
-      : t.credits.deleteDialog.personNote;
   return (
     <ConfirmDialog
       open
@@ -36,7 +32,8 @@ export default function DeleteCreditDialog({
       title={t.credits.deleteDialog.title(name)}
       description={
         <>
-          {text} {note}
+          {text}
+          {kind === "organization" && ` ${t.credits.deleteDialog.organizationNote}`}
         </>
       }
       cancelLabel={t.common.cancel}

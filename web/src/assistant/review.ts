@@ -10,7 +10,7 @@ export function reviewPath(id: number): string {
   return `/assistant/reviews/${String(id)}`;
 }
 
-/** The member a tags or people set merges into: the larger count, then the older id, as the server picks. */
+/** The member a tags set merges into: the larger count, then the older id, as the server picks. */
 export function destinationIndex(members: readonly AssistantReviewMember[]): number {
   let best = 0;
   members.forEach((member, index) => {

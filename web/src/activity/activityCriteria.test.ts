@@ -50,7 +50,7 @@ describe("serializeActivityCriteria", () => {
   });
 
   it("round-trips through the URL", () => {
-    const search = "status=running&feature=auto_tagging&period=month";
+    const search = "status=running&feature=duplicate_check&period=month";
     expect(serializeActivityCriteria(parse(search)).toString()).toBe(search);
     expect(hasActivityConditions(parse(search))).toBe(true);
     expect(hasActivityConditions(parse(""))).toBe(false);

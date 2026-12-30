@@ -37,7 +37,7 @@ func slugify(text string) string {
 
 // headingText returns the text GitHub slugs: link labels without their
 // destinations, and no HTML tags or emphasis marks. A code span keeps its
-// content as written, so `<module.wasm>` in a heading is text, not a tag.
+// content as written, so `<file>` in a heading is text, not a tag.
 func headingText(raw string) string {
 	text := inlineLink.ReplaceAllString(raw, "$1")
 	var b strings.Builder
@@ -145,12 +145,12 @@ func TestMarkdownLinkAnchorsResolve(t *testing.T) {
 func TestSlugify(t *testing.T) {
 	cases := map[string]string{
 		"R-4: Where translations live, and how they follow the English source": "r-4-where-translations-live-and-how-they-follow-the-english-source",
-		"The site's published set":                        "the-sites-published-set",
-		"`ui-design.md` の文言":                              "ui-designmd-の文言",
-		"Step 1 — set up":                                 "step-1--set-up",
-		"[Link](x.md) and **bold**":                       "link-and-bold",
-		"Tag <br> outside code":                           "tag--outside-code",
-		"`mdm plugin pack <module.wasm> <manifest.json>`": "mdm-plugin-pack-modulewasm-manifestjson",
+		"The site's published set":  "the-sites-published-set",
+		"`ui-design.md` の文言":        "ui-designmd-の文言",
+		"Step 1 — set up":           "step-1--set-up",
+		"[Link](x.md) and **bold**": "link-and-bold",
+		"Tag <br> outside code":     "tag--outside-code",
+		"`mdm backup <file>`":       "mdm-backup-file",
 	}
 	for in, want := range cases {
 		if got := slugify(headingText(in)); got != want {

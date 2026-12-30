@@ -5,7 +5,7 @@ info:
   title: MDM API
   version: 0.3.0
   summary: "Self-hosted video management API"
-  description: "Provides import, listing, playback and title search. Operation security classifies requests as public (`[]`), guest-accessible (`[{sessionCookie: []}, {}]`) or owner-only (the global default). Owner-only requests without a valid session, and non-public requests before account setup, return `401 unauthenticated`. Every `/api/*` response identifies the effective audience in `X-VV-Audience: owner` or `guest`. Guest-accessible requests without a session use guest visibility: only public videos are returned, `Video.location`, `Video.progress`, `Video.probeError` and `FolderSummary.rootPath` are omitted, and `Video.tags` is empty. Private videos and folders without public videos return the same `404` as missing resources. The paired node (the peer) calls `/api/*` with `Authorization: VV-Peer <secret>` instead of a session: the audience is the owner, or the guest with `X-VV-Peer-Audience: guest` (any other value returns `400 invalid_request`). Its folder scope is `X-VV-Peer-Excluded-Folders`, this node's ids of the folders the reader switched off, comma-separated, and none when the header is absent; this node's own switches never apply to it, and a value that is not a list of positive ids returns `400 invalid_request`. Such a request sets no cookie and skips the same-origin check. An unknown or revoked secret returns `401 unauthenticated` with `peer_unknown`, and an operation outside the peer's allowed set returns `403 forbidden` with `peer_not_allowed`. A video id at or above 2^40 (1099511627776) names the peer's video, whose own id is the value minus 2^40: reads, media, the playback position and the display-name, thumbnail-position and thumbnail-image edits under `/api/videos/{id}` are forwarded to the peer for the request's audience, with the ids and URLs of the answer in the same form, the peer's `progress` and `favorite`, and with the peer's error status, `code` and `reason`; a work-info fetch and its apply run on this node with its plugin and write on the peer (docs/design-docs/peer-library.md); the other operations under that path return `404 not_found`. A group id at or above 2^40 names the peer's group in the same way: its page, items and edits under `/api/groups/{id}` are forwarded, with item ids, `trail` ids and the ids of the answer in that form; its sorts and `favorite=true` use the peer's own favorites and play history. A forwarded request while the peer is not connected, or whose connection fails, returns `503 service_unavailable` with `peer_unreachable`. While this node reads others, renaming, merging or deleting a tag, person or organization (`renameTag`, `promoteTagSynonym`, `deleteTag`, `mergeTag`, `batchTags` with delete, and the name in `updatePerson` and `updateOrganization`, their deletes and merges) is applied by name on every read VVMDM in slot order first and then here: a new name any node holds returns `409` with `tag_name_taken` (code `tag_name_taken` as without a peer), or code `conflict` with `person_name_taken` or `organization_name_taken`; while any read VVMDM is not connected the change returns `409 conflict` with `peer_unreachable` and changes nothing. `Error.peer` names the read VVMDM that is not connected, whose connection fails or that refuses; the read VVMDMs before it stay changed. A failure here after the read VVMDMs applied the change is returned as is, and repeating the request completes it. Synonyms, the names after the display name, tag kinds, the tentative state, rejected names, images and links stay with each node."
+  description: "Provides import, listing, playback and title search. Operation security classifies requests as public (`[]`), guest-accessible (`[{sessionCookie: []}, {}]`) or owner-only (the global default). Owner-only requests without a valid session, and non-public requests before account setup, return `401 unauthenticated`. Every `/api/*` response identifies the effective audience in `X-VV-Audience: owner` or `guest`. Guest-accessible requests without a session use guest visibility: only public videos are returned, `Video.location`, `Video.progress`, `Video.probeError` and `FolderSummary.rootPath` are omitted, and `Video.tags` is empty. Private videos and folders without public videos return the same `404` as missing resources. The paired node (the peer) calls `/api/*` with `Authorization: VV-Peer <secret>` instead of a session: the audience is the owner, or the guest with `X-VV-Peer-Audience: guest` (any other value returns `400 invalid_request`). Its folder scope is `X-VV-Peer-Excluded-Folders`, this node's ids of the folders the reader switched off, comma-separated, and none when the header is absent; this node's own switches never apply to it, and a value that is not a list of positive ids returns `400 invalid_request`. Such a request sets no cookie and skips the same-origin check. An unknown or revoked secret returns `401 unauthenticated` with `peer_unknown`, and an operation outside the peer's allowed set returns `403 forbidden` with `peer_not_allowed`. A video id at or above 2^40 (1099511627776) names the peer's video, whose own id is the value minus 2^40: reads, media, the playback position and the display-name, thumbnail-position and thumbnail-image edits under `/api/videos/{id}` are forwarded to the peer for the request's audience, with the ids and URLs of the answer in the same form, the peer's `progress` and `favorite`, and with the peer's error status, `code` and `reason` (docs/design-docs/peer-library.md); the other operations under that path return `404 not_found`. A group id at or above 2^40 names the peer's group in the same way: its page, items and edits under `/api/groups/{id}` are forwarded, with item ids, `trail` ids and the ids of the answer in that form; its sorts and `favorite=true` use the peer's own favorites and play history. A forwarded request while the peer is not connected, or whose connection fails, returns `503 service_unavailable` with `peer_unreachable`. While this node reads others, renaming, merging or deleting a tag, person or organization (`renameTag`, `promoteTagSynonym`, `deleteTag`, `mergeTag`, `batchTags` with delete, and the name in `updatePerson` and `updateOrganization`, their deletes and merges) is applied by name on every read VVMDM in slot order first and then here: a new name any node holds returns `409` with `tag_name_taken` (code `tag_name_taken` as without a peer), or code `conflict` with `person_name_taken` or `organization_name_taken`; while any read VVMDM is not connected the change returns `409 conflict` with `peer_unreachable` and changes nothing. `Error.peer` names the read VVMDM that is not connected, whose connection fails or that refuses; the read VVMDMs before it stay changed. A failure here after the read VVMDMs applied the change is returned as is, and repeating the request completes it. Synonyms, the names after the display name, tag kinds, the tentative state, rejected names, images and links stay with each node."
 servers:
   - url: /
     description: "Served by the application"
@@ -439,7 +439,7 @@ paths:
     post:
       operationId: createVirtualVideo
       summary: "Create a virtual video"
-      description: "Owner-only. Creates a video with no file from a title, a link or both. The title follows the display-name rules; without a url it must not be empty after trimming, and an empty or whitespace-only title returns 400 invalid_title. A url must be an http or https URL of at most 2048 characters, or 400 invalid_request with field url; the video then holds it as its link, takes it as its title when none is given, and starts a fetch by link that fills the empty fields after the response (linkFetch running). Returns the GET detail shape with virtual=true. Emits a library change after commit, and a video event when the fetch ends."
+      description: "Owner-only. Creates a video with no file from a title, a link or both. The title follows the display-name rules; without a url it must not be empty after trimming, and an empty or whitespace-only title returns 400 invalid_title. A url must be an http or https URL of at most 2048 characters, or 400 invalid_request with field url; the video then holds it as its link, takes it as its title when none is given. Nothing is read from the link. Returns the GET detail shape with virtual=true. Emits a library change after commit."
       requestBody:
         required: true
         content:
@@ -585,63 +585,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-
-  /api/videos/{id}/auto-tag:
-    post:
-      operationId: autoTagVideo
-      summary: "Queue auto-tagging for a video"
-      description: "Requeues even after a completed judgement. Does not queue an in-progress judgement (`queued=false`). No request body; see docs/design-docs/auto-tagging.md."
-      parameters:
-        - $ref: "#/components/parameters/VideoId"
-      responses:
-        "202":
-          description: "Whether a job was queued"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AutoTagVideoResult"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          description: "Auto-tagging is off (`auto_tagging_off`)"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-
-  /api/videos/{id}/tags/{tagId}/confirm:
-    post:
-      operationId: confirmVideoTag
-      summary: "Confirm an auto-assigned tag"
-      description: "Converts an unconfirmed video tag (`VideoTag.unconfirmed`) to a normal assignment. No request body; see docs/design-docs/auto-tagging.md."
-      parameters:
-        - $ref: "#/components/parameters/VideoId"
-        - $ref: "#/components/parameters/VideoTagId"
-      responses:
-        "204":
-          description: "Confirmed"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/videos/{id}/tags/{tagId}/reject:
-    post:
-      operationId: rejectVideoTag
-      summary: "Reject an auto-assigned tag"
-      description: "Removes the tentative tag and prevents auto-tagging from assigning it to this video again. No request body; see docs/design-docs/auto-tagging.md."
-      parameters:
-        - $ref: "#/components/parameters/VideoId"
-        - $ref: "#/components/parameters/VideoTagId"
-      responses:
-        "204":
-          description: "Rejected"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
 
   /api/videos/{id}/open:
     post:
@@ -1227,7 +1170,7 @@ paths:
     get:
       operationId: getVideoFrame
       summary: "Return a frame of the video"
-      description: "Owner-only. Extracts positionMs as PNG with the long edge capped at maxEdge px (2048 when left out), never enlarged, for framing a person's face from a video, which the page crops and sends as the person's face, and for an image search's matched frames. A position outside the video returns 400 thumbnail_position_out_of_range, an unreadable file 404 file_unavailable, and a position without a decodable frame 409 thumbnail_frame_unavailable."
+      description: "Owner-only. Extracts positionMs as PNG with the long edge capped at maxEdge px (2048 when left out), never enlarged, for an image search's matched frames. A position outside the video returns 400 thumbnail_position_out_of_range, an unreadable file 404 file_unavailable, and a position without a decodable frame 409 thumbnail_frame_unavailable."
       parameters:
         - $ref: "#/components/parameters/VideoId"
         - name: positionMs
@@ -1262,64 +1205,6 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
 
-  /api/videos/{id}/thumbnail-edits:
-    post:
-      operationId: startThumbnailEdit
-      summary: "Start thumbnail editing from a frame or the current thumbnail"
-      description: "Owner-only. For source=frame, extracts positionMs as PNG with the video's long edge capped at 2048 px. For source=thumbnail, uses the original applied image (long edge at most 2048 px), otherwise the explicit thumbnail frame or the automatic job position, falling back to the first frame. Returns a ready session with 201; it retains its starting image. Cancels any prior ComfyUI run for this video before closing its session. Missing/out-of-range frame position returns 400 thumbnail_position_out_of_range; other position/location errors follow the thumbnail-position endpoint. Needs no ComfyUI configuration, so the page can read the starting image to frame it; runs return 409 thumbnail_edit_not_ready without one. Unavailable frame or saved image returns 409 thumbnail_frame_unavailable. A virtual video returns 409 virtual_video. Sessions are memory-only and emit no events."
-      parameters:
-        - $ref: "#/components/parameters/VideoId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/StartThumbnailEditRequest"
-      responses:
-        "201":
-          description: "Started session"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ThumbnailEdit"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-
-  /api/videos/{id}/thumbnail-edits/image:
-    post:
-      operationId: startThumbnailEditFromImage
-      summary: "Start thumbnail editing from an image the page sends"
-      description: "Owner-only. Starts a session whose starting image is the sent PNG, JPEG or WebP of at most 20 MiB and 8192 × 8192 pixels, such as the framing a thumbnail preview drew; it needs no readable media file, and source is image. Otherwise behaves like startThumbnailEdit: a ready session with 201 that replaces any prior session for the video. An oversized image returns 400 thumbnail_upload_too_large with limit; an unreadable one 400 thumbnail_upload_invalid. A virtual video returns 409 virtual_video. Runs need a ComfyUI configuration."
-      parameters:
-        - $ref: "#/components/parameters/VideoId"
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              $ref: "#/components/schemas/StartThumbnailEditFromImageRequest"
-      responses:
-        "201":
-          description: "Started session"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ThumbnailEdit"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-
   /api/videos/{id}/versions:
     get:
       operationId: listVideoVersions
@@ -1337,25 +1222,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/VideoVersions"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/videos/{id}/face-appearances:
-    get:
-      operationId: listVideoFaceAppearances
-      summary: "List the people face recognition found in a video"
-      description: "Owner-only. analysed is true once the face analysis of the video's content key is done; while it is queued or running, after a failure, and without an analysis it is false and items is empty. items are the content key's appearances that are not dropped and whose person still exists, in order of their first span's start, then by appearance ID. A missing video returns 404 video_not_found."
-      parameters:
-        - $ref: "#/components/parameters/VideoId"
-      responses:
-        "200":
-          description: "The video's face appearances"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/VideoFaceAppearanceList"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -1438,7 +1304,7 @@ paths:
     post:
       operationId: startRescan
       summary: "Start a force rescan"
-      description: "Owner-only. Starts a manual scan in force mode over the library, one media folder or one video: every video in the scope is read again and its probe, thumbnail, seek thumbnail, preview and fingerprint are rebuilt even when the file is unchanged, and auto-tagging and face analysis run on it again while each feature is on. A running watch scan is superseded first. A running manual scan or force rescan, or a paused scan, returns 409 scan_in_progress, and while background work is paused the new rescan is answered in the state paused. No media folder returns 409 media_folders_not_configured, a missing folder or video returns 404 not_found, and an unknown scope or a target that does not match it returns 400 invalid_request. Responds immediately while the rescan runs in the background."
+      description: "Owner-only. Starts a manual scan in force mode over the library, one media folder or one video: every video in the scope is read again and its probe, thumbnail, seek thumbnail, preview and fingerprint are rebuilt even when the file is unchanged. A running watch scan is superseded first. A running manual scan or force rescan, or a paused scan, returns 409 scan_in_progress, and while background work is paused the new rescan is answered in the state paused. No media folder returns 409 media_folders_not_configured, a missing folder or video returns 404 not_found, and an unknown scope or a target that does not match it returns 400 invalid_request. Responds immediately while the rescan runs in the background."
       requestBody:
         required: true
         content:
@@ -1738,7 +1604,6 @@ paths:
       description: |
         Creates or reuses interest tags and ordinary root smart folders in one transaction.
         Existing root folders with the same tag rule are reused. Untyped tags receive Genre.
-        When auto-tagging is enabled, queues the library and returns its count as `queued`.
       requestBody:
         required: true
         content:
@@ -1747,45 +1612,11 @@ paths:
               $ref: "#/components/schemas/InterestPick"
       responses:
         "200":
-          description: Created smart folders and the number of queued videos
+          description: Created smart folders
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/InterestPickResult"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
-  /api/settings/plugin-proxy:
-    get:
-      operationId: getPluginProxySettings
-      summary: "Return the work-info plugin proxy URL"
-      description: "Returns the saved URL or an empty string for no proxy. Available on all builds, unlike /api/settings/network."
-      responses:
-        "200":
-          description: "Saved URL"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PluginProxySettings"
-    put:
-      operationId: updatePluginProxySettings
-      summary: "Save the work-info plugin proxy URL"
-      description: "Validates and saves url; an empty string disables the proxy. New runs use the saved value; active runs retain their starting value. Missing or invalid url returns 400 invalid_request without writing."
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdatePluginProxySettingsRequest"
-      responses:
-        "200":
-          description: "Saved URL"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PluginProxySettings"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "403":
@@ -1829,7 +1660,7 @@ paths:
     get:
       operationId: getOllamaSettings
       summary: "Return the Ollama connection"
-      description: "Ollama base URL and model for the Clef classifier, stored separately from feature settings such as auto-tagging. Returns defaults when unset; see docs/design-docs/ai-layer.md."
+      description: "Ollama base URL and model for the Clef classifier, stored separately from feature settings such as duplicate judging. Returns defaults when unset; see docs/design-docs/ai-layer.md."
       responses:
         "200":
           description: "Current connection"
@@ -1862,7 +1693,7 @@ paths:
     post:
       operationId: checkOllama
       summary: "Check the saved Ollama connection and model availability"
-      description: "Uses only GET /api/version, GET /api/tags and, for a saved generation model, POST /api/show, without loading a model or running inference, so usually finishes in seconds. POST /api/auto-tagging/check tests classification. Uses the saved URL, never a request-supplied URL; no body. See docs/design-docs/ai-layer.md."
+      description: "Uses only GET /api/version, GET /api/tags and, for a saved generation model, POST /api/show, without loading a model or running inference, so usually finishes in seconds. Uses the saved URL, never a request-supplied URL; no body. See docs/design-docs/ai-layer.md."
       responses:
         "200":
           description: "Check result"
@@ -2114,7 +1945,7 @@ paths:
     post:
       operationId: adoptAssistantReviewCandidates
       summary: "Adopt review candidates"
-      description: "Owner-only. Stores one approved proposal per chosen candidate, in the order of ids, each running the set's one operation: mergeTag or mergePeople into the member with more videos, or createGroup of the videos named by their common title. The assistant worker executes them like any approved proposal. skippedIds lists the ids that are not listed in the run or whose member no longer exists. A missing run returns 404 not_found."
+      description: "Owner-only. Stores one approved proposal per chosen candidate, in the order of ids, each running the set's one operation: mergeTag into the member with more videos, or createGroup of the videos named by their common title. The assistant worker executes them like any approved proposal. skippedIds lists the ids that are not listed in the run or whose member no longer exists. A missing run returns 404 not_found."
       parameters:
         - $ref: "#/components/parameters/AssistantReviewRunId"
       requestBody:
@@ -2164,247 +1995,6 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /api/settings/comfyui:
-    get:
-      operationId: getComfyUISettings
-      summary: "Return the ComfyUI connection"
-      description: "Connection for thumbnail editing, either self-hosted or Comfy Cloud, stored separately from the feature. Never returns the API key; apiKeySet indicates presence. Unconfigured connections return 200 without provider. Uses Cache-Control: no-store; see docs/design-docs/ai-layer.md."
-      responses:
-        "200":
-          description: "Current connection"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ComfyUISettings"
-    put:
-      operationId: updateComfyUISettings
-      summary: "Save the ComfyUI connection"
-      description: "Omitted apiKey preserves the saved key; an empty string clears it. Self-hosted requires a valid HTTP(S) URL or returns 400 invalid_request with comfyui_url_invalid. Cloud requires a supplied or saved key or returns comfyui_api_key_missing. Errors do not save. Cloud ignores url and retains the saved URL."
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateComfyUISettingsRequest"
-      responses:
-        "200":
-          description: "Saved connection"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ComfyUISettings"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
-  /api/settings/comfyui/check:
-    post:
-      operationId: checkComfyUI
-      summary: "Check the saved ComfyUI connection"
-      description: "Checks self-hosted GET /system_stats or cloud GET /jobs?limit=1 with X-API-Key, then GET /object_info for required workflow node types and loader model files. Missing requirements return available=false and missing. Failure messages distinguish unreachable, non-ComfyUI, rejected key, unconfigured and missing files. Uses only the saved connection, never a request URL; no body."
-      responses:
-        "200":
-          description: "Check result"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/CheckResult"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
-  /api/thumbnail-edits/readiness:
-    get:
-      operationId: getThumbnailEditReadiness
-      summary: "Return thumbnail-edit readiness"
-      description: "Used by the video page to enable editing. connection means a saved ComfyUI connection exists, not that its connection test passed."
-      responses:
-        "200":
-          description: "Edit readiness"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ThumbnailEditReadiness"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
-  /api/thumbnail-edits/{editId}:
-    get:
-      operationId: getThumbnailEdit
-      summary: "Return the thumbnail-edit session state"
-      description: "Polls ComfyUI for an active run and retrieves successful output before responding. Reads renew the session heartbeat; five minutes without a read cancels and closes it. Runs exceeding ten minutes after submission are cancelled and marked failed/timed_out. Closed sessions return 404 thumbnail_edit_not_found. Uses Cache-Control: no-store."
-      parameters:
-        - $ref: "#/components/parameters/ThumbnailEditId"
-      responses:
-        "200":
-          description: "Current session state"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ThumbnailEdit"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-    delete:
-      operationId: discardThumbnailEdit
-      summary: "Discard a thumbnail-edit session"
-      description: "Cancels any active ComfyUI run before discarding the session. Returns 204 even for closed or missing sessions; does not change the thumbnail. Called on discard and page exit."
-      parameters:
-        - $ref: "#/components/parameters/ThumbnailEditId"
-      responses:
-        "204":
-          description: "Discarded"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
-  /api/thumbnail-edits/{editId}/frame:
-    get:
-      operationId: getThumbnailEditFrame
-      summary: "Return the editing frame as PNG"
-      description: "Returns the starting frame at ThumbnailEdit.frameWidth/frameHeight, the dimensions required for masks. Reads renew the heartbeat. Closed sessions return 404 thumbnail_edit_not_found. Uses Cache-Control: no-store."
-      parameters:
-        - $ref: "#/components/parameters/ThumbnailEditId"
-      responses:
-        "200":
-          description: "Frame image"
-          content:
-            image/png:
-              schema:
-                type: string
-                format: binary
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/thumbnail-edits/{editId}/result:
-    get:
-      operationId: getThumbnailEditResult
-      summary: "Return the successful run's output image"
-      description: "Returns the original ComfyUI output before fitting it to the video's aspect ratio. Without a successful run returns 409 thumbnail_edit_no_result; closed sessions return 404 thumbnail_edit_not_found. Uses Cache-Control: no-store."
-      parameters:
-        - $ref: "#/components/parameters/ThumbnailEditId"
-      responses:
-        "200":
-          description: "Output image"
-          content:
-            image/*:
-              schema:
-                type: string
-                format: binary
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-
-  /api/thumbnail-edits/{editId}/runs:
-    post:
-      operationId: runThumbnailEdit
-      summary: "Run thumbnail editing in ComfyUI"
-      description: "Accepts optional multipart prompt (up to 4000 characters), mask (PNG matching frame dimensions) and reference (PNG/JPEG/WebP up to 20 MiB). Cancels an active run, snapshots the current connection, uploads inputs and submits the workflow, returning the queued session with 202. Invalid masks or references return 400 thumbnail_edit_mask_invalid or thumbnail_edit_reference_invalid before uploading anything. A removed connection returns 409 thumbnail_edit_not_ready. Upload/submission failure returns 502 provider_failed with a reason such as unreachable and marks the session failed with that reason."
-      parameters:
-        - $ref: "#/components/parameters/ThumbnailEditId"
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              $ref: "#/components/schemas/RunThumbnailEditRequest"
-      responses:
-        "202":
-          description: "Submitted run"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ThumbnailEdit"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "502":
-          $ref: "#/components/responses/ProviderFailed"
-
-  /api/thumbnail-edits/{editId}/cancel:
-    post:
-      operationId: cancelThumbnailEdit
-      summary: "Cancel the active run"
-      description: "No body. Cancels the active ComfyUI run and returns cancelled; otherwise returns current state. Does not change the thumbnail. Closed sessions return 404 thumbnail_edit_not_found."
-      parameters:
-        - $ref: "#/components/parameters/ThumbnailEditId"
-      responses:
-        "200":
-          description: "Current session state"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ThumbnailEdit"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/thumbnail-edits/{editId}/apply:
-    post:
-      operationId: applyThumbnailEdit
-      summary: "Apply the successful output as the thumbnail"
-      description: "No body. Fits output to the video aspect ratio, applies it, closes the session and returns Video. A non-succeeded run returns 409 thumbnail_edit_no_result. Missing or changed video content returns 409 content_changed and closes the session; unreadable output returns 409 thumbnail_image_invalid. Emits a video event after commit."
-      parameters:
-        - $ref: "#/components/parameters/ThumbnailEditId"
-      responses:
-        "200":
-          description: "Updated video"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Video"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-
-  /api/settings/auto-tagging:
-    get:
-      operationId: getAutoTaggingSettings
-      summary: "Return auto-tagging settings and queue counts"
-      description: "Includes enablement (off by default), automatic classification after import and two probability thresholds. Connection settings live at /api/settings/ollama; see docs/design-docs/ai-layer.md."
-      responses:
-        "200":
-          description: "Current settings and queue counts"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AutoTaggingSettings"
-    put:
-      operationId: updateAutoTaggingSettings
-      summary: "Save auto-tagging settings"
-      description: "Validates and saves without starting a judgement. Enabling resumes queued work."
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateAutoTaggingSettingsRequest"
-      responses:
-        "200":
-          description: "Saved settings and queue counts"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AutoTaggingSettings"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
   /api/settings/version-judging:
     get:
       operationId: getVersionJudgingSettings
@@ -2438,136 +2028,6 @@ paths:
           $ref: "#/components/responses/InvalidRequest"
         "403":
           $ref: "#/components/responses/Forbidden"
-
-  /api/settings/face-recognition:
-    get:
-      operationId: getFaceRecognitionSettings
-      summary: "Return face recognition settings, the runtime state and queue counts"
-      description: "Owner-only. The runtime state is read from the files under the data folder and the running download, never stored; while downloading, poll this resource for the progress. See docs/design-docs/face-recognition.md."
-      responses:
-        "200":
-          description: "Current settings, runtime state and queue counts"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FaceRecognitionSettings"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-    put:
-      operationId: updateFaceRecognitionSettings
-      summary: "Save face recognition settings"
-      description: "Owner-only. Turning it on starts the download of the runtime and the recognizer's model when they are absent or do not match their hashes; turning it off cancels a running download. A changed recognizer increases face.generation, deletes the old recognizer's vectors and queues again every video whose analysis is done or failed; a video never analysed waits for runs with missing. An unknown recognizer returns 400 invalid_request."
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateFaceRecognitionSettingsRequest"
-      responses:
-        "200":
-          description: "Saved settings, runtime state and queue counts"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FaceRecognitionSettings"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
-  /api/face-recognition/download:
-    post:
-      operationId: downloadFaceRuntime
-      summary: "Download the face runtime and the recognizer's model again"
-      description: "Owner-only; no body. Downloads what is absent or does not match its hash, after a failure for example, and returns 202 with the settings. While off returns 409 face_recognition_off; where no runtime is published returns 409 face_recognition_unsupported."
-      responses:
-        "202":
-          description: "Download started; settings with the runtime state"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FaceRecognitionSettings"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          description: "Face recognition is off (`face_recognition_off`) or has no runtime for this platform (`face_recognition_unsupported`)"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-
-  /api/face-recognition/runs:
-    post:
-      operationId: startFaceRecognition
-      summary: "Queue library videos for face analysis"
-      description: "Owner-only. missing, the only scope, queues videos never analysed or whose analysis failed; an analysed video is analysed again only by a recognizer switch. Returns the queued count. Videos queued while the runtime is not ready wait for it. While off returns 409 face_recognition_off. See docs/design-docs/face-recognition.md."
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/StartFaceRecognitionRequest"
-      responses:
-        "202":
-          description: "Queued count"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FaceRecognitionQueued"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          description: "Face recognition is off (`face_recognition_off`)"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-
-  /api/auto-tagging/check:
-    post:
-      operationId: checkAutoTaggingClassifier
-      summary: "Test the classifier with one question for auto-tagging"
-      description: "Asks the current provider one short question and checks for a probability response, regardless of feature enablement. Model loading may take minutes. No body; see docs/design-docs/auto-tagging.md."
-      responses:
-        "200":
-          description: "Check result"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/CheckResult"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
-  /api/auto-tagging/runs:
-    post:
-      operationId: startAutoTagging
-      summary: "Queue library videos for classification"
-      description: "missing queues videos without a successful judgement, including failures; all queues every video not currently being judged. Returns the queued count."
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/StartAutoTaggingRequest"
-      responses:
-        "202":
-          description: "Queued count"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AutoTaggingQueued"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          description: "Auto-tagging is off (`auto_tagging_off`)"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
 
   /api/api-tokens:
     get:
@@ -3025,79 +2485,6 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /api/peer/credit-matches:
-    post:
-      operationId: matchPeerCredits
-      summary: "Match fetched people or organizations against this node's"
-      description: "Called by the peer with its credential, never by the screens; any other caller gets 404. Matches each entry as a work-info fetch of this node would, by external ID first, then by any of the folded names, and returns the matches in entry order with this node's ids. The peer shows them while its owner chooses what to apply to a video of this node. See docs/design-docs/peer-library.md."
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PeerCreditMatchRequest"
-      responses:
-        "200":
-          description: "One match per entry"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PeerCreditMatches"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/peer/videos/{id}/fetched-work-info:
-    post:
-      operationId: applyPeerFetchedWorkInfo
-      summary: "Apply work information the peer fetched for a video of this node"
-      description: "Called by the peer with its credential, never by the screens; any other caller gets 404. The peer ran its own approved plugin and checked it; this node applies the chosen values as it applies its own fetch: the title, tags as tentative assignments, and the detail fields merged into the stored work information with credits matched in the same transaction, then merges each same-person pair. A missing video, or one whose contentVersion has changed, returns 404 without writes. See docs/design-docs/peer-library.md."
-      parameters:
-        - $ref: "#/components/parameters/VideoId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PeerFetchedWorkInfo"
-      responses:
-        "200":
-          description: "Applied"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PeerFetchedWorkInfoApplied"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/peer/people/{id}/fetched-person:
-    post:
-      operationId: applyPeerFetchedPerson
-      summary: "Apply a person the peer fetched for a person of this node"
-      description: "Called by the peer with its credential, never by the screens; any other caller gets 404. The peer ran its own approved person plugin and checked it; this node applies the chosen items as it applies its own person page fetch, in one transaction: profile fields replace the stored values, and the names, external IDs and links append. The image is not an item here; the peer uploads it as the person's face. An item that is image or has no value in the request returns 400, and a missing person 404, both without writes. See docs/design-docs/peer-library.md."
-      parameters:
-        - $ref: "#/components/parameters/PersonId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PeerFetchedPluginPerson"
-      responses:
-        "200":
-          description: "This node's person, in this node's ids, and the skipped values"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PersonPluginFetchApplied"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
   /api/peer/rule-counts:
     post:
       operationId: countPeerRuleMatches
@@ -3121,447 +2508,6 @@ paths:
                 $ref: "#/components/schemas/PeerRuleCounts"
         "400":
           $ref: "#/components/responses/InvalidRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/work-info-plugins:
-    get:
-      operationId: listWorkInfoPlugins
-      summary: "List work-info plugins"
-      description: "Owner-only. Lists work-info and person plugins together, told apart by kind; sorts by name then filename, placing unreadable names last. Secret settings return only set, not values. Plugin changes emit no events; settings and video pages refetch the list."
-      responses:
-        "200":
-          description: "Work-info plugin list"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/WorkInfoPluginList"
-    post:
-      operationId: uploadWorkInfoPlugin
-      summary: "Add a work-info plugin or replace one with the same name"
-      description: "Owner-only. Accepts one multipart module (WebAssembly up to 16 MiB), inspects without execution and saves its filename. A matching manifest name replaces the existing row with 200, whatever either kind; otherwise creates with 201. Replacement resets approval, takes kind, sources and domains from the new manifest and preserves values only for keys declared by the new manifest. A work-info plugin new to the link order is placed just before the bundled plugin, and a replacement keeps its place. A manifest named vv.link returns 409 plugin_builtin without writes. Unusable modules are saved with state=invalid and problem. Missing/multiple modules return 400 invalid_request; oversized modules return 413 plugin_too_large with limit, without writing."
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              $ref: "#/components/schemas/UploadWorkInfoPluginRequest"
-      responses:
-        "200":
-          description: "Replaced plugin"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/WorkInfoPlugin"
-        "201":
-          description: "Added plugin"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/WorkInfoPlugin"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "413":
-          $ref: "#/components/responses/PluginTooLarge"
-
-  /api/work-info-plugins/{id}:
-    delete:
-      operationId: deleteWorkInfoPlugin
-      summary: "Delete a work-info plugin"
-      description: "Owner-only; also deletes settings. Missing plugins return 404 not_found; the bundled plugin returns 409 plugin_builtin."
-      parameters:
-        - $ref: "#/components/parameters/WorkInfoPluginId"
-      responses:
-        "204":
-          description: "Deleted"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-
-  /api/work-info-plugins/link-order:
-    put:
-      operationId: setWorkInfoPluginLinkOrder
-      summary: "Set the order in which plugins are tried for a link"
-      description: "Owner-only. pluginIds names every work-info plugin that declares domains, the bundled one included, once each, first tried first; otherwise 409 link_order_changed without writes. Returns the plugin list."
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/WorkInfoPluginLinkOrder"
-      responses:
-        "200":
-          description: "Plugin list"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/WorkInfoPluginList"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-
-  /api/work-info-plugins/{id}/approval:
-    put:
-      operationId: approveWorkInfoPlugin
-      summary: "Approve the module inspected by the owner"
-      description: "Owner-only. digest must match the listed module. Missing plugin returns 404 not_found, changed digest returns 409 plugin_changed, and invalid plugins return 409 plugin_unusable; errors write nothing."
-      parameters:
-        - $ref: "#/components/parameters/WorkInfoPluginId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ApproveWorkInfoPluginRequest"
-      responses:
-        "200":
-          description: "Approved plugin"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/WorkInfoPlugin"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-    delete:
-      operationId: revokeWorkInfoPluginApproval
-      summary: "Revoke work-info plugin approval"
-      description: "Owner-only. Missing plugins return 404 not_found; already-unapproved plugins return 200."
-      parameters:
-        - $ref: "#/components/parameters/WorkInfoPluginId"
-      responses:
-        "200":
-          description: "Plugin with approval revoked"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/WorkInfoPlugin"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/work-info-plugins/{id}/enabled:
-    put:
-      operationId: setWorkInfoPluginEnabled
-      summary: "Switch a plugin on or off"
-      description: "Owner-only. A switched-off plugin keeps its approval, settings and link order, but every run returns 409 plugin_disabled, link fetches skip it, and results fetched before switching off can no longer be applied. Switching on again needs no new approval. The bundled plugin can be switched off too. Missing plugins return 404 not_found; repeating the current state returns 200 without changes."
-      parameters:
-        - $ref: "#/components/parameters/WorkInfoPluginId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SetWorkInfoPluginEnabledRequest"
-      responses:
-        "200":
-          description: "Plugin with its new switch"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/WorkInfoPlugin"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/work-info-plugins/{id}/settings:
-    put:
-      operationId: setWorkInfoPluginSettings
-      summary: "Save work-info plugin settings"
-      description: "Owner-only. Updates each supplied values key; null or empty strings clear it, omitted keys remain. Approval is unchanged. Undeclared keys or values over 2000 characters return 400 invalid_request; missing plugins return 404 not_found; invalid plugins return 409 plugin_unusable. Errors write nothing. Secret settings return only set."
-      parameters:
-        - $ref: "#/components/parameters/WorkInfoPluginId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SetWorkInfoPluginSettingsRequest"
-      responses:
-        "200":
-          description: "Updated plugin"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/WorkInfoPlugin"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-
-  /api/work-info-plugins/{id}/last-run:
-    get:
-      operationId: getWorkInfoPluginLastRun
-      summary: "Read stderr from the latest work-info plugin run"
-      description: "Owner-only. Returns the first 64 KiB of the current module's latest stderr, replacing that run's secret-setting values with [secret]. No retained run returns {}. Replaced modules show only subsequent runs. Missing plugins return 404 not_found."
-      parameters:
-        - $ref: "#/components/parameters/WorkInfoPluginId"
-      responses:
-        "200":
-          description: "Latest run; run is absent when none is retained"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/WorkInfoPluginLastRun"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/work-info-plugins/{id}/search:
-    post:
-      operationId: searchWorkInfo
-      summary: "Search for works with a work-info plugin"
-      description: "Owner-only. Runs an approved plugin's search once and returns candidate ID, page URL, title and optional plain-text description. Trimmed query must be 1–200 characters or returns 400 invalid_request. A person plugin returns 409 plugin_kind_mismatch; undeclared search returns 409 operation_unsupported. See Run failures in docs/design-docs/work-info-plugins.md for execution errors."
-      parameters:
-        - $ref: "#/components/parameters/WorkInfoPluginId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/WorkInfoSearchRequest"
-      responses:
-        "200":
-          description: "Search candidates"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/WorkInfoSearchResult"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "502":
-          $ref: "#/components/responses/PluginFailed"
-        "503":
-          $ref: "#/components/responses/PluginBusy"
-        "504":
-          $ref: "#/components/responses/PluginTimedOut"
-
-  /api/work-info-fill-targets:
-    post:
-      operationId: listWorkInfoFillTargets
-      summary: "List the videos a selection fill searches for"
-      description: "Owner-only. Resolves videoIds plus the current member videos of smartFolderIds under the same 1–20,000 distinct-video limit as updateVideoTags and returns, in request order, the first video of each user-data key with its title and the words a fill searches with: the key's work code, or the title without one. With read VVMDMs' videos or smart folders in the selection, this node's targets come first, then each link's in slot order in their remote ids; a link that does not answer returns 503 with peer_unreachable."
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/WorkInfoFillTargetsRequest"
-      responses:
-        "200":
-          description: "Fill targets"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/WorkInfoFillTargetList"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
-  /api/work-info-plugins/{id}/person-search:
-    post:
-      operationId: searchPeopleWithPlugin
-      summary: "Search for people with a person plugin"
-      description: "Owner-only. Runs an approved person plugin's search once and returns candidates, each an external ID (source and id) with a name, a page URL and an optional plain-text description. Trimmed query must be 1–200 characters or returns 400 invalid_request. A work-info plugin returns 409 plugin_kind_mismatch; the other errors are searchWorkInfo's."
-      parameters:
-        - $ref: "#/components/parameters/WorkInfoPluginId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/WorkInfoSearchRequest"
-      responses:
-        "200":
-          description: "Search candidates"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PersonPluginSearchResult"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "502":
-          $ref: "#/components/responses/PluginFailed"
-        "503":
-          $ref: "#/components/responses/PluginBusy"
-        "504":
-          $ref: "#/components/responses/PluginTimedOut"
-
-  /api/videos/{id}/work-info-fetches:
-    post:
-      operationId: fetchWorkInfo
-      summary: "Fetch video work information with a plugin"
-      description: "Owner-only. Runs approved pluginId fetch once with a trimmed 1–200 character id from search or owner input, or with a link. Even URL-shaped IDs are passed unchanged; VV does not fetch them as URLs. A link must be an http or https URL (else 400 invalid_request) that one of the plugin's domains matches (else 400 work_info_link_unsupported), checked before the plugin runs; both or neither of id and link is 400 invalid_request. Retains the result in memory for ten minutes and returns 201 without changing the video. Missing/invalid id returns 400 invalid_request. Includes title only if it passes display-name rules. People and organizations carry their fetch-time match. Missing video returns 404 not_found; a person plugin returns 409 plugin_kind_mismatch; undeclared fetch returns 409 operation_unsupported. See Run failures in docs/design-docs/work-info-plugins.md."
-      parameters:
-        - $ref: "#/components/parameters/VideoId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/WorkInfoFetchRequest"
-      responses:
-        "201":
-          description: "Fetch result"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/WorkInfoFetch"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "502":
-          $ref: "#/components/responses/PluginFailed"
-        "503":
-          $ref: "#/components/responses/PluginBusy"
-        "504":
-          $ref: "#/components/responses/PluginTimedOut"
-
-  /api/videos/{id}/work-info-fetches/{fetchId}/apply:
-    post:
-      operationId: applyWorkInfoFetch
-      summary: "Apply selected fetched fields to a video"
-      description: "Owner-only. Atomically saves selected fields: title as display name, tags as tentative assignments, others merged into work information. After commit, cover uses uploaded-image validation/application; failure preserves the thumbnail and reports skipped invalid. With coverByPage, cover is checked like the other fields but not applied. Invalid values, excess entries and ambiguous people/organizations are skipped. A successful result is consumed. Invalid or rejected tag names are reported in skippedTags without assignment. Optional tags selects fetched names and limits skippedTags to that selection. people, organizations, urls and externalIds append the chosen entries and values, and the linked people's empty profile fields fill from theirs. An empty selection, a field without a value, a role, urls or externalIds in fields, a position or value the result lacks, empty/unknown tag selections, tags without fields containing tags, or cover without a coverIndex among covers return 400 invalid_request. Missing video or mismatched result video returns 404 not_found. Expired/unknown results or plugin replacement, revocation or deletion after fetch return 409 work_info_fetch_stale. These errors write nothing. Emits a video event after commit."
-      parameters:
-        - $ref: "#/components/parameters/VideoId"
-        - $ref: "#/components/parameters/WorkInfoFetchId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ApplyWorkInfoFetchRequest"
-      responses:
-        "200":
-          description: "Updated video, unassigned tag names and skipped work-info values"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/WorkInfoFetchApplied"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-
-  /api/videos/{id}/work-info-fetches/{fetchId}/covers/{index}:
-    get:
-      operationId: getWorkInfoFetchCover
-      summary: "Return one of the fetched cover images"
-      description: "Owner-only. Returns the cover at index among those VV fetched from the plugin's URLs and retained with the result, keeping the browser from contacting external sites. Missing, expired or mismatched-video results, or an index outside covers, return 404 not_found. Uses Cache-Control: no-store."
-      parameters:
-        - $ref: "#/components/parameters/VideoId"
-        - $ref: "#/components/parameters/WorkInfoFetchId"
-        - name: index
-          in: path
-          required: true
-          description: "Position in the result's covers"
-          schema:
-            type: integer
-            minimum: 0
-      responses:
-        "200":
-          description: "Cover image"
-          content:
-            image/png:
-              schema:
-                type: string
-                format: binary
-            image/jpeg:
-              schema:
-                type: string
-                format: binary
-            image/webp:
-              schema:
-                type: string
-                format: binary
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/videos/{id}/work-info-fetches/{fetchId}/people/{index}/image:
-    get:
-      operationId: getWorkInfoFetchPersonImage
-      summary: "Return a fetched person's image"
-      description: "Owner-only. Returns the image VV fetched for the person at index in the result's people, kept with the result like the cover. Missing, expired or mismatched-video results return 404 not_found; an index without a kept image, or outside people, returns 404 person_image_not_found. Uses Cache-Control: no-store."
-      parameters:
-        - $ref: "#/components/parameters/VideoId"
-        - $ref: "#/components/parameters/WorkInfoFetchId"
-        - name: index
-          in: path
-          required: true
-          description: "Position in the result's people"
-          schema:
-            type: integer
-            minimum: 0
-      responses:
-        "200":
-          description: "Person image"
-          content:
-            image/png:
-              schema:
-                type: string
-                format: binary
-            image/jpeg:
-              schema:
-                type: string
-                format: binary
-            image/webp:
-              schema:
-                type: string
-                format: binary
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -4117,14 +3063,13 @@ paths:
     get:
       operationId: listPeople
       summary: "List people"
-      description: "Owner-only. q substring-matches any of the names, ordered by sort. limit enables pagination with nextCursor; otherwise returns all matches. favorite=true keeps only favorite people, and provisional keeps only provisional or only named people. Provisional people follow every named person in natural-name order, including as the tie-break of the other sorts."
+      description: "Owner-only. q substring-matches any of the names, ordered by sort. limit enables pagination with nextCursor; otherwise returns all matches. favorite=true keeps only favorite people. Provisional people follow every named person in natural-name order, including as the tie-break of the other sorts."
       parameters:
         - $ref: "#/components/parameters/CreditQuery"
         - $ref: "#/components/parameters/CreditSort"
         - $ref: "#/components/parameters/CreditCursor"
         - $ref: "#/components/parameters/CreditLimit"
         - $ref: "#/components/parameters/CreditFavorite"
-        - $ref: "#/components/parameters/CreditProvisional"
       responses:
         "200":
           description: "People"
@@ -4159,19 +3104,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-    delete:
-      operationId: clearPeople
-      summary: "Delete every person and all face data"
-      description: "Owner-only. Deletes every person, with their names, credits on videos, faces and profiles, and every face appearance and candidate, in one transaction. Videos already analysed for faces are left to be analysed again, and while face recognition is on every video is queued. Smart folders whose rule names a person then match nothing. See docs/design-docs/face-recognition.md."
-      responses:
-        "200":
-          description: "What was deleted and queued"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PeopleCleared"
-        "403":
-          $ref: "#/components/responses/Forbidden"
 
   /api/people/{id}:
     get:
@@ -4284,7 +3216,7 @@ paths:
     put:
       operationId: uploadPersonImage
       summary: "Set a person's face from an uploaded image"
-      description: "Owner-only. Accepts multipart `image` (PNG, JPEG or static WebP) under the thumbnail upload's limits: 64 MiB with 1 MiB additional multipart overhead, and 120 million pixels. Fits it to at most 800 px on its long side, stores it as JPEG, replacing any earlier face, and returns Person with a new imageRevision. A body over the byte limit returns 413 person_image_too_large with limit. Unsupported, animated, unreadable or over-pixel images return 400 person_image_invalid. The image is stored whatever face recognition finds in it. Missing person returns 404 person_not_found. Errors write nothing. After the body arrives, fitting continues despite disconnect, with a five-minute limit."
+      description: "Owner-only. Accepts multipart `image` (PNG, JPEG or static WebP) under the thumbnail upload's limits: 64 MiB with 1 MiB additional multipart overhead, and 120 million pixels. Fits it to at most 800 px on its long side, stores it as JPEG, replacing any earlier face, and returns Person with a new imageRevision. A body over the byte limit returns 413 person_image_too_large with limit. Unsupported, animated, unreadable or over-pixel images return 400 person_image_invalid. Missing person returns 404 person_not_found. Errors write nothing. After the body arrives, fitting continues despite disconnect, with a five-minute limit."
       parameters:
         - $ref: "#/components/parameters/PersonId"
       requestBody:
@@ -4326,370 +3258,17 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /api/people/{id}/face-candidates:
-    get:
-      operationId: listFaceCandidates
-      summary: "List a person's face candidates"
-      description: "Owner-only. Open (not dismissed) face candidate pairs the person takes part in, and the people the live ranking of listSimilarPeople puts at or over the recognizer's Candidate threshold when one of the two is provisional and no pair row exists, highest similarity first, each as the other person; confirming or dismissing such a person stores the pair first. Missing person returns 404 person_not_found."
-      parameters:
-        - $ref: "#/components/parameters/PersonId"
-      responses:
-        "200":
-          description: "Open pairs"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FaceCandidateList"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/people/{id}/face-candidates/{otherId}/confirm:
-    post:
-      operationId: confirmFaceCandidate
-      summary: "Merge a face candidate pair"
-      description: "Owner-only; no body. Merges otherId into id through the ordinary merge, or id into otherId when only otherId has a canonical name, and returns the merged person; the pair may be stored in either order. When the merged person had no canonical name and holds no external ID, the merge is recorded as a face_merge entry decided by the owner and undoActivityId names it, so undoActivity takes the merge back; a merged person with an external ID is merged without one, since the undo cannot restore the ID. No open pair of these two people returns 404 face_candidate_not_found; merge limits fail as mergePeople does."
-      parameters:
-        - $ref: "#/components/parameters/PersonId"
-        - $ref: "#/components/parameters/FaceCandidateOtherId"
-      responses:
-        "200":
-          description: "Merged person"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FaceCandidateConfirmation"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/people/{id}/face-candidates/{otherId}/dismiss:
-    post:
-      operationId: dismissFaceCandidate
-      summary: "Dismiss a face candidate pair"
-      description: "Owner-only; no body. Marks the open pair of id and otherId, in either order, dismissed; a later analysis or face image never offers it again. No open pair of these two people returns 404 face_candidate_not_found."
-      parameters:
-        - $ref: "#/components/parameters/PersonId"
-        - $ref: "#/components/parameters/FaceCandidateOtherId"
-      responses:
-        "204":
-          description: "Dismissed"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/people/{id}/face-candidates/{otherId}/reopen:
-    post:
-      operationId: reopenFaceCandidate
-      summary: "Take back the dismissal of a face candidate pair"
-      description: "Owner-only; no body. For undoing \"Not the same\": marks the dismissed pair of id and otherId, in either order, open again, so it is offered as before. No dismissed pair of these two people returns 404 face_candidate_not_found."
-      parameters:
-        - $ref: "#/components/parameters/PersonId"
-        - $ref: "#/components/parameters/FaceCandidateOtherId"
-      responses:
-        "204":
-          description: "Reopened"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/people/{id}/appearances:
-    get:
-      operationId: listPersonAppearances
-      summary: "List a person's face appearances"
-      description: "Owner-only. The person's appearances that are not dropped. sort newest (default) puts the newest video (by added time) first, then by descending appearance ID; appearances whose content key no video has follow every appearance with a video. sort leastSimilar puts the appearances least like the person's other faces first, then any that cannot be compared in the newest order; sort mostSimilar puts the most alike first, with the same tail. Each appearance carries its similarity when it can be compared. limit enables pagination with nextCursor; otherwise returns all. Missing person returns 404 person_not_found; an unreadable cursor, or one from another sort, returns 400 invalid_request with reason invalid_cursor."
-      parameters:
-        - $ref: "#/components/parameters/PersonId"
-        - name: sort
-          in: query
-          description: "newest (default), leastSimilar or mostSimilar"
-          schema:
-            type: string
-            enum: [newest, leastSimilar, mostSimilar]
-        - name: cursor
-          in: query
-          description: "Opaque nextCursor from the previous response; ignored without limit"
-          schema:
-            type: string
-        - name: limit
-          in: query
-          description: "Page size; omit for all appearances without nextCursor"
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 200
-      responses:
-        "200":
-          description: "Appearances"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FaceAppearanceList"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/people/{id}/similar-people:
-    get:
-      operationId: listSimilarPeople
-      summary: "List people whose faces look like some of a person's faces"
-      description: "Owner-only. Ranks the other people by how close their faces are to the mean of the listed appearances of id, or of all of its appearances without appearanceId: each person is compared by the face image's vector and by the mean of their faces in videos, whichever is closer, most similar first. Each item carries the face count, up to four appearances with a crop and the title of the first appearance's video, so unnamed people can be told apart. Appearances id lacks are ignored; with none left the list is empty. Missing person returns 404 person_not_found."
-      parameters:
-        - $ref: "#/components/parameters/PersonId"
-        - name: appearanceId
-          in: query
-          description: "Appearances of the person to compare; repeat for several"
-          schema:
-            type: array
-            maxItems: 200
-            items:
-              type: integer
-              format: int64
-              minimum: 1
-          style: form
-          explode: true
-        - name: limit
-          in: query
-          description: "At most this many people; default 8"
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 50
-      responses:
-        "200":
-          description: "People, most similar first"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SimilarPersonList"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/people/{id}/appearances/move:
-    post:
-      operationId: moveFaceAppearances
-      summary: "Move face appearances to another person"
-      description: "Owner-only. For \"Move to person\": in one transaction moves the listed appearances of id to targetId, with each video's performer credit of id unless another appearance of id in the same work still links it; a target already credited keeps its own credit, and the response's restoreCredits lists those works with the position id's credit had. Passing them back as restoreCredits with the reverse move (Undo) keeps the original target's credit in those works and puts id's back at its position. Returns the target and restoreCredits. A provisional id left with no credit and no face that is not dropped, and holding no external ID, is merged into targetId as a face_merge entry decided by the owner, which undoActivityId names; Undo takes that merge back before the reverse move. Missing person or target returns 404 person_not_found; targetId equal to id returns 400 invalid_request; any appearance that is dropped or linked to another person returns 404 face_appearance_not_found and moves none."
-      parameters:
-        - $ref: "#/components/parameters/PersonId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/FaceAppearanceMoveRequest"
-      responses:
-        "200":
-          description: "The person the faces moved to, with the credits only the reverse move can put back"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FaceAppearanceMove"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/people/{id}/appearances/split:
-    post:
-      operationId: splitFaceAppearances
-      summary: "Split several face appearances into one new person"
-      description: "Owner-only. For \"Not this person\" on a selection: as splitFaceAppearance, with every listed appearance moving to one new provisional person whose face is the first appearance's crop, in one transaction. Returns the new person. Missing person returns 404 person_not_found; any appearance that is dropped or linked to another person returns 404 face_appearance_not_found and splits none."
-      parameters:
-        - $ref: "#/components/parameters/PersonId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/FaceAppearanceSplitRequest"
-      responses:
-        "201":
-          description: "The new provisional person"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Person"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/people/{id}/appearances/{appearanceId}/split:
-    post:
-      operationId: splitFaceAppearance
-      summary: "Split a face appearance into a new person"
-      description: "Owner-only; no body. For \"Not this person\": in one transaction creates a provisional person whose face is the appearance's crop, moves the appearance to it, moves the video's performer credit of id to it unless another appearance of id in the same work still links that credit, and dismisses the pair of the two people so no automatic rule or candidate joins them again. Returns the new person. Missing person returns 404 person_not_found; an appearance that is dropped or linked to another person returns 404 face_appearance_not_found."
-      parameters:
-        - $ref: "#/components/parameters/PersonId"
-        - $ref: "#/components/parameters/FaceAppearanceId"
-      responses:
-        "201":
-          description: "The new provisional person"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Person"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/face-appearances/{id}/crop:
-    get:
-      operationId: getFaceAppearanceCrop
-      summary: "Return a face appearance's crop"
-      description: "Owner-only. Returns the appearance's face crop as JPEG with `Cache-Control: private, max-age=86400`, since a crop is never rewritten and a new appearance gets a new ID. A missing appearance, one whose person was deleted, or one without a crop returns 404 not_found."
-      parameters:
-        - name: id
-          in: path
-          required: true
-          description: "Face appearance ID"
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-      responses:
-        "200":
-          description: "Crop"
-          content:
-            image/jpeg:
-              schema:
-                type: string
-                format: binary
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/people/{id}/plugin-fetches:
-    post:
-      operationId: fetchPersonWithPlugin
-      summary: "Fetch a person's information with a person plugin"
-      description: "Owner-only. Runs approved person plugin pluginId's fetch once and retains the result in memory for ten minutes without changing the person. source and id come together, from a search candidate; link fetches by that link and returns 400 person_link_unsupported before running when its host matches none of the plugin's domains. With neither, VV sends the person's first stored external ID, in (source, value) order, whose source the plugin declares; without one, the person's only link the plugin handles, after keeping once links that differ only in scheme, host case or a trailing slash; it returns 409 person_link_ambiguous with the choices in links when several remain, and 409 person_external_id_missing when there is no such ID or link, both before running. For a person of the paired node, this node's plugin runs and the peer gives the person's IDs and links; the result's images and apply are answered here too. Missing person returns 404 person_not_found; missing plugin 404 not_found; a work-info plugin 409 plugin_kind_mismatch; only one of source and id, an undeclared source, an id outside 1–200 characters after trimming, a link that is not an http or https URL, link with source or id, or a link the plugin no longer handles when it runs 400 invalid_request. See Run failures in docs/design-docs/work-info-plugins.md."
-      parameters:
-        - $ref: "#/components/parameters/PersonId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PersonPluginFetchRequest"
-      responses:
-        "201":
-          description: "Fetch result"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PersonPluginFetch"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "502":
-          $ref: "#/components/responses/PluginFailed"
-        "503":
-          $ref: "#/components/responses/PluginBusy"
-        "504":
-          $ref: "#/components/responses/PluginTimedOut"
-
-  /api/people/{id}/plugin-fetches/{fetchId}/images/{index}:
-    get:
-      operationId: getPersonPluginFetchImage
-      summary: "Return one of a person fetch's images"
-      description: "Owner-only. Returns the image at index among those VV fetched from the plugin's URLs and kept with the result. Missing, expired or another person's results return 404 not_found; an index outside the kept images returns 404 person_image_not_found. Uses Cache-Control: no-store."
-      parameters:
-        - $ref: "#/components/parameters/PersonId"
-        - $ref: "#/components/parameters/WorkInfoFetchId"
-        - name: index
-          in: path
-          required: true
-          description: "Zero-based index among the kept images"
-          schema:
-            type: integer
-            minimum: 0
-      responses:
-        "200":
-          description: "Person image"
-          content:
-            image/png:
-              schema:
-                type: string
-                format: binary
-            image/jpeg:
-              schema:
-                type: string
-                format: binary
-            image/webp:
-              schema:
-                type: string
-                format: binary
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
-  /api/people/{id}/plugin-fetches/{fetchId}/apply:
-    post:
-      operationId: applyPersonPluginFetch
-      summary: "Apply selected items of a person fetch"
-      description: "Owner-only. Atomically writes the selected profile fields, replacing stored values, and appends the chosen names, external IDs and links the person lacks, in the fetched order and up to 50, 20 and 100; a provisional person's first appended name becomes its display name; after commit, the image at imageIndex replaces the person's face. Invalid values, entries over the limits and external IDs another person holds are skipped, and no people are merged. A successful result is consumed. For a person of the paired node, this node rechecks its plugin, the peer writes the values, and the image is uploaded to the peer as the face; an unreachable peer returns 503 service_unavailable and keeps the result. An empty selection, aliases in the body, names, externalIds or profile.links in items, an item or value the result lacks, or image without an imageIndex among the kept images return 400 invalid_request. A person deleted or merged away returns 404 person_not_found. Expired, unknown or another person's results, or plugin replacement, revocation or deletion after the fetch, return 409 work_info_fetch_stale. These errors write nothing."
-      parameters:
-        - $ref: "#/components/parameters/PersonId"
-        - $ref: "#/components/parameters/WorkInfoFetchId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ApplyPersonPluginFetchRequest"
-      responses:
-        "200":
-          description: "Updated person and skipped values"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PersonPluginFetchApplied"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-
   /api/organizations:
     get:
       operationId: listOrganizations
       summary: "List organizations"
-      description: "Owner-only. q substring-matches any of the names, ordered by sort. limit enables pagination with nextCursor; otherwise returns all matches. favorite keeps favorite organizations; provisional returns 400 invalid_request."
+      description: "Owner-only. q substring-matches any of the names, ordered by sort. limit enables pagination with nextCursor; otherwise returns all matches. favorite keeps favorite organizations."
       parameters:
         - $ref: "#/components/parameters/CreditQuery"
         - $ref: "#/components/parameters/CreditSort"
         - $ref: "#/components/parameters/CreditCursor"
         - $ref: "#/components/parameters/CreditLimit"
         - $ref: "#/components/parameters/CreditFavorite"
-        - $ref: "#/components/parameters/CreditProvisional"
       responses:
         "200":
           description: "Organizations"
@@ -4826,7 +3405,7 @@ paths:
     put:
       operationId: uploadOrganizationImage
       summary: "Set an organization's logo from an uploaded image"
-      description: "Owner-only. Takes, fits and stores the image as uploadPersonImage does, with the same limits and errors, and returns Organization with a new imageRevision. No face recognition runs on a logo. Missing organization returns 404 organization_not_found."
+      description: "Owner-only. Takes, fits and stores the image as uploadPersonImage does, with the same limits and errors, and returns Organization with a new imageRevision. Missing organization returns 404 organization_not_found."
       parameters:
         - $ref: "#/components/parameters/OrganizationId"
       requestBody:
@@ -4991,7 +3570,7 @@ paths:
     post:
       operationId: applyVideoEdits
       summary: "Apply one bulk edit to selected videos"
-      description: "Owner-only. Applies every present part to videoIds plus the current member videos of smartFolderIds, under the same 1–20,000 distinct-video limit as updateVideoTags, in one transaction; videos sharing a user-data key change together. tags.add attaches by ID or by name (resolving synonyms and creating a missing tag), tags.remove detaches manual attachments by ID; credits follows VideoCreditEdit; dates sets each listed kind, null clearing it; public sets visibility and ends guest streams of videos made private. Other values stay as they are. A request without any change returns 400 invalid_request. Errors write nothing: a missing tag returns 404 tag_not_found, a missing credit 404 person_not_found or organization_not_found, and an invalid value 400 with `field` at its location in the request, such as credits[0].ids[1] or dates[0].date. Emits the same events and activity as the single-part endpoints. Ids at or above 2^40 name the paired VVMDM's videos and smart folders: the request splits by node, applies the local part first in one transaction and then the peer's part in one forwarded request, and a smart folder of either node adds the other node's videos matching its rule. The limit counts both nodes' resolved videos together. Tags, people and organizations go to the other node by name, created there when missing; a provisional person, which has no name, with a target on the other node returns 400 invalid_request with provisional_person_remote at its field. applied counts both nodes and remote reports the peer's part, with the peer's video ids that were not changed when it failed. merges run after the other parts in the same local transaction and only on this node: each source still provisional is merged into its into person as confirmFaceCandidate does, with undoActivityId when the merge can be undone; a source that no longer exists or has been named since is skipped and listed in skippedPersonIds. A missing into returns 404 person_not_found and a merge id at or above 2^40 returns 400 invalid_request with provisional_person_remote, both at merges[i]. See docs/design-docs/bulk-editing.md."
+      description: "Owner-only. Applies every present part to videoIds plus the current member videos of smartFolderIds, under the same 1–20,000 distinct-video limit as updateVideoTags, in one transaction; videos sharing a user-data key change together. tags.add attaches by ID or by name (resolving synonyms and creating a missing tag), tags.remove detaches manual attachments by ID; credits follows VideoCreditEdit; dates sets each listed kind, null clearing it; public sets visibility and ends guest streams of videos made private. Other values stay as they are. A request without any change returns 400 invalid_request. Errors write nothing: a missing tag returns 404 tag_not_found, a missing credit 404 person_not_found or organization_not_found, and an invalid value 400 with `field` at its location in the request, such as credits[0].ids[1] or dates[0].date. Emits the same events and activity as the single-part endpoints. Ids at or above 2^40 name the paired VVMDM's videos and smart folders: the request splits by node, applies the local part first in one transaction and then the peer's part in one forwarded request, and a smart folder of either node adds the other node's videos matching its rule. The limit counts both nodes' resolved videos together. Tags, people and organizations go to the other node by name, created there when missing; a provisional person, which has no name, with a target on the other node returns 400 invalid_request with provisional_person_remote at its field. applied counts both nodes and remote reports the peer's part, with the peer's video ids that were not changed when it failed. See docs/design-docs/bulk-editing.md."
       requestBody:
         required: true
         content:
@@ -5011,87 +3590,6 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           description: "A tag or credit no longer exists (tag_not_found, person_not_found or organization_not_found)"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-
-  /api/video-edits/provisional-matches:
-    post:
-      operationId: matchProvisionalPeople
-      summary: "Tell which provisional performers of selected videos are which added people"
-      description: "Owner-only. Resolves videoIds plus the current member videos of smartFolderIds as summarizeVideoEdits does, reading this node's videos only. Lists each provisional person credited as a performer of a resolved video: alone is true when the person is the only provisional performer of at least one of those videos, coPerformers lists the other provisional performers they share a video with, and similarTo lists the personIds whose face, or the mean of whose faces in videos, reaches the recognizer's merge threshold against the mean of the provisional person's faces, most similar first, leaving out the person themself and a pair the owner dismissed; personIds may list the provisional performers themselves, so the editor can follow one face to another. Items are in ID order. Missing personIds are ignored. Uses `Cache-Control: no-store`. See docs/design-docs/bulk-editing.md."
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ProvisionalMatchRequest"
-      responses:
-        "200":
-          description: "Provisional performers"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ProvisionalMatches"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
-  /api/video-code-edits/summary:
-    post:
-      operationId: summarizeVideoCodeEdits
-      summary: "List the code rows of selected videos"
-      description: "Owner-only. Resolves videoIds plus the current member videos of smartFolderIds, as summarizeVideoEdits does, under a limit of 1–1,000 distinct videos counted before bundling; over it returns 400 too_many_videos with limit 1000. Returns one row per user-data key of the resolved videos in the library, in the order the videos were first listed. A row's video is the owner list item of the key's shown video (a bundle's representative) and code the key's current code, absent when there is none. Uses `Cache-Control: no-store`. Ids at or above 2^40 name the paired VVMDM's videos and smart folders: the request splits by node and reads each node's rows, and a smart folder of either node adds the other node's videos matching its rule. The limit counts both nodes' resolved videos together. This node's rows come first; when the peer does not answer, the rows cover this node's videos only."
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/VideoTagsSummaryRequest"
-      responses:
-        "200":
-          description: "Rows"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/VideoCodeEditSummary"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-
-  /api/video-code-edits:
-    post:
-      operationId: applyVideoCodeEdits
-      summary: "Write one code per selected video"
-      description: "Owner-only. Replaces only the code of each item's user-data key, keeping the key's other work information, in one transaction. The code itself is last-write-wins. Errors write nothing and name the item in `field`: 400 invalid_request for no items, over 1,000 items, a repeated videoId (items[i].videoId) or a second item on a key an earlier item already writes (items[i].videoId); 400 work_info_empty, work_info_too_long or work_info_control_characters at items[i].code; 404 video_not_found at items[i].videoId for a missing, hidden or merged video; 409 content_changed at items[i].contentVersion when the video's contentVersion differs from the item's. A missing video is reported before a changed one. Emits the same events as setVideoWorkInfo for every video of each changed key and writes no activity. Uses `Cache-Control: no-store`. Items whose videoId is at or above 2^40 name the paired VVMDM's videos: the local items are applied first in one transaction, then the peer's in one forwarded request; applied counts both nodes and remote reports the peer's part, with the peer's video ids that were not changed when it failed."
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/VideoCodeEditRequest"
-      responses:
-        "200":
-          description: "Applied result"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/VideoCodeEditResponse"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          description: "A video no longer exists (video_not_found)"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: "A video's content changed (content_changed)"
           content:
             application/json:
               schema:
@@ -5638,7 +4136,7 @@ paths:
     post:
       operationId: retryActivity
       summary: "Retry an activity operation"
-      description: "Owner-only. Starts a retry with 202, creating a new record and closing this one; version_judgement instead keeps its record and returns to running. import requeues failed stages; scan starts a manual scan of all folders. Missing record returns 404 not_found; unavailable retry, a pipeline record or missing subject returns 409 activity_not_retryable; active scans return scan_in_progress; disabled auto-tagging returns auto_tagging_off; face_analysis queues the video again, and disabled face recognition returns face_recognition_off."
+      description: "Owner-only. Starts a retry with 202, creating a new record and closing this one; version_judgement instead keeps its record and returns to running. import requeues failed stages; scan starts a manual scan of all folders. Missing record returns 404 not_found; unavailable retry, a pipeline record or missing subject returns 409 activity_not_retryable; active scans return scan_in_progress."
       parameters:
         - $ref: "#/components/parameters/ActivityId"
       responses:
@@ -5682,15 +4180,9 @@ paths:
     post:
       operationId: undoActivity
       summary: "Undo an automatic decision"
-      description: "Owner-only. Reverts the decision and returns an owner undo record. If the owner already changed state, outcome is already_reverted. Undoing a face_merge also dismisses the face candidate pair of its two people. Missing activity, a tag not assigned by its auto_tag action or a link not made by its face_analysis action returns 404 not_found. Unsupported (including pipeline records), already-undone records/tags/links return 409 activity_not_undoable."
+      description: "Owner-only. Reverts the decision and returns an owner undo record. If the owner already changed state, outcome is already_reverted. Missing activity returns 404 not_found. Unsupported (including pipeline records) and already-undone records return 409 activity_not_undoable."
       parameters:
         - $ref: "#/components/parameters/ActivityId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ActivityUndoRequest"
       responses:
         "200":
           description: "Owner undo record"
@@ -6747,13 +5239,6 @@ components:
       schema:
         type: integer
         format: int64
-    ThumbnailEditId:
-      name: editId
-      in: path
-      required: true
-      description: "Thumbnail-edit session ID"
-      schema:
-        type: string
     VideoGroupContext:
       name: group
       in: query
@@ -6907,24 +5392,6 @@ components:
         type: integer
         format: int64
         minimum: 1
-    WorkInfoPluginId:
-      name: id
-      in: path
-      required: true
-      description: "Work-info plugin ID"
-      schema:
-        type: integer
-        format: int64
-        minimum: 1
-    WorkInfoFetchId:
-      name: fetchId
-      in: path
-      required: true
-      description: "Fetch result ID"
-      schema:
-        type: string
-        minLength: 1
-        maxLength: 64
     GroupId:
       name: id
       in: path
@@ -6970,15 +5437,6 @@ components:
         type: integer
         format: int64
         minimum: 1
-    VideoTagId:
-      name: tagId
-      in: path
-      required: true
-      description: "Assigned video-tag ID"
-      schema:
-        type: integer
-        format: int64
-        minimum: 1
     TagId:
       name: id
       in: path
@@ -7002,25 +5460,6 @@ components:
       in: path
       required: true
       description: "Person ID"
-      schema:
-        type: integer
-        format: int64
-        minimum: 1
-    FaceAppearanceId:
-      name: appearanceId
-      in: path
-      required: true
-      description: "ID of the face appearance"
-      schema:
-        type: integer
-        format: int64
-        minimum: 1
-    FaceCandidateOtherId:
-      name: otherId
-      in: path
-      required: true
-      description: "ID of the other person of the pair"
-      x-vv-entity: person
       schema:
         type: integer
         format: int64
@@ -7068,12 +5507,6 @@ components:
       schema:
         type: boolean
         default: false
-    CreditProvisional:
-      name: provisional
-      in: query
-      description: "People only: true keeps provisional people (no canonical name), false keeps named people; omit for both. Combined with q and favorite by AND, and total counts the matches. Any value on an organization list returns 400 invalid_request."
-      schema:
-        type: boolean
     FolderRootId:
       name: rootId
       in: path
@@ -7124,12 +5557,6 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
-    PluginTooLarge:
-      description: "Plugin module exceeds limit"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
     ImageSearchTooLarge:
       description: "Uploaded image search file exceeds a limit (reason image_search_too_large, limit)"
       content:
@@ -7138,30 +5565,6 @@ components:
             $ref: "#/components/schemas/Error"
     PersonImageTooLarge:
       description: "Uploaded person image body exceeds the byte limit (reason person_image_too_large, limit)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-    PluginFailed:
-      description: "Plugin execution failed (reason, pluginMessage, host)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-    PluginBusy:
-      description: "Another plugin run did not release a slot"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-    PluginTimedOut:
-      description: "Plugin execution stopped after exceeding 30 seconds"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-    ProviderFailed:
-      description: "Image-edit provider (ComfyUI) rejected input upload or run submission"
       content:
         application/json:
           schema:
@@ -7432,26 +5835,6 @@ components:
         lanAccess:
           type: boolean
 
-    PluginProxySettings:
-      type: object
-      required: [url]
-      additionalProperties: false
-      description: "Proxy for work-info plugin requests"
-      properties:
-        url:
-          type: string
-          maxLength: 2048
-          x-vv-secret: true
-          description: "Saved URL with http, https or socks5 scheme, host, optional port/userinfo, and no path/query. Empty string disables the proxy."
-    UpdatePluginProxySettingsRequest:
-      type: object
-      required: [url]
-      additionalProperties: false
-      properties:
-        url:
-          type: string
-          description: "URL to save, following PluginProxySettings.url; empty string disables the proxy"
-
     AutoImportSettings:
       type: object
       required: [enabled, watch]
@@ -7506,13 +5889,13 @@ components:
             $ref: "#/components/schemas/BackgroundActivity"
         groups:
           type: array
-          description: "One entry per group, always in the order scan, import, auto_tag, face, version_judge, backfill"
+          description: "One entry per group, always in the order scan, import, version_judge, backfill"
           items:
             $ref: "#/components/schemas/BackgroundGroup"
 
     BackgroundGroupName:
       type: string
-      enum: [scan, import, auto_tag, face, version_judge, backfill]
+      enum: [scan, import, version_judge, backfill]
       description: "What background work is shown as: a scan, or the jobs of one feature"
 
     BackgroundActivity:
@@ -7590,29 +5973,6 @@ components:
       properties:
         enabled:
           type: boolean
-
-    AutoTaggingSettings:
-      type: object
-      required: [enabled, afterImport, threshold, tentativeThreshold, queue]
-      additionalProperties: false
-      description: "Auto-tagging settings and queue counts; see docs/design-docs/auto-tagging.md"
-      properties:
-        enabled:
-          type: boolean
-          description: "Enable classification; when off, no judgement starts and Ollama is not contacted. Defaults to false."
-        afterImport:
-          type: boolean
-          description: "Classify automatically after import when enabled; defaults to false"
-        threshold:
-          type: number
-          format: double
-          description: "Minimum probability for confirmed assignment; defaults to 0.8"
-        tentativeThreshold:
-          type: number
-          format: double
-          description: "Minimum probability for tentative assignment, at most threshold; defaults to 0.5"
-        queue:
-          $ref: "#/components/schemas/AutoTaggingQueue"
 
     OllamaSettings:
       type: object
@@ -7966,7 +6326,7 @@ components:
           format: int64
         settingsPage:
           type: string
-          enum: [scan, library, auto-tagging, face-recognition, connections, plugins, conversion, network, account, api, danger-zone]
+          enum: [scan, library, connections, conversion, network, account, api]
 
     AssistantCandidate:
       type: object
@@ -7988,8 +6348,8 @@ components:
 
     AssistantLabelKind:
       type: string
-      description: "activity is an activity entry, named by its subject; faceAppearance is a face appearance, named by its video's title."
-      enum: [video, tag, tagKind, person, organization, playlist, group, smartFolder, folderRoot, activity, faceAppearance]
+      description: "activity is an activity entry, named by its subject."
+      enum: [video, tag, tagKind, person, organization, playlist, group, smartFolder, folderRoot, activity]
 
     AssistantReviewRun:
       type: object
@@ -8003,7 +6363,7 @@ components:
           format: int64
         kind:
           type: string
-          enum: [tags, people, works]
+          enum: [tags, works]
         status:
           type: string
           enum: [running, done, failed, interrupted]
@@ -8054,7 +6414,7 @@ components:
         members:
           type: array
           minItems: 2
-          description: "Two tags or two people, or two or more videos."
+          description: "Two tags, or two or more videos."
           items:
             $ref: "#/components/schemas/AssistantReviewMember"
         state:
@@ -8072,13 +6432,13 @@ components:
           x-vv-entity: assistantLabel
           type: integer
           format: int64
-          description: "The tag or person, or a current library video of the member."
+          description: "The tag, or a current library video of the member."
         name:
           type: string
           description: "The current name, or the video's title when the set was judged, as untranslated user data."
         count:
           type: integer
-          description: "Videos the tag is on or the person is credited on; 0 for a video."
+          description: "Videos the tag is on; 0 for a video."
 
     AssistantReviewCandidateIds:
       type: object
@@ -8350,83 +6710,6 @@ components:
           type: boolean
           description: "The generation model can see images; false when it is unknown."
 
-    ComfyUIProvider:
-      type: string
-      enum: [self_hosted, cloud]
-      description: "ComfyUI provider: self_hosted for the owner's instance, cloud for Comfy Cloud."
-
-    ComfyUIModel:
-      type: string
-      enum: [flux2_klein_4b, qwen_image_edit_2511]
-      description: "Thumbnail editing model, selecting a bundled workflow set: flux2_klein_4b is FLUX.2 [klein] 4B (default); qwen_image_edit_2511 uses Qwen-Image-Edit-2511 with the four-step Lightning LoRA."
-    ComfyUISettings:
-      type: object
-      required: [apiKeySet, model]
-      additionalProperties: false
-      description: "ComfyUI connection settings; never returns the API key. See docs/design-docs/ai-layer.md."
-      properties:
-        provider:
-          $ref: "#/components/schemas/ComfyUIProvider"
-        url:
-          type: string
-          description: "Self-hosted ComfyUI HTTP or HTTPS base URL; omitted when unset."
-        apiKeySet:
-          type: boolean
-          description: "Whether a Comfy Cloud API key is stored."
-        model:
-          $ref: "#/components/schemas/ComfyUIModel"
-
-    UpdateComfyUISettingsRequest:
-      type: object
-      required: [provider]
-      additionalProperties: false
-      properties:
-        provider:
-          $ref: "#/components/schemas/ComfyUIProvider"
-        url:
-          type: string
-          description: "Required for self_hosted: HTTP or HTTPS base URL."
-        apiKey:
-          type: string
-          description: "Comfy Cloud API key; omission preserves the stored key, an empty string deletes it."
-        model:
-          $ref: "#/components/schemas/ComfyUIModel"
-
-    AutoTaggingQueue:
-      type: object
-      required: [queued, running, done, failed]
-      additionalProperties: false
-      properties:
-        queued:
-          type: integer
-        running:
-          type: integer
-        done:
-          type: integer
-        failed:
-          type: integer
-        lastError:
-          type: string
-          description: "Latest judging failure reason in English, possibly including the Ollama response; omitted if none."
-
-    UpdateAutoTaggingSettingsRequest:
-      type: object
-      required: [enabled, afterImport, threshold, tentativeThreshold]
-      additionalProperties: false
-      properties:
-        enabled:
-          type: boolean
-        afterImport:
-          type: boolean
-        threshold:
-          type: number
-          format: double
-          description: "Greater than zero and at most one."
-        tentativeThreshold:
-          type: number
-          format: double
-          description: "Greater than zero and at most threshold; equal values disable tentative assignment."
-
     CheckResult:
       type: object
       description: "Connection check result; unavailable providers also return 200."
@@ -8441,83 +6724,7 @@ components:
         reason:
           type: string
           enum: [generation_model_missing, generation_model_without_tools]
-          description: "Ollama checks only: generation_model_missing when the decision model is listed but the saved generation model is not; generation_model_without_tools when the saved generation model is listed but cannot call tools."
-        missing:
-          type: array
-          description: "ComfyUI checks only: missing nodes and model files when the endpoint responds but cannot run vv workflows."
-          items:
-            $ref: "#/components/schemas/ComfyUIMissingItem"
-
-    ComfyUIMissingItem:
-      type: object
-      required: [kind, name]
-      additionalProperties: false
-      description: "Missing ComfyUI node type or model file."
-      properties:
-        kind:
-          type: string
-          enum: [node, model]
-        name:
-          type: string
-          description: "Node class_type or filename."
-        folder:
-          type: string
-          description: "Model files only: directory under ComfyUI models."
-        source:
-          type: string
-          description: "Model files only: download page URL."
-
-    ThumbnailEditReadiness:
-      type: object
-      required: [connection]
-      additionalProperties: false
-      properties:
-        connection:
-          type: boolean
-          description: "Whether ComfyUI settings are saved, regardless of connection test success."
-
-    StartThumbnailEditRequest:
-      type: object
-      required: [source]
-      additionalProperties: false
-      properties:
-        source:
-          $ref: "#/components/schemas/ThumbnailEditSource"
-        positionMs:
-          type: integer
-          format: int64
-          description: "Required only for frame: frame position in milliseconds, nonnegative and below duration. Ignored for thumbnail."
-
-    ThumbnailEditSource:
-      type: string
-      enum: [frame, thumbnail, image]
-      description: "Editing source: frame uses the selected video frame; thumbnail uses the current thumbnail; image uses an image sent to startThumbnailEditFromImage and is refused by startThumbnailEdit."
-
-    StartThumbnailEditFromImageRequest:
-      type: object
-      additionalProperties: false
-      required: [image]
-      properties:
-        image:
-          type: string
-          format: binary
-          description: "Starting image: PNG, JPEG or WebP, at most 20 MiB and 8192 × 8192 pixels."
-    RunThumbnailEditRequest:
-      type: object
-      additionalProperties: false
-      properties:
-        prompt:
-          type: string
-          maxLength: 4000
-          description: "Owner's instruction; when omitted with a painted mask, use vv's default instruction."
-        mask:
-          type: string
-          format: binary
-          description: "PNG matching the frame dimensions, with painted pixels opaque white and all others opaque black; omission selects the whole frame."
-        reference:
-          type: string
-          format: binary
-          description: "Reference image: PNG, JPEG or WebP up to 20 MiB; omission selects a workflow without a reference image."
+          description: "generation_model_missing when the decision model is listed but the saved generation model is not; generation_model_without_tools when the saved generation model is listed but cannot call tools."
 
     UploadThumbnailImageRequest:
       type: object
@@ -8699,954 +6906,6 @@ components:
           format: binary
           description: "Face image: PNG, JPEG or static WebP, at most 64 MiB and 120 million pixels."
 
-    UploadWorkInfoPluginRequest:
-      type: object
-      additionalProperties: false
-      required: [module]
-      properties:
-        module:
-          type: string
-          format: binary
-          description: "Work-info plugin WebAssembly module, up to 16 MiB; retain the uploaded filename."
-
-    WorkInfoPluginState:
-      type: string
-      description: "Plugin state."
-      enum: [approved, unapproved, invalid]
-
-    WorkInfoPluginProblem:
-      type: string
-      description: "Reason the plugin cannot be approved."
-      enum:
-        - not_wasm
-        - manifest_missing
-        - manifest_invalid
-        - contract_unsupported
-        - import_unsupported
-        - export_invalid
-        - table_too_large
-
-    WorkInfoOperation:
-      type: string
-      description: "Plugin operation."
-      enum: [search, fetch]
-
-    WorkInfoPluginSetting:
-      type: object
-      required: [key, label, secret, required, set]
-      additionalProperties: false
-      description: "One manifest setting and its availability; value appears only for nonsecret settings with a stored value."
-      properties:
-        key:
-          type: string
-        label:
-          type: string
-        secret:
-          type: boolean
-        required:
-          type: boolean
-        set:
-          type: boolean
-          description: "Whether a value is stored."
-        value:
-          type: string
-          description: "Stored value; never included for secret settings."
-        default:
-          type: string
-          description: "Manifest default used at runtime when no value is stored or the stored value is outside the current choices."
-        options:
-          type: array
-          items:
-            type: string
-          description: "Manifest choices in declaration order; absent means free-text input."
-        staleValue:
-          type: string
-          description: "Stored value outside the current choices, included only in that case. set remains true and value matches, but execution receives the default instead."
-    WorkInfoPluginKind:
-      type: string
-      description: "work fetches a video's work information; person searches and fetches people by external ID."
-      enum: [work, person]
-
-    WorkInfoPlugin:
-      type: object
-      required:
-        [id, kind, fileName, operations, digest, state, settings, network, updatedAt, sources, domains, builtin, enabled]
-      additionalProperties: false
-      description: "One work-info or person plugin."
-      properties:
-        enabled:
-          type: boolean
-          description: "The owner's switch. A plugin that is off never runs, whatever its state; new plugins start on."
-        id:
-          x-vv-entity: workInfoPlugin
-          type: integer
-          format: int64
-        kind:
-          $ref: "#/components/schemas/WorkInfoPluginKind"
-        sources:
-          type: array
-          description: "A person plugin's accepted external-ID sources in manifest order; empty for a work-info plugin."
-          items:
-            type: string
-        domains:
-          type: array
-          description: "The link hosts the plugin fetches by url, in manifest order; empty when it declares none. The bundled plugin's only domain is *, which stands for every link."
-          items:
-            type: string
-        builtin:
-          type: boolean
-          description: "True for the plugin VVMDM bundles, which cannot be replaced or deleted."
-        linkRank:
-          type: integer
-          description: "1-based place of a work-info plugin that declares domains in the order plugins are tried for a link; absent otherwise."
-        name:
-          type: string
-          description: "Manifest name; absent when the manifest could not be read."
-        fileName:
-          type: string
-          description: "Uploaded filename."
-        version:
-          type: string
-        description:
-          type: string
-        operations:
-          type: array
-          description: "Manifest operations; empty for invalid plugins."
-          items:
-            $ref: "#/components/schemas/WorkInfoOperation"
-        digest:
-          type: string
-          description: "Module SHA-256 in lowercase hexadecimal; send it back when approving."
-        state:
-          $ref: "#/components/schemas/WorkInfoPluginState"
-        problem:
-          $ref: "#/components/schemas/WorkInfoPluginProblem"
-        settings:
-          type: array
-          description: "Settings in declaration order; empty for invalid plugins."
-          items:
-            $ref: "#/components/schemas/WorkInfoPluginSetting"
-        network:
-          type: boolean
-          description: "Always true in protocol v1: plugins can access internet sites."
-        updatedAt:
-          type: integer
-          format: int64
-          description: "Timestamp of the latest upload or approval change, in Unix seconds."
-        lastRunAt:
-          type: integer
-          format: int64
-          description: "Completion timestamp of the latest run whose output remains, in Unix seconds; absent when none remains."
-    WorkInfoPluginLinkOrder:
-      type: object
-      required: [pluginIds]
-      additionalProperties: false
-      properties:
-        pluginIds:
-          type: array
-          items:
-            type: integer
-            format: int64
-
-    WorkInfoPluginRunFailure:
-      type: string
-      description: "Run failure kind; busy is not retained because runs without an execution slot never start the module."
-      enum:
-        - plugin_failed
-        - timed_out
-        - memory_exceeded
-        - output_too_large
-        - blocked_address
-        - network_error
-
-    WorkInfoPluginRun:
-      type: object
-      required: [ranAt, operation, stderr, truncated]
-      additionalProperties: false
-      description: "Latest run's standard error."
-      properties:
-        ranAt:
-          type: integer
-          format: int64
-          description: "Run completion timestamp in Unix seconds."
-        operation:
-          $ref: "#/components/schemas/WorkInfoOperation"
-        failure:
-          $ref: "#/components/schemas/WorkInfoPluginRunFailure"
-        stderr:
-          type: string
-          description: "First 64 KiB of standard error, with secret setting values replaced by [secret]; empty if nothing was written."
-        truncated:
-          type: boolean
-          description: "Whether output beyond 64 KiB was discarded."
-
-    WorkInfoPluginLastRun:
-      type: object
-      additionalProperties: false
-      properties:
-        run:
-          $ref: "#/components/schemas/WorkInfoPluginRun"
-
-    WorkInfoPluginList:
-      type: object
-      required: [plugins]
-      additionalProperties: false
-      properties:
-        plugins:
-          type: array
-          description: "Ordered by name, then filename."
-          items:
-            $ref: "#/components/schemas/WorkInfoPlugin"
-
-    ApproveWorkInfoPluginRequest:
-      type: object
-      required: [digest]
-      additionalProperties: false
-      properties:
-        digest:
-          type: string
-          description: "Digest observed in the list response."
-
-    SetWorkInfoPluginEnabledRequest:
-      type: object
-      required: [enabled]
-      additionalProperties: false
-      properties:
-        enabled:
-          type: boolean
-
-    SetWorkInfoPluginSettingsRequest:
-      type: object
-      required: [values]
-      additionalProperties: false
-      properties:
-        values:
-          type: object
-          description: "Map of keys to new values; null deletes a value, omitted keys remain unchanged."
-          additionalProperties:
-            type: [string, "null"]
-
-    WorkInfoSearchRequest:
-      type: object
-      required: [query]
-      additionalProperties: false
-      properties:
-        query:
-          type: string
-          description: "Search query: 1-200 characters after trimming."
-
-    WorkInfoCandidate:
-      type: object
-      required: [id, url, title]
-      additionalProperties: false
-      description: "One text-only search candidate without images."
-      properties:
-        id:
-          type: string
-          description: "Work ID: 1-200 characters after trimming; selecting the candidate passes it unchanged as the fetch id."
-        url:
-          type: string
-          description: "HTTP or HTTPS work-page URL, displayed as a link only and not passed to fetch."
-        title:
-          type: string
-        detail:
-          type: string
-          description: "One-line description distinguishing the candidate."
-
-    PersonPluginCandidate:
-      type: object
-      required: [source, id, name, url]
-      additionalProperties: false
-      description: "One text-only person search candidate; source and id together are the fetch's external ID."
-      properties:
-        source:
-          type: string
-          description: "One of the plugin's sources."
-        id:
-          type: string
-          description: "External ID within source: 1-200 characters after trimming."
-        name:
-          type: string
-        url:
-          type: string
-          description: "HTTP or HTTPS person-page URL, displayed as a link only."
-        detail:
-          type: string
-          description: "One-line description distinguishing the candidate."
-
-    PersonPluginSearchResult:
-      type: object
-      required: [candidates]
-      additionalProperties: false
-      properties:
-        candidates:
-          type: array
-          description: "First 50 candidates in plugin order."
-          items:
-            $ref: "#/components/schemas/PersonPluginCandidate"
-
-    PersonPluginFetchRequest:
-      type: object
-      required: [pluginId]
-      additionalProperties: false
-      properties:
-        pluginId:
-          type: integer
-          format: int64
-        source:
-          type: string
-          description: "A search candidate's source; requires id and excludes link."
-        id:
-          type: string
-          description: "A search candidate's id; requires source and excludes link."
-        link:
-          type: string
-          description: "An http or https link to fetch by, the person's or one the owner typed; excludes source and id. Its host must be one of the plugin's domains or end with a dot and one of them."
-
-    PersonPluginFetchedPerson:
-      type: object
-      required: [name, names, externalIds]
-      additionalProperties: false
-      description: "A person as the plugin returned it, after VV's limits."
-      properties:
-        name:
-          type: string
-          description: "The fetched display name."
-        names:
-          type: array
-          description: "The fetched name first, then the plugin's aliases, each spelling once, 50 in all; languages are checked by the apply."
-          items:
-            $ref: "#/components/schemas/CreditName"
-        externalIds:
-          type: array
-          description: "The fetched ID first, then the plugin's other distinct IDs, up to 20; a fetch by link has only the plugin's IDs."
-          items:
-            $ref: "#/components/schemas/ExternalId"
-        profile:
-          $ref: "#/components/schemas/PersonProfile"
-          description: "Plugin-provided profile values that pass validation; omitted when none."
-        imageCount:
-          type: integer
-          minimum: 0
-          description: "How many images VV kept, in the plugin's order; served by index."
-
-    PersonPluginFetch:
-      type: object
-      required: [fetchId, expiresAt, person]
-      additionalProperties: false
-      description: "Person fetch result held in memory."
-      properties:
-        fetchId:
-          type: string
-          description: "Result identifier used when applying it."
-        expiresAt:
-          type: integer
-          format: int64
-          description: "Result expiration timestamp in Unix seconds."
-        person:
-          $ref: "#/components/schemas/PersonPluginFetchedPerson"
-        link:
-          type: string
-          description: "The link the fetch ran with; absent for a fetch by external ID."
-
-    PersonPluginItem:
-      type: string
-      description: "One applicable part of a fetched person; a profile item is one profile property."
-      enum:
-        - image
-        - profile.gender
-        - profile.birthDate
-        - profile.deathDate
-        - profile.birthplace
-        - profile.heightCm
-        - profile.bustCm
-        - profile.waistCm
-        - profile.hipsCm
-        - profile.cup
-        - profile.bloodType
-        - profile.careerStartYear
-        - profile.careerEndYear
-        - profile.bio
-        - profile.links
-        - names
-        - externalIds
-
-    ApplyPersonPluginFetchRequest:
-      type: object
-      required: [items]
-      additionalProperties: false
-      properties:
-        items:
-          type: array
-          description: "Profile fields other than links, and image, each with a value in the result; names, external IDs and links are chosen one by one below."
-          items:
-            $ref: "#/components/schemas/PersonPluginItem"
-        imageIndex:
-          type: integer
-          minimum: 0
-          description: "The kept image that image applies; required with image."
-        names:
-          type: array
-          description: "Spellings to append, each the name of one of the result's names."
-          items:
-            type: string
-        externalIds:
-          type: array
-          description: "Fetched external IDs to append."
-          items:
-            $ref: "#/components/schemas/ExternalId"
-        links:
-          type: array
-          description: "Fetched profile links to append."
-          items:
-            type: string
-
-    SkippedPersonReason:
-      type: string
-      description: "Apply skip reason: invalid values fail validation; too_many entries exceed the limits after existing entries; taken external IDs are held by another person."
-      enum: [invalid, too_many, taken]
-
-    SkippedPersonValue:
-      type: object
-      required: [item, value, reason]
-      additionalProperties: false
-      properties:
-        item:
-          $ref: "#/components/schemas/PersonPluginItem"
-        value:
-          type: string
-          description: "Value shown in the comparison: the profile value, the name, or source: value."
-        reason:
-          $ref: "#/components/schemas/SkippedPersonReason"
-        holderName:
-          type: string
-          description: "Name of the person holding the external ID; only for taken."
-
-    PersonPluginFetchApplied:
-      type: object
-      required: [person, skipped]
-      additionalProperties: false
-      properties:
-        person:
-          $ref: "#/components/schemas/Person"
-        skipped:
-          type: array
-          description: "Skipped values: profile items in property order, then names, then external IDs, each in fetched order."
-          items:
-            $ref: "#/components/schemas/SkippedPersonValue"
-
-    WorkInfoSearchResult:
-      type: object
-      required: [candidates]
-      additionalProperties: false
-      properties:
-        candidates:
-          type: array
-          description: "First 50 candidates in plugin order."
-          items:
-            $ref: "#/components/schemas/WorkInfoCandidate"
-        match:
-          type: integer
-          description: "Index in candidates of the one a selection fill takes by default: the first whose title or id equals the query ignoring case, width, spaces and punctuation, or the only candidate. Absent when none matches."
-
-    WorkInfoFetchRequest:
-      type: object
-      required: [pluginId]
-      additionalProperties: false
-      description: "Exactly one of id and link."
-      properties:
-        pluginId:
-          type: integer
-          format: int64
-          description: "Approved plugin."
-        id:
-          type: string
-          description: "Work ID, such as a product code: 1-200 characters after trimming. Even URL-shaped values pass unchanged as IDs; the plugin builds request URLs."
-        link:
-          type: string
-          description: "An http or https link one of the plugin's domains matches; the plugin fetches by url."
-
-    WorkInfoFetch:
-      type: object
-      required:
-        [
-          fetchId,
-          expiresAt,
-          tags,
-          dates,
-          people,
-          organizations,
-          urls,
-          externalIds,
-          covers,
-        ]
-      additionalProperties: false
-      description: "Fetch result held in memory."
-      properties:
-        fetchId:
-          type: string
-          description: "Result identifier used when applying it."
-        expiresAt:
-          type: integer
-          format: int64
-          description: "Result expiration timestamp in Unix seconds."
-        title:
-          type: string
-          description: "Title passing display-name validation; absent if omitted by the plugin or invalid."
-        tags:
-          type: array
-          description: "Fetched tag names; may be empty."
-          items:
-            type: string
-        code:
-          type: string
-          description: "Trimmed product code; absent if omitted by the plugin. Invalid values remain in the result but are skipped when applying."
-        description:
-          type: string
-          description: "Trimmed description; absent if omitted by the plugin."
-        dates:
-          type: array
-          description: "Kind order: release, recorded, published; [] when empty."
-          items:
-            $ref: "#/components/schemas/WorkInfoFetchedDate"
-        people:
-          type: array
-          description: "Role order, then fetched order within each role; [] when empty."
-          items:
-            $ref: "#/components/schemas/WorkInfoFetchedPerson"
-        organizations:
-          type: array
-          description: "Role order, then fetched order within each role; [] when empty."
-          items:
-            $ref: "#/components/schemas/WorkInfoFetchedOrganization"
-        urls:
-          type: array
-          description: "Fetched order; [] when empty."
-          items:
-            type: string
-        externalIds:
-          type: array
-          description: "Video external IDs in fetched order; [] when empty."
-          items:
-            $ref: "#/components/schemas/ExternalId"
-        covers:
-          type: array
-          description: "Readable fetched covers in the plugin's order, at most 5; read each through getWorkInfoFetchCover at its index. [] when none."
-          items:
-            $ref: "#/components/schemas/WorkInfoFetchedCover"
-    WorkInfoFetchedCover:
-      type: object
-      required: [width, height]
-      additionalProperties: false
-      description: "A fetched cover's dimensions; covers omitted, unavailable or not PNG, JPEG or static WebP are left out."
-      properties:
-        width:
-          type: integer
-        height:
-          type: integer
-
-    WorkInfoFetchedDate:
-      type: object
-      required: [kind, date]
-      additionalProperties: false
-      properties:
-        kind:
-          $ref: "#/components/schemas/WorkDateKind"
-        date:
-          type: string
-          description: "Plugin-provided date; invalid formats remain in the result but are skipped when applying."
-
-    WorkInfoMatchState:
-      type: string
-      description: "Fetched person/organization match: existing identifies one entity, new creates an unmatched entity on apply, ambiguous matches multiple entities and is skipped."
-      enum: [existing, new, ambiguous]
-
-    WorkInfoMatch:
-      type: object
-      required: [state]
-      additionalProperties: false
-      properties:
-        state:
-          $ref: "#/components/schemas/WorkInfoMatchState"
-        id:
-          x-vv-entity: credit
-          type: integer
-          format: int64
-          description: "Matched entity, only when state is existing."
-        name:
-          type: string
-          description: "Matched entity's current name, only when state is existing."
-
-    WorkInfoFetchedPerson:
-      type: object
-      required: [role, name, externalIds, match]
-      additionalProperties: false
-      properties:
-        role:
-          $ref: "#/components/schemas/WorkPersonRole"
-        name:
-          type: string
-          description: "Plugin-provided name."
-        externalIds:
-          type: array
-          items:
-            $ref: "#/components/schemas/ExternalId"
-        match:
-          $ref: "#/components/schemas/WorkInfoMatch"
-        hasImage:
-          type: boolean
-          description: "Present and true when VV kept an image for this person, served by getWorkInfoFetchPersonImage at its index."
-        profile:
-          $ref: "#/components/schemas/PersonProfile"
-          description: "Plugin-provided profile values that pass validation; omitted when none. Applying the person's role fills only the linked person's empty fields."
-    WorkInfoFetchedOrganization:
-      type: object
-      required: [role, name, externalIds, match]
-      additionalProperties: false
-      properties:
-        role:
-          $ref: "#/components/schemas/WorkOrganizationRole"
-        name:
-          type: string
-          description: "Plugin-provided name."
-        externalIds:
-          type: array
-          items:
-            $ref: "#/components/schemas/ExternalId"
-        match:
-          $ref: "#/components/schemas/WorkInfoMatch"
-        profile:
-          $ref: "#/components/schemas/OrganizationProfile"
-          description: "Plugin-provided profile values that pass validation; omitted when none. Applying the organization's role fills only the linked organization's empty fields."
-
-    WorkInfoField:
-      type: string
-      description: "Fetched fields applicable to the video, in comparison-row order."
-      enum:
-        - title
-        - tags
-        - cover
-        - code
-        - description
-        - dates.release
-        - dates.recorded
-        - dates.published
-        - people.performer
-        - people.director
-        - people.photographer
-        - people.streamer
-        - organizations.maker
-        - organizations.label
-        - urls
-        - externalIds
-
-    ApplyWorkInfoFetchRequest:
-      type: object
-      required: [fields]
-      additionalProperties: false
-      properties:
-        fields:
-          type: array
-          description: "Whole fields to apply: title, tags, code, description, dates and cover, each with a result value. People and organization roles, urls and externalIds are chosen value by value below."
-          items:
-            $ref: "#/components/schemas/WorkInfoField"
-        tags:
-          type: array
-          description: "Fetched tag names to attach when fields includes tags: a nonempty subset of result tags using their exact spelling. Omission attaches all fetched tags; an empty subset, unknown name or presence without tags in fields returns 400."
-          items:
-            type: string
-        coverByPage:
-          type: boolean
-          description: "With cover in fields, validate and consume the result for the cover but leave the thumbnail to the page, which uploads its own framing of the cover through uploadThumbnailImage after this call succeeds. Ignored without cover in fields."
-        coverIndex:
-          type: integer
-          minimum: 0
-          description: "The cover that cover applies, a position in the result's covers; required with cover."
-        people:
-          type: array
-          description: "Positions in the result's people to link in their roles, each once."
-          items:
-            type: integer
-            minimum: 0
-        organizations:
-          type: array
-          description: "Positions in the result's organizations to link in their roles, each once."
-          items:
-            type: integer
-            minimum: 0
-        urls:
-          type: array
-          description: "Fetched URLs to append."
-          items:
-            type: string
-        externalIds:
-          type: array
-          description: "Fetched external IDs to append."
-          items:
-            $ref: "#/components/schemas/ExternalId"
-        samePeople:
-          type: array
-          description: "Unnamed performers of the video matched with chosen fetched performers. Each is merged into the person its entry links, in the same transaction, as confirming a face candidate does. An entry not in people or not a performer, or an entry or person named twice, returns 400 invalid_request. A person who is no longer an unnamed performer of the video, or whose entry is skipped, is left as it is; a merge the people's limits refuse is reported in skipped under the entry."
-          items:
-            $ref: "#/components/schemas/WorkInfoSamePerson"
-
-    WorkInfoSamePerson:
-      type: object
-      required: [at, personId]
-      additionalProperties: false
-      properties:
-        at:
-          type: integer
-          minimum: 0
-          description: "Position of a fetched performer in the result's people; it must also be in people."
-        personId:
-          type: integer
-          format: int64
-          minimum: 1
-          description: "The unnamed performer of the video who is that fetched performer."
-
-    SkippedTagReason:
-      type: string
-      description: "Tag skip reason: rejected names were previously rejected; invalid names fail tag-name validation."
-      enum: [rejected, invalid]
-
-    SkippedTag:
-      type: object
-      required: [name, reason]
-      additionalProperties: false
-      properties:
-        name:
-          type: string
-        reason:
-          $ref: "#/components/schemas/SkippedTagReason"
-
-    SkippedWorkInfoReason:
-      type: string
-      description: "Apply skip reason: invalid values fail field validation; too_many entries exceed limits after existing entries; ambiguous people/organizations match multiple entities."
-      enum: [invalid, too_many, ambiguous]
-
-    SkippedWorkInfoValue:
-      type: object
-      required: [field, value, reason]
-      additionalProperties: false
-      properties:
-        field:
-          $ref: "#/components/schemas/WorkInfoField"
-        value:
-          type: string
-          description: "Value shown in the comparison: date, URL, name, source: value, or the first 100 description characters. A profile value is name: property value, such as Hanako: heightCm 1000."
-        reason:
-          $ref: "#/components/schemas/SkippedWorkInfoReason"
-
-    WorkInfoFetchApplied:
-      type: object
-      required: [video, skippedTags, skipped, linkedPeople]
-      additionalProperties: false
-      properties:
-        video:
-          $ref: "#/components/schemas/Video"
-        linkedPeople:
-          type: array
-          description: "Distinct ids of the people the chosen entries were linked to, in fetched order; [] when none."
-          items:
-            type: integer
-            format: int64
-        skippedTags:
-          type: array
-          description: "Unattached tag names in fetched-result order."
-          items:
-            $ref: "#/components/schemas/SkippedTag"
-        skipped:
-          type: array
-          description: "Skipped values for selected fields other than title and tags, in field order then fetched order."
-          items:
-            $ref: "#/components/schemas/SkippedWorkInfoValue"
-
-    ThumbnailEditState:
-      type: string
-      description: "Editing session state."
-      enum: [ready, queued, preparing, running, succeeded, failed, cancelled]
-
-    ThumbnailEditFailure:
-      type: string
-      description: "Run failure reason."
-      enum:
-        - unreachable
-        - unauthorized
-        - insufficient_credits
-        - missing_models
-        - workflow_rejected
-        - run_failed
-        - no_output
-        - timed_out
-
-    ThumbnailEdit:
-      type: object
-      required: [id, videoId, state, source, frameUrl, frameWidth, frameHeight]
-      additionalProperties: false
-      properties:
-        id:
-          type: string
-          description: "Session identifier."
-        videoId:
-          x-vv-entity: video
-          type: integer
-          format: int64
-        state:
-          $ref: "#/components/schemas/ThumbnailEditState"
-        source:
-          $ref: "#/components/schemas/ThumbnailEditSource"
-        positionMs:
-          type: integer
-          format: int64
-          description: "Source frame position in milliseconds: selected, specified, automatic, or zero when falling back to the start. Omitted when starting from a saved original image."
-        frameUrl:
-          type: string
-          description: "Frame PNG at GET /api/thumbnail-edits/{editId}/frame."
-        frameWidth:
-          type: integer
-          description: "Frame width in pixels; draw the mask at these dimensions."
-        frameHeight:
-          type: integer
-          description: "Frame height in pixels."
-        elapsedMs:
-          type: integer
-          format: int64
-          description: "Milliseconds since submission, frozen at completion for finished runs; omitted in ready state."
-        progress:
-          $ref: "#/components/schemas/ThumbnailEditProgress"
-        error:
-          $ref: "#/components/schemas/ThumbnailEditError"
-        resultUrl:
-          type: string
-          description: "Output image at GET /api/thumbnail-edits/{editId}/result; succeeded only."
-
-    ThumbnailEditProgress:
-      type: object
-      required: [value, max]
-      additionalProperties: false
-      description: "Provider-reported step progress; omitted if unreported."
-      properties:
-        value:
-          type: integer
-        max:
-          type: integer
-
-    ThumbnailEditError:
-      type: object
-      required: [reason]
-      additionalProperties: false
-      description: "Failure reason and provider message; failed only."
-      properties:
-        reason:
-          $ref: "#/components/schemas/ThumbnailEditFailure"
-        message:
-          type: string
-          description: "Provider message for node/run errors or missing resources; omitted when absent."
-
-    FaceRecognizer:
-      type: string
-      enum: [sface_int8, arcface_r50]
-      description: "Recognizer that turns a face into a vector: sface_int8 (SFace 2021dec int8, the default) or arcface_r50 (InsightFace buffalo_l, non-commercial use only)."
-
-    FaceRecognitionSettings:
-      type: object
-      required: [enabled, recognizer, recognizers, runtime, counts]
-      additionalProperties: false
-      description: "Face recognition settings, the runtime state and the analysis queue counts; see docs/design-docs/face-recognition.md."
-      properties:
-        enabled:
-          type: boolean
-          description: "Off by default; while off nothing is downloaded and no video is analysed."
-        recognizer:
-          $ref: "#/components/schemas/FaceRecognizer"
-        recognizers:
-          type: array
-          items:
-            $ref: "#/components/schemas/FaceRecognizerOption"
-        runtime:
-          $ref: "#/components/schemas/FaceRuntime"
-        counts:
-          $ref: "#/components/schemas/FaceRecognitionCounts"
-        lastFailure:
-          type: string
-          description: "The latest failed analysis's message in English; omitted if none."
-
-    FaceRecognizerOption:
-      type: object
-      required: [id, downloadBytes, license, nonCommercial]
-      additionalProperties: false
-      properties:
-        id:
-          $ref: "#/components/schemas/FaceRecognizer"
-        downloadBytes:
-          type: integer
-          format: int64
-          description: "Size of the recognizer's model."
-        license:
-          type: string
-          description: "SPDX license id, or non-commercial."
-        nonCommercial:
-          type: boolean
-
-    FaceRuntime:
-      type: object
-      required: [state]
-      additionalProperties: false
-      description: "The runtime and model files the chosen recognizer needs."
-      properties:
-        state:
-          type: string
-          enum: [unsupported, absent, downloading, ready, failed]
-          description: "unsupported: no runtime is published for this platform."
-        bytesDone:
-          type: integer
-          format: int64
-          description: "Present while downloading."
-        bytesTotal:
-          type: integer
-          format: int64
-          description: "Present while downloading."
-        reason:
-          type: string
-          enum: [network, hash_mismatch, disk, helper_start]
-          description: "Present when failed."
-
-    FaceRecognitionCounts:
-      type: object
-      required: [queued, running, done, failed]
-      additionalProperties: false
-      description: "Face analysis queue rows (content keys) by state."
-      properties:
-        queued:
-          type: integer
-        running:
-          type: integer
-        done:
-          type: integer
-        failed:
-          type: integer
-
-    UpdateFaceRecognitionSettingsRequest:
-      type: object
-      required: [enabled, recognizer]
-      additionalProperties: false
-      properties:
-        enabled:
-          type: boolean
-        recognizer:
-          type: string
-          description: "sface_int8 or arcface_r50; another value returns 400 invalid_request."
-
-    StartAutoTaggingRequest:
-      type: object
-      required: [scope]
-      additionalProperties: false
-      properties:
-        scope:
-          type: string
-          enum: [missing, all]
-
     Onboarding:
       type: object
       required: [step]
@@ -9699,7 +6958,7 @@ components:
 
     InterestPickResult:
       type: object
-      required: [folders, queued]
+      required: [folders]
       additionalProperties: false
       properties:
         folders:
@@ -9707,57 +6966,6 @@ components:
           description: New smart folders; excludes interests whose matching root folder already existed.
           items:
             $ref: "#/components/schemas/SmartFolderSummary"
-        queued:
-          type: integer
-          description: 自動タグ付けに回した動画の件数。自動タグ付けが切なら 0
-
-    StartFaceRecognitionRequest:
-      type: object
-      required: [scope]
-      additionalProperties: false
-      properties:
-        scope:
-          type: string
-          enum: [missing]
-
-    PeopleCleared:
-      type: object
-      required: [deleted, queued]
-      additionalProperties: false
-      properties:
-        deleted:
-          type: integer
-          description: "People deleted"
-        queued:
-          type: integer
-          description: "Videos queued for face analysis"
-
-    FaceRecognitionQueued:
-      type: object
-      required: [queued]
-      additionalProperties: false
-      properties:
-        queued:
-          type: integer
-          description: "Number of queued videos."
-
-    AutoTaggingQueued:
-      type: object
-      required: [queued]
-      additionalProperties: false
-      properties:
-        queued:
-          type: integer
-          description: "Number of queued videos."
-
-    AutoTagVideoResult:
-      type: object
-      required: [queued]
-      additionalProperties: false
-      properties:
-        queued:
-          type: boolean
-          description: "Whether queued; false if already being judged."
 
     APIToken:
       type: object
@@ -9954,9 +7162,6 @@ components:
         tentative:
           type: boolean
           description: "Whether the tag is tentative, even when assigned only through a folder."
-        unconfirmed:
-          type: boolean
-          description: "Unconfirmed assignment suggested by the intermediate auto-tagging confidence band; returned only when true and not also folder-derived. See docs/design-docs/auto-tagging.md."
         kind:
           anyOf:
             - $ref: "#/components/schemas/TagKindRef"
@@ -10884,7 +8089,7 @@ components:
             $ref: "#/components/schemas/Person"
         total:
           type: integer
-          description: "Person count matching q, favorite and provisional, independent of pagination."
+          description: "Person count matching q and favorite, independent of pagination."
         totalAll:
           type: integer
           description: "Total person count."
@@ -10926,290 +8131,6 @@ components:
           items:
             type: integer
             format: int64
-
-    FaceCandidateList:
-      type: object
-      required: [items]
-      additionalProperties: false
-      properties:
-        items:
-          type: array
-          items:
-            $ref: "#/components/schemas/FaceCandidate"
-
-    FaceCandidate:
-      type: object
-      required: [person, similarity]
-      additionalProperties: false
-      description: "One open pair, as the other person of it."
-      properties:
-        person:
-          $ref: "#/components/schemas/FaceCandidatePerson"
-        similarity:
-          type: number
-          format: double
-          description: "The pair's highest face similarity when last computed, from 0 to 1."
-
-    FaceCandidateConfirmation:
-      type: object
-      required: [person]
-      additionalProperties: false
-      properties:
-        person:
-          $ref: "#/components/schemas/Person"
-        undoActivityId:
-          x-vv-entity: activity
-          type: integer
-          format: int64
-          description: "The face_merge entry that undoes the merge; absent when the merged person had a name or an external ID."
-
-    FaceAppearanceList:
-      type: object
-      required: [items, total]
-      additionalProperties: false
-      properties:
-        items:
-          type: array
-          items:
-            $ref: "#/components/schemas/FaceAppearance"
-        total:
-          type: integer
-          description: "Every appearance of the person that is not dropped, across all pages."
-        nextCursor:
-          type: string
-          description: "Next-page cursor, included only when limit is supplied and more results remain."
-
-    FaceAppearance:
-      type: object
-      required: [appearanceId, title, spans, hasCrop]
-      additionalProperties: false
-      description: "One main person of one video, linked to the listed person."
-      properties:
-        appearanceId:
-          x-vv-entity: faceAppearance
-          type: integer
-          format: int64
-        videoId:
-          x-vv-entity: video
-          type: integer
-          format: int64
-          description: "The video with the appearance's content key; absent when no video has it any more."
-        title:
-          type: string
-          description: "The video's title: its override, else its first registered location's title, else the content key."
-        spans:
-          type: array
-          description: "When the person is on screen, in seconds, in order and without overlaps."
-          items:
-            $ref: "#/components/schemas/FaceAppearanceSpan"
-        hasCrop:
-          type: boolean
-          description: "True when getFaceAppearanceCrop has a face to return."
-        similarity:
-          type: number
-          format: double
-          description: "Cosine similarity, from -1 to 1, to the mean of the person's appearances of the same recognizer; absent when the appearance cannot be compared."
-        unlike:
-          type: boolean
-          description: "True when similarity is below its recognizer's face-candidate threshold, as unlike the person as a stranger usually is; absent otherwise."
-        focus:
-          $ref: "#/components/schemas/FaceFocus"
-
-    VideoFaceAppearanceList:
-      type: object
-      required: [analysed, items]
-      additionalProperties: false
-      properties:
-        analysed:
-          type: boolean
-          description: "True when the face analysis of the video's content key is done."
-        items:
-          type: array
-          description: "Empty while analysed is false."
-          items:
-            $ref: "#/components/schemas/VideoFaceAppearance"
-
-    VideoFaceAppearance:
-      type: object
-      required: [appearanceId, person, hasCrop, spans]
-      additionalProperties: false
-      description: "One main person of the video."
-      properties:
-        appearanceId:
-          x-vv-entity: faceAppearance
-          type: integer
-          format: int64
-        person:
-          $ref: "#/components/schemas/CreditRef"
-          x-vv-entity: person
-        imageRevision:
-          $ref: "#/components/schemas/PersonImageRevision"
-        hasCrop:
-          type: boolean
-          description: "True when getFaceAppearanceCrop has a face to return."
-        spans:
-          type: array
-          description: "When the person is on screen, in seconds, in order and without overlaps."
-          items:
-            $ref: "#/components/schemas/FaceAppearanceSpan"
-
-    SimilarPersonList:
-      type: object
-      required: [items]
-      additionalProperties: false
-      properties:
-        items:
-          type: array
-          items:
-            $ref: "#/components/schemas/SimilarPerson"
-
-    SimilarPerson:
-      type: object
-      required: [person, similarity, faceCount, sampleAppearanceIds]
-      additionalProperties: false
-      properties:
-        person:
-          $ref: "#/components/schemas/Person"
-        similarity:
-          type: number
-          format: double
-          description: "Cosine similarity, from -1 to 1, of the compared faces to the person."
-        faceCount:
-          type: integer
-          description: "The person's appearances that are not dropped."
-        sampleAppearanceIds:
-          x-vv-entity: faceAppearance
-          type: array
-          description: "Up to four of the person's appearances with a crop, latest first."
-          items:
-            type: integer
-            format: int64
-        firstSeenTitle:
-          type: string
-          description: "The title of the video of the person's first appearance; absent without appearances."
-
-    FaceAppearanceMoveRequest:
-      type: object
-      required: [appearanceIds, targetId]
-      additionalProperties: false
-      properties:
-        appearanceIds:
-          type: array
-          minItems: 1
-          maxItems: 200
-          uniqueItems: true
-          items:
-            type: integer
-            format: int64
-            minimum: 1
-            x-vv-entity: faceAppearance
-        targetId:
-          type: integer
-          format: int64
-          minimum: 1
-          x-vv-entity: person
-        restoreCredits:
-          type: array
-          maxItems: 200
-          description: "The restoreCredits of the move this request undoes."
-          items:
-            $ref: "#/components/schemas/FaceMoveCredit"
-
-    FaceAppearanceMove:
-      type: object
-      required: [person, restoreCredits]
-      additionalProperties: false
-      properties:
-        person:
-          $ref: "#/components/schemas/Person"
-        restoreCredits:
-          type: array
-          description: "Works whose performer credit of the moved-from person was removed because the target already held one."
-          items:
-            $ref: "#/components/schemas/FaceMoveCredit"
-        undoActivityId:
-          x-vv-entity: activity
-          type: integer
-          format: int64
-          description: "Present when the move left the moved-from person provisional, with no credit and no face, so it was merged into the target: the face_merge entry whose undo brings that person back, before the reverse move."
-
-    FaceMoveCredit:
-      type: object
-      required: [workKey, position]
-      additionalProperties: false
-      properties:
-        workKey:
-          type: string
-          description: "An opaque key of the work."
-        position:
-          type: integer
-          minimum: 0
-          description: "The position the credit had among the work's performers."
-
-    FaceAppearanceSplitRequest:
-      type: object
-      required: [appearanceIds]
-      additionalProperties: false
-      properties:
-        appearanceIds:
-          type: array
-          minItems: 1
-          maxItems: 200
-          uniqueItems: true
-          items:
-            type: integer
-            format: int64
-            x-vv-entity: faceAppearance
-            minimum: 1
-
-    FaceFocus:
-      type: object
-      required: [time, x, y, w]
-      additionalProperties: false
-      description: "Where the face is in its longest track: the track's middle in seconds, and its mean centre and width as fractions of the frame side."
-      properties:
-        time:
-          type: number
-          format: double
-        x:
-          type: number
-          format: double
-        "y":
-          type: number
-          format: double
-        w:
-          type: number
-          format: double
-
-    FaceAppearanceSpan:
-      type: object
-      required: [start, end]
-      additionalProperties: false
-      properties:
-        start:
-          type: number
-          format: double
-        end:
-          type: number
-          format: double
-
-    FaceCandidatePerson:
-      x-vv-entity: person
-      type: object
-      required: [id, name, provisional]
-      additionalProperties: false
-      description: "CreditRef of the other person, with its face."
-      properties:
-        id:
-          type: integer
-          format: int64
-        name:
-          type: string
-        provisional:
-          type: boolean
-          description: "True for a person without a canonical name, whose name is then \"\"."
-        imageRevision:
-          $ref: "#/components/schemas/PersonImageRevision"
 
     OrganizationMergeResponse:
       type: object
@@ -11588,111 +8509,6 @@ components:
         public:
           type: boolean
           description: "True makes the videos public, false private; omit to keep each video's visibility."
-        merges:
-          type: array
-          description: "Provisional people to merge into a person, at most one entry per into person; a source listed twice, or equal to an into, returns 400 work_info_duplicate at its field."
-          maxItems: 100
-          items:
-            $ref: "#/components/schemas/VideoEditMerge"
-
-    VideoEditMerge:
-      type: object
-      required: [into, sourceIds]
-      additionalProperties: false
-      properties:
-        into:
-          type: integer
-          format: int64
-          description: "The person the sources are merged into."
-        sourceIds:
-          type: array
-          description: "Provisional people to merge into into."
-          minItems: 1
-          maxItems: 20000
-          items:
-            type: integer
-            format: int64
-
-    VideoEditMerged:
-      type: object
-      required: [personId, into]
-      additionalProperties: false
-      properties:
-        personId:
-          x-vv-entity: person
-          type: integer
-          format: int64
-          description: "The merged provisional person, which no longer exists."
-        into:
-          type: integer
-          format: int64
-        undoActivityId:
-          x-vv-entity: activity
-          type: integer
-          format: int64
-          description: "The face_merge entry undoActivity takes back; absent when the person held an external ID, which the undo cannot restore."
-
-    ProvisionalMatchRequest:
-      type: object
-      required: [videoIds, personIds]
-      additionalProperties: false
-      properties:
-        videoIds:
-          type: array
-          description: "Video IDs to read. May be empty when smartFolderIds is not."
-          maxItems: 20000
-          items:
-            type: integer
-            format: int64
-        smartFolderIds:
-          type: array
-          description: "Smart-folder IDs resolved to their current member videos, as in VideoEditRequest."
-          maxItems: 20000
-          items:
-            type: integer
-            format: int64
-        personIds:
-          type: array
-          description: "The people being added, whose faces similarTo compares."
-          maxItems: 100
-          items:
-            type: integer
-            format: int64
-
-    ProvisionalMatches:
-      type: object
-      required: [items]
-      additionalProperties: false
-      properties:
-        items:
-          type: array
-          items:
-            $ref: "#/components/schemas/ProvisionalMatch"
-
-    ProvisionalMatch:
-      type: object
-      required: [personId, alone, coPerformers, similarTo]
-      additionalProperties: false
-      properties:
-        personId:
-          x-vv-entity: person
-          type: integer
-          format: int64
-        alone:
-          type: boolean
-          description: "The person is the only provisional performer of at least one resolved video."
-        coPerformers:
-          type: array
-          description: "Other provisional performers sharing a resolved video with the person, in ID order."
-          items:
-            type: integer
-            format: int64
-        similarTo:
-          type: array
-          description: "personIds whose faces reach the merge threshold, most similar first."
-          items:
-            type: integer
-            format: int64
 
     VideoTagEdit:
       type: object
@@ -11736,80 +8552,6 @@ components:
           description: "The tags of tags.add as resolved, in request order without repeats."
           items:
             $ref: "#/components/schemas/TagRef"
-        merged:
-          type: array
-          description: "The merges applied, in request order; absent without merges."
-          items:
-            $ref: "#/components/schemas/VideoEditMerged"
-        skippedPersonIds:
-          x-vv-entity: person
-          type: array
-          description: "Merge sources that no longer existed or had been named, in request order; absent when none."
-          items:
-            type: integer
-            format: int64
-        remote:
-          $ref: "#/components/schemas/RemoteSelectionResult"
-
-    VideoCodeEditSummary:
-      type: object
-      required: [rows]
-      additionalProperties: false
-      properties:
-        rows:
-          type: array
-          description: "One row per user-data key, in the order the resolved videos were first listed."
-          items:
-            $ref: "#/components/schemas/VideoCodeEditRow"
-
-    VideoCodeEditRow:
-      type: object
-      required: [video]
-      additionalProperties: false
-      properties:
-        video:
-          $ref: "#/components/schemas/Video"
-        code:
-          type: string
-          description: "The key's current code; absent when it has none."
-
-    VideoCodeEditRequest:
-      type: object
-      required: [items]
-      additionalProperties: false
-      properties:
-        items:
-          type: array
-          description: "One item per row to write. A videoId listed twice, or two items on one user-data key, returns 400 invalid_request."
-          minItems: 1
-          maxItems: 1000
-          items:
-            $ref: "#/components/schemas/VideoCodeEditItem"
-
-    VideoCodeEditItem:
-      type: object
-      required: [videoId, contentVersion, code]
-      additionalProperties: false
-      properties:
-        videoId:
-          type: integer
-          format: int64
-          description: "The row's shown video; a bundle member writes its bundle's key."
-        contentVersion:
-          type: string
-          description: "The row's video.contentVersion from summarizeVideoCodeEdits; another value returns 409 content_changed, as when SQLite reused a deleted video's ID."
-        code:
-          type: string
-          description: "The new code, with WorkInfo.code's rules: trimmed, 1–100 code points, no control characters."
-
-    VideoCodeEditResponse:
-      type: object
-      required: [applied]
-      additionalProperties: false
-      properties:
-        applied:
-          type: integer
-          description: "Number of user-data keys whose code changed; a key that already had the item's code is not counted."
         remote:
           $ref: "#/components/schemas/RemoteSelectionResult"
 
@@ -11937,52 +8679,6 @@ components:
           items:
             type: integer
             format: int64
-
-    WorkInfoFillTargetsRequest:
-      type: object
-      required: [videoIds]
-      additionalProperties: false
-      properties:
-        videoIds:
-          type: array
-          description: "Video IDs to fill. May be empty when smartFolderIds is not."
-          maxItems: 20000
-          items:
-            type: integer
-            format: int64
-        smartFolderIds:
-          type: array
-          description: "Smart-folder IDs resolved at request time to their current member videos and added to videoIds, as in VideoTagsSummaryRequest. Missing folders are ignored."
-          maxItems: 20000
-          items:
-            type: integer
-            format: int64
-
-    WorkInfoFillTargetList:
-      type: object
-      required: [targets]
-      additionalProperties: false
-      properties:
-        targets:
-          type: array
-          items:
-            $ref: "#/components/schemas/WorkInfoFillTarget"
-
-    WorkInfoFillTarget:
-      type: object
-      required: [videoId, title, query]
-      additionalProperties: false
-      properties:
-        videoId:
-          x-vv-entity: video
-          type: integer
-          format: int64
-        title:
-          type: string
-          description: "The video's title as the owner sees it."
-        query:
-          type: string
-          description: "The work code, or the title without one; it may exceed searchWorkInfo's 200 characters."
 
     VideoTagsSummaryItem:
       type: object
@@ -13079,8 +9775,6 @@ components:
         folderOff:
           type: boolean
           description: "True on a read by id (the video, a playlist's items) while every media folder holding the video is switched off; omitted otherwise. Lists leave such a video out."
-        linkFetch:
-          $ref: "#/components/schemas/VirtualLinkFetch"
         title:
           type: string
           description: "Effective title: display name when set, otherwise filename without extension; a virtual video's own title."
@@ -13100,7 +9794,7 @@ components:
         thumbnailImage:
           type: string
           enum: [generated, uploaded]
-          description: "Applied thumbnail image source: generated for ComfyUI output, uploaded for an uploaded image. Included only while applied and for owners."
+          description: "Applied thumbnail image source: generated for one made by an earlier version, uploaded for an uploaded image. Included only while applied and for owners."
         sizeBytes:
           type: integer
           format: int64
@@ -14176,23 +10870,7 @@ components:
           description: "Title; follows the display-name rules and must not be empty after trimming unless url is set."
         url:
           type: string
-          description: "The video's link, http or https, at most 2048 characters; its fetch fills the empty fields."
-
-    VirtualLinkFetch:
-      type: object
-      required: [state]
-      additionalProperties: false
-      description: "The fetch started when a virtual video was created from a link; owner-only."
-      properties:
-        state:
-          type: string
-          enum: [running, failed, done]
-        failure:
-          type: string
-          description: "Why a failed fetch failed, for the owner to read."
-        plugin:
-          type: string
-          description: "Name of the plugin that ran last; absent when no plugin handled the link."
+          description: "The video's link, http or https, at most 2048 characters."
 
     VirtualVideoMerge:
       type: object
@@ -14620,7 +11298,7 @@ components:
 
     ActivityKind:
       type: string
-      description: "Activity record kind."
+      description: "Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now."
       enum:
         - import
         - scan
@@ -14651,26 +11329,22 @@ components:
         - import
         - scan
         - duplicate_check
-        - auto_tagging
         - work_info
         - tags
         - versions
         - media_folders
         - organize
-        - face_recognition
         - assistant
       # Explicit names prevent colliding enum values from renaming existing constants.
       x-enum-varnames:
         - ActivityFeatureImport
         - ActivityFeatureScan
         - ActivityFeatureDuplicateCheck
-        - ActivityFeatureAutoTagging
         - ActivityFeatureWorkInfo
         - ActivityFeatureTags
         - ActivityFeatureVersions
         - ActivityFeatureMediaFolders
         - ActivityFeatureOrganize
-        - ActivityFeatureFaceRecognition
         - ActivityFeatureAssistant
 
     ActivityStatus:
@@ -14767,13 +11441,11 @@ components:
           import,
           scan,
           duplicate_check,
-          auto_tagging,
           work_info,
           tags,
           versions,
           media_folders,
           organize,
-          face_recognition,
           assistant,
         ]
       additionalProperties: false
@@ -14784,8 +11456,6 @@ components:
           type: integer
         duplicate_check:
           type: integer
-        auto_tagging:
-          type: integer
         work_info:
           type: integer
         tags:
@@ -14795,8 +11465,6 @@ components:
         media_folders:
           type: integer
         organize:
-          type: integer
-        face_recognition:
           type: integer
         assistant:
           type: integer
@@ -14845,7 +11513,7 @@ components:
         probability:
           type: number
           format: double
-          description: "Model answer for judged or inconclusive pairs and auto-tagging."
+          description: "Model answer for judged or inconclusive pairs."
         detail:
           type: string
           description: "Untranslated provider/stage error text, tags changed by owner actions, or number of videos removed by unregistering a media folder."
@@ -14866,22 +11534,12 @@ components:
           $ref: "#/components/schemas/ActivityProgress"
         undoes:
           $ref: "#/components/schemas/ActivityUndone"
-        tags:
-          type: array
-          description: "Tags assigned by auto_tag."
-          items:
-            $ref: "#/components/schemas/ActivityTag"
-        faceLinks:
-          type: array
-          description: "People a face_analysis record linked to its video as performers."
-          items:
-            $ref: "#/components/schemas/ActivityFaceLink"
         retryRun:
           type: boolean
           description: "Show retry action."
         undoable:
           type: boolean
-          description: "Show undo action; auto_tag requires at least one undoable tag, face_analysis at least one undoable link."
+          description: "Show undo action."
         undone:
           type: boolean
           description: "Undone by the owner."
@@ -14910,7 +11568,7 @@ components:
 
     ActivityMemberSummary:
       type: object
-      description: "A pipeline member as the list shows it, without detail and tags."
+      description: "A pipeline member as the list shows it, without detail."
       required:
         [id, kind, feature, status, decider, subject, retryRun, undoable, undone, replaced]
       additionalProperties: false
@@ -14955,14 +11613,6 @@ components:
         matched:
           type: boolean
           description: "Omitted without filters. With status only, whether the member has that status; with feature, decider, since or q, whether it satisfies all of those given (status is not applied)."
-        tagCount:
-          type: integer
-          description: "auto_tag only: the number of tags the run added."
-        faceLinks:
-          type: array
-          description: "face_analysis only: the people the run linked, as in ActivityEntry."
-          items:
-            $ref: "#/components/schemas/ActivityFaceLink"
         stages:
           type: array
           description: "import only, in ingest order; omitted when the stages were not recorded."
@@ -15091,7 +11741,7 @@ components:
 
     ActivityUndone:
       type: object
-      description: "Kind and outcome of the record undone by this undo record, plus the tag for per-tag undo."
+      description: "Kind and outcome of the record undone by this undo record."
       required: [kind]
       additionalProperties: false
       properties:
@@ -15099,66 +11749,6 @@ components:
           $ref: "#/components/schemas/ActivityKind"
         outcome:
           $ref: "#/components/schemas/ActivityOutcome"
-        tagName:
-          type: string
-
-    ActivityTag:
-      type: object
-      required: [id, name, suggested, probability, undone]
-      additionalProperties: false
-      properties:
-        id:
-          x-vv-entity: tag
-          type: integer
-          format: int64
-        name:
-          type: string
-          description: "Tag-name snapshot at recording time."
-        suggested:
-          type: boolean
-          description: "Assigned as a suggested tag."
-        probability:
-          type: number
-          format: double
-        undone:
-          type: boolean
-          description: "Undone by the owner."
-
-    ActivityFaceLink:
-      type: object
-      required: [appearanceId, createdPerson, undone]
-      additionalProperties: false
-      properties:
-        appearanceId:
-          x-vv-entity: faceAppearance
-          type: integer
-          format: int64
-        person:
-          $ref: "#/components/schemas/CreditRef"
-          x-vv-entity: person
-          description: "The linked person as now named; omitted once the person is deleted."
-        createdPerson:
-          type: boolean
-          description: "The analysis created this provisional person."
-        undone:
-          type: boolean
-          description: "Undone by the owner."
-
-    ActivityUndoRequest:
-      type: object
-      additionalProperties: false
-      properties:
-        tagId:
-          type: integer
-          format: int64
-          description: "Tag to undo on an auto_tag record; unused for other kinds."
-          x-vv-entity: tag
-        appearanceId:
-          type: integer
-          format: int64
-          minimum: 1
-          x-vv-entity: faceAppearance
-          description: "Link to undo on a face_analysis record; omitted, every link not yet undone. Unused for other kinds."
 
     VideoChanged:
       type: object
@@ -15431,162 +12021,6 @@ components:
           minimum: 1
           maximum: 100
           default: 30
-    PeerCreditMatchRequest:
-      type: object
-      required: [kind, entries]
-      additionalProperties: false
-      properties:
-        kind:
-          type: string
-          enum: [person, organization]
-        entries:
-          type: array
-          maxItems: 200
-          items:
-            $ref: "#/components/schemas/PeerCreditMatchEntry"
-    PeerCreditMatchEntry:
-      type: object
-      required: [name, externalIds]
-      additionalProperties: false
-      properties:
-        name:
-          type: string
-        externalIds:
-          type: array
-          items:
-            $ref: "#/components/schemas/ExternalId"
-    PeerCreditMatches:
-      type: object
-      required: [matches]
-      additionalProperties: false
-      properties:
-        matches:
-          type: array
-          description: "One match per entry, in entry order, with this node's ids."
-          items:
-            $ref: "#/components/schemas/WorkInfoMatch"
-
-    PeerFetchedWorkInfo:
-      type: object
-      required:
-        [contentVersion, tags, dates, people, organizations, urls, externalIds, detailFields, samePeople]
-      additionalProperties: false
-      description: "The values the peer's owner chose from a fetch, narrowed to the chosen entries and values."
-      properties:
-        contentVersion:
-          type: string
-          description: "The video's contentVersion when the peer fetched for it."
-        title:
-          type: string
-          description: "Present only when the title was chosen."
-        tags:
-          type: array
-          description: "Normalized tag names to attach as tentative; [] keeps the tags."
-          items:
-            type: string
-        code:
-          type: string
-        description:
-          type: string
-        dates:
-          type: array
-          items:
-            $ref: "#/components/schemas/WorkInfoFetchedDate"
-        people:
-          type: array
-          items:
-            $ref: "#/components/schemas/PeerFetchedPerson"
-        organizations:
-          type: array
-          items:
-            $ref: "#/components/schemas/PeerFetchedOrganization"
-        urls:
-          type: array
-          items:
-            type: string
-        externalIds:
-          type: array
-          items:
-            $ref: "#/components/schemas/ExternalId"
-        detailFields:
-          type: array
-          description: "The detail fields to write; [] keeps the work information."
-          items:
-            $ref: "#/components/schemas/WorkInfoField"
-        samePeople:
-          type: array
-          description: "Pairs of a position in people and a provisional performer of the video, with this node's person id."
-          items:
-            $ref: "#/components/schemas/WorkInfoSamePerson"
-    PeerFetchedPerson:
-      type: object
-      required: [role, name, externalIds]
-      additionalProperties: false
-      properties:
-        role:
-          $ref: "#/components/schemas/WorkPersonRole"
-        name:
-          type: string
-        externalIds:
-          type: array
-          items:
-            $ref: "#/components/schemas/ExternalId"
-        profile:
-          $ref: "#/components/schemas/PersonProfile"
-    PeerFetchedOrganization:
-      type: object
-      required: [role, name, externalIds]
-      additionalProperties: false
-      properties:
-        role:
-          $ref: "#/components/schemas/WorkOrganizationRole"
-        name:
-          type: string
-        externalIds:
-          type: array
-          items:
-            $ref: "#/components/schemas/ExternalId"
-        profile:
-          $ref: "#/components/schemas/OrganizationProfile"
-    PeerFetchedPluginPerson:
-      type: object
-      required: [name, names, externalIds, items]
-      additionalProperties: false
-      description: "The person the peer's owner chose from a fetch, narrowed to the chosen names, external IDs and links."
-      properties:
-        name:
-          type: string
-        names:
-          type: array
-          items:
-            $ref: "#/components/schemas/CreditName"
-        externalIds:
-          type: array
-          items:
-            $ref: "#/components/schemas/ExternalId"
-        profile:
-          $ref: "#/components/schemas/PersonProfile"
-        items:
-          type: array
-          description: "The items to write, each with a value above; names, externalIds and profile.links write all the values sent."
-          items:
-            $ref: "#/components/schemas/PersonPluginItem"
-
-    PeerFetchedWorkInfoApplied:
-      type: object
-      required: [rejectedTags, skipped]
-      additionalProperties: false
-      properties:
-        rejectedTags:
-          type: array
-          description: "Normalized tag names the video's rejections kept off, deduplicated in tags order."
-          items:
-            type: string
-        skipped:
-          type: array
-          items:
-            $ref: "#/components/schemas/SkippedWorkInfoValue"
-
     PeerVocabularyRequest:
       type: object
       required: [kind, action]
@@ -15781,25 +12215,6 @@ components:
             - invalid_credentials
             - login_throttled
             - account_already_configured
-            - provider_failed
-            - plugin_too_large
-            - plugin_changed
-            - plugin_unusable
-            - plugin_not_approved
-            - plugin_disabled
-            - plugin_settings_missing
-            - plugin_failed
-            - plugin_timed_out
-            - plugin_busy
-            - plugin_kind_mismatch
-            - operation_unsupported
-            - work_info_fetch_stale
-            - person_external_id_missing
-            - person_link_ambiguous
-            - person_link_unsupported
-            - work_info_link_unsupported
-            - plugin_builtin
-            - link_order_changed
             - invalid_smart_rule
             - smart_folder_not_found
             - smart_folder_cycle
@@ -15826,28 +12241,12 @@ components:
         tagName:
           type: string
           description: "Conflicting tag's original name as untranslated user data; only for tag_name_taken and tag_merge_required."
-        pluginMessage:
-          type: string
-          description: "First 300 characters of the plugin's untranslated error message; may appear only for plugin_failed."
-        host:
-          type: string
-          description: "Host that rejected or could not receive a plugin request; only for blocked_address or network_error reasons."
-        settingKeys:
-          type: array
-          description: "Required setting keys without values, in declaration order; only for plugin_settings_missing."
-          items:
-            type: string
         fingerprint:
           type: string
           description: "Base64 SHA-256 of the certificate's SPKI; for certificate_untrusted and fingerprint_changed."
         peer:
           type: string
           description: "The name of the read VVMDM that caused the error; for peer_unreachable and a read VVMDM's refusal of a rename, merge or deletion of a tag, person or organization."
-        links:
-          type: array
-          description: "The person's links the plugin handles, with links that differ only in scheme, host case or a trailing slash kept once, in stored order; only for person_link_ambiguous."
-          items:
-            type: string
         proposal:
           $ref: "#/components/schemas/AssistantProposal"
         step:
@@ -15908,28 +12307,12 @@ components:
         - representative_not_selected
         - not_bundled
         - listen_failed
-        - auto_tagging_off
         - version_judging_off
         - version_not_rejudgeable
-        - comfyui_url_invalid
-        - comfyui_api_key_missing
-        - thumbnail_edit_not_found
-        - thumbnail_edit_not_ready
-        - thumbnail_edit_mask_invalid
-        - thumbnail_edit_reference_invalid
-        - thumbnail_edit_no_result
         - thumbnail_image_invalid
         - thumbnail_upload_too_large
         - thumbnail_upload_invalid
         - content_changed
-        - unreachable
-        - unauthorized
-        - insufficient_credits
-        - missing_models
-        - workflow_rejected
-        - run_failed
-        - no_output
-        - timed_out
         - work_info_control_characters
         - work_info_too_long
         - work_info_too_many
@@ -15950,16 +12333,8 @@ components:
         - person_image_too_large
         - merge_same_organization
         - external_id_taken
-        - blocked_address
-        - network_error
-        - memory_exceeded
-        - output_too_large
         - tag_kind_not_found
         - tag_kind_name_taken
-        - face_candidate_not_found
-        - face_appearance_not_found
-        - face_recognition_off
-        - face_recognition_unsupported
         - invalid_title
         - not_virtual
         - virtual_video

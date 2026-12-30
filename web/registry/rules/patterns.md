@@ -499,7 +499,7 @@ Example block `organization-page-example` fills it for an organization: the
 logo in `face` and a relations shelf before the video shelf.
 
 Use it when the subject is looked at before its items. Put work on the
-subject that is not viewing it, such as face recognition, on a page of its
+subject that is not viewing it, such as editing, on a page of its
 own reached from an action. `ListPage`'s `aside` is a right-hand column read
 after the body, and `DetailPage` is outside the shell with its media edge to
 edge.

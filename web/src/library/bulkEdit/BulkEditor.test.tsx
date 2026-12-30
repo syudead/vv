@@ -36,8 +36,6 @@ const fullSummary: VideoEditSummary = {
 const server = {
   summary: vi.fn<(body: unknown) => Response>(),
   apply: vi.fn<(body: unknown) => Response>(),
-  matches: vi.fn<(body: unknown) => Response>(),
-  undo: vi.fn<(url: string) => Response>(),
 };
 
 beforeEach(() => {
@@ -45,8 +43,6 @@ beforeEach(() => {
   // A Response body is read once, so build one per call.
   server.summary.mockReset().mockImplementation(() => json(fullSummary));
   server.apply.mockReset().mockImplementation(() => json({ applied: 3, tags: [] }));
-  server.matches.mockReset().mockImplementation(() => json({ items: [] }));
-  server.undo.mockReset().mockImplementation(() => json({}));
   // jsdom lacks the pointer capture API that Radix calls.
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.setPointerCapture ??= () => undefined;
@@ -60,9 +56,6 @@ beforeEach(() => {
       if (url === "/api/video-edits/summary")
         return Promise.resolve(server.summary(body));
       if (url === "/api/video-edits") return Promise.resolve(server.apply(body));
-      if (url === "/api/video-edits/provisional-matches")
-        return Promise.resolve(server.matches(body));
-      if (url.startsWith("/api/activity/")) return Promise.resolve(server.undo(url));
       return Promise.resolve(json({ code: "not_found", message: "not found" }, 404));
     }),
   );
@@ -219,154 +212,5 @@ describe("BulkEditor", () => {
     expect(onClose).not.toHaveBeenCalled();
     await user.click(within(confirm).getByRole("button", { name: "Discard" }));
     expect(onClose).toHaveBeenCalled();
-  });
-
-  it("suggests merging an unnamed performer into the added one, sends the merge and offers its undo", async () => {
-    server.summary.mockImplementation(() =>
-      json({
-        ...fullSummary,
-        people: [
-          {
-            role: "performer",
-            person: { id: 7, name: "Alice", provisional: false },
-            count: 1,
-          },
-          {
-            role: "performer",
-            person: { id: 21, name: "", provisional: true },
-            count: 2,
-          },
-          {
-            role: "performer",
-            person: { id: 22, name: "", provisional: true },
-            count: 1,
-          },
-        ],
-      }),
-    );
-    server.matches.mockImplementation(() =>
-      json({
-        items: [
-          { personId: 21, alone: true, coPerformers: [], similarTo: [] },
-          { personId: 22, alone: false, coPerformers: [], similarTo: [] },
-        ],
-      }),
-    );
-    server.apply.mockImplementation(() =>
-      json({
-        applied: 3,
-        tags: [],
-        merged: [{ personId: 21, into: 7, undoActivityId: 40 }],
-      }),
-    );
-    // The mock onClose keeps the modal editor mounted, which blocks pointer events on the toast.
-    const user = userEvent.setup({ pointerEventsCheck: 0 });
-    renderEditor();
-
-    const performers = await screen.findByRole("list", { name: "Performers" });
-    await user.click(
-      within(performers).getByRole("button", { name: /^Alice, on 1 of 3/ }),
-    );
-    const unnamed = await screen.findByRole("list", { name: "Unnamed performers" });
-    expect(
-      within(unnamed)
-        .getAllByRole("button")
-        .map((tile) => tile.getAttribute("aria-label")),
-    ).toEqual([
-      "#21, on 2 of 3 videos, will be merged into Alice",
-      "#22, on 1 of 3 videos, kept apart",
-    ]);
-    // The unnamed performers are compared too, so one face can lead to another's target.
-    expect(server.matches).toHaveBeenCalledWith({
-      videoIds: [1, 2, 3],
-      smartFolderIds: [9],
-      personIds: [7, 21, 22],
-    });
-    expect(
-      screen.getByText("Performers: merge #21 into Alice, on 2 videos here"),
-    ).toBeTruthy();
-
-    await user.click(screen.getByRole("button", { name: "Apply to 3 videos" }));
-    await waitFor(() => expect(server.apply).toHaveBeenCalled());
-    expect(server.apply.mock.calls[0]?.[0]).toMatchObject({
-      credits: [{ kind: "person", role: "performer", add: [7] }],
-      merges: [{ into: 7, sourceIds: [21] }],
-    });
-    expect(
-      await screen.findByText("Updated 3 videos and merged 1 unnamed person."),
-    ).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Undo merges" }));
-    await waitFor(() =>
-      expect(server.undo).toHaveBeenCalledWith("/api/activity/40/undo"),
-    );
-  });
-
-  it("names an unnamed person picked by face on Apply and merges the same faces into them", async () => {
-    server.summary.mockImplementation(() =>
-      json({
-        ...fullSummary,
-        people: [21, 22].map((id) => ({
-          role: "performer",
-          person: { id, name: "", provisional: true },
-          count: 1,
-        })),
-      }),
-    );
-    server.matches.mockImplementation(() =>
-      json({
-        items: [
-          { personId: 21, alone: true, coPerformers: [], similarTo: [] },
-          { personId: 22, alone: true, coPerformers: [], similarTo: [21] },
-        ],
-      }),
-    );
-    const sent: string[] = [];
-    const base = globalThis.fetch;
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>((input, init) => {
-        const url = String(input);
-        sent.push(`${init?.method ?? "GET"} ${url.split("?")[0] ?? url}`);
-        if (url.startsWith("/api/people?"))
-          return Promise.resolve(
-            json({
-              items: url.includes("provisional=true")
-                ? [{ id: 21, name: "", provisional: true, videoCount: 1 }]
-                : [],
-            }),
-          );
-        if (url === "/api/people/21" && init?.method === "PATCH")
-          return Promise.resolve(json({ id: 21, name: "Mio", provisional: false }));
-        return base(input, init);
-      }),
-    );
-    const user = userEvent.setup({ pointerEventsCheck: 0 });
-    renderEditor();
-
-    await user.click(await screen.findByPlaceholderText("Add a performer"));
-    await user.keyboard("Mio");
-    await user.click(await screen.findByRole("option", { name: /^#21, .*Add as Mio/ }));
-
-    expect(await screen.findByText("Performers: add Mio to 2 videos")).toBeTruthy();
-    const unnamed = await screen.findByRole("list", { name: "Unnamed performers" });
-    expect(
-      within(unnamed)
-        .getAllByRole("button")
-        .map((tile) => tile.getAttribute("aria-label")),
-    ).toEqual(["#22, on 1 of 3 videos, will be merged into Mio"]);
-
-    await user.click(screen.getByRole("button", { name: "Apply to 3 videos" }));
-    await waitFor(() => expect(server.apply).toHaveBeenCalled());
-    // The person is named before the edit that merges into them.
-    expect(sent.filter((line) => !line.startsWith("GET"))).toEqual(
-      expect.arrayContaining(["PATCH /api/people/21"]),
-    );
-    expect(sent.indexOf("PATCH /api/people/21")).toBeLessThan(
-      sent.indexOf("POST /api/video-edits"),
-    );
-    expect(server.apply.mock.calls[0]?.[0]).toMatchObject({
-      credits: [{ kind: "person", role: "performer", add: [21] }],
-      merges: [{ into: 21, sourceIds: [22] }],
-    });
   });
 });

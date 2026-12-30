@@ -74,14 +74,9 @@ var planBuilders = map[string]planBuilder{
 	"setVideoDisplayName":       displayName,
 	"setVideoThumbnailPosition": thumbnailPosition,
 	"reprobeVideo":              nothing,
-	"autoTagVideo":              nothing,
-	"confirmVideoTag":           videoTagPath,
-	"rejectVideoTag":            videoTagPath,
 	"makeRepresentativeVersion": nothing,
 	"unbundleVideo":             nothing,
 	"createVirtualVideo":        virtualVideo,
-	"applyWorkInfoFetch":        applyWorkInfoFetch,
-	"editVideoThumbnail":        editVideoThumbnail,
 
 	// Tags and tag kinds
 	"createTag":             createTag,
@@ -104,19 +99,15 @@ var planBuilders = map[string]planBuilder{
 	"setTagKindCardFirst":   boolTo(domain.AssistantArgEnabled, "cardFirst"),
 
 	// People and organizations
-	"createPerson":           createCredit(false),
-	"updatePerson":           updateCredit(false),
-	"deletePerson":           nothing,
-	"mergePeople":            mergeSources(domain.AssistantLabelPerson),
-	"deletePersonImage":      nothing,
-	"confirmFaceCandidate":   faceCandidate,
-	"dismissFaceCandidate":   faceCandidate,
-	"reopenFaceCandidate":    faceCandidate,
-	"applyPersonPluginFetch": applyPersonPluginFetch,
-	"createOrganization":     createCredit(true),
-	"updateOrganization":     updateCredit(true),
-	"deleteOrganization":     nothing,
-	"mergeOrganizations":     mergeSources(domain.AssistantLabelOrganization),
+	"createPerson":       createCredit(false),
+	"updatePerson":       updateCredit(false),
+	"deletePerson":       nothing,
+	"mergePeople":        mergeSources(domain.AssistantLabelPerson),
+	"deletePersonImage":  nothing,
+	"createOrganization": createCredit(true),
+	"updateOrganization": updateCredit(true),
+	"deleteOrganization": nothing,
+	"mergeOrganizations": mergeSources(domain.AssistantLabelOrganization),
 
 	// Playlists, groups and smart folders
 	"createPlaylist":    stringTo(domain.AssistantArgName, "name"),
@@ -137,11 +128,7 @@ var planBuilders = map[string]planBuilder{
 	"updateAutoImportSettings":     boolTo(domain.AssistantArgEnabled, "enabled"),
 	"updateTranscodingSettings":    stringTo(domain.AssistantArgEncoder, "videoEncoder"),
 	"updateOllamaSettings":         ollamaSettings,
-	"updateAutoTaggingSettings":    autoTaggingSettings,
-	"updateComfyUISettings":        comfyUISettings,
 	"startScan":                    emptyBody,
-	"startAutoTagging":             runScope(map[string]string{"": "missing", "untagged": "missing", "all": "all"}),
-	"startFaceRecognition":         runScope(map[string]string{"": "missing", "untagged": "missing"}),
 }
 
 func nothing(context.Context, *planDraft) (bool, error) { return true, nil }
@@ -236,18 +223,6 @@ func intoCollection(kind domain.AssistantLabelKind) planBuilder {
 		}
 		d.path("id", label.ID)
 		d.named(domain.AssistantArgName, []domain.AssistantLabel{label})
-		return true, nil
-	}
-}
-
-func runScope(scopes map[string]string) planBuilder {
-	return func(_ context.Context, d *planDraft) (bool, error) {
-		scope, ok := scopes[d.args.Scope]
-		if !d.need(ok) {
-			return false, nil
-		}
-		d.body("scope", scope)
-		d.literal(domain.AssistantArgScope, scope)
 		return true, nil
 	}
 }

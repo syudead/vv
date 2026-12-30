@@ -1,16 +1,10 @@
-import type { ActivityEntry, ActivityFaceLink, ActivityTag } from "../api/activity";
-import { creditDisplayName } from "../credits/displayName";
+import type { ActivityEntry } from "../api/activity";
 import { formatDateTime, formatMonthDay, formatTime, t, type UiText } from "../i18n";
 import { operationSentence } from "../assistant/proposal";
 import { videoEditPath } from "../lib/videoEditPath";
 
-/**
- * What the card helpers read: a list entry, or a pipeline member's summary, which carries
- * `tagCount` instead of `tags` and no `detail`.
- */
-export type EntryFields = Omit<ActivityEntry, "candidate" | "createdAt" | "updatedAt"> & {
-  tagCount?: number;
-};
+/** What the card helpers read: a list entry, or a pipeline member's summary, which has no `detail`. */
+export type EntryFields = Omit<ActivityEntry, "candidate" | "createdAt" | "updatedAt">;
 
 export type CardTone = "default" | "primary" | "destructive" | "warning";
 
@@ -152,54 +146,6 @@ function runningResult(entry: EntryFields, paused: boolean): ResultPart[] {
   return [text(t.activity.result.running)];
 }
 
-function autoTagResult(entry: EntryFields): ResultPart[] {
-  if (entry.tags === undefined && entry.tagCount !== undefined)
-    return [
-      text(
-        entry.tagCount === 0
-          ? t.activity.result.noTags
-          : t.activity.result.tagsAdded(entry.tagCount),
-      ),
-    ];
-  const tags = entry.tags ?? [];
-  if (tags.length === 0) return [text(t.activity.result.noTags)];
-  return tags.flatMap((tag, index) => [
-    ...(index === 0 ? [] : [text(t.activity.separator)]),
-    text(t.activity.result.tagAdded(tag.name)),
-    ...percent(tag.probability),
-    ...(tag.suggested ? [text(t.activity.result.suggested)] : []),
-  ]);
-}
-
-/** The name a face link shows; a deleted person has none left. */
-export function faceLinkName(link: ActivityFaceLink): string {
-  return link.person === undefined
-    ? t.activity.result.personGone
-    : creditDisplayName(link.person);
-}
-
-function linkedNames(links: ActivityFaceLink[]): string {
-  return links
-    .map((link) => {
-      const name = faceLinkName(link);
-      return link.createdPerson ? t.activity.result.createdPerson(name) : name;
-    })
-    .join(", ");
-}
-
-/** Names of the links still in place, then how many were undone. */
-function faceAnalysisResult(entry: EntryFields): ResultPart[] {
-  const links = entry.faceLinks ?? [];
-  if (links.length === 0) return [text(t.activity.result.noMainPerson)];
-  const kept = links.filter((link) => !link.undone);
-  if (kept.length === 0) return [text(t.activity.result.allLinksUndone)];
-  const parts = [text(t.activity.result.linked(linkedNames(kept)))];
-  const undone = links.length - kept.length;
-  if (undone > 0)
-    parts.push(text(t.activity.separator), text(t.activity.result.linksUndone(undone)));
-  return parts;
-}
-
 function faceMergeResult(entry: EntryFields): ResultPart[] {
   const [target] = subjectParts(entry);
   return [
@@ -212,15 +158,6 @@ function undoResult(entry: EntryFields): ResultPart[] {
   if (entry.outcome === "already_reverted")
     return [text(t.activity.result.alreadyReverted)];
   if (undoes === undefined) return [text(t.activity.result.byYouAlone)];
-  if (undoes.tagName !== undefined)
-    return [text(t.activity.result.undidTag(undoes.tagName))];
-  // Undoing one named link keeps the name in detail; an unnamed person's link and all links keep none.
-  if (
-    undoes.kind === "face_analysis" &&
-    entry.detail !== undefined &&
-    entry.detail !== ""
-  )
-    return [text(t.activity.result.undidLink(entry.detail))];
   const undid = text(t.activity.result.undid(t.activity.kind[undoes.kind]));
   if (undoes.outcome === "same")
     return [undid, text(t.activity.separator), text(t.activity.result.undoneSame)];
@@ -240,10 +177,6 @@ function ownerTagResult(entry: EntryFields, added: boolean): ResultPart[] {
 
 function completedResult(entry: EntryFields): ResultPart[] {
   switch (entry.kind) {
-    case "auto_tag":
-      return autoTagResult(entry);
-    case "face_analysis":
-      return faceAnalysisResult(entry);
     case "face_merge":
       return faceMergeResult(entry);
     case "undo":
@@ -403,28 +336,11 @@ export function openActions(entry: ActivityEntry): OpenAction[] {
 
 export interface EntryOperations {
   retry: boolean;
-  /** Undo excludes auto_tag and face_analysis, which undo one part at a time. */
   undo: boolean;
-  /** Omit the button when no undoable tags remain. */
-  undoTags: ActivityTag[];
-  /** The face links not yet undone; one shows `Undo`, several the `Undo links…` menu. */
-  undoLinks: ActivityFaceLink[];
 }
 
-/** Auto-tag and face-analysis entries undo their remaining tags or links individually. */
 export function entryOperations(entry: EntryFields): EntryOperations {
-  const autoTag = entry.kind === "auto_tag";
-  const faceAnalysis = entry.kind === "face_analysis";
-  return {
-    retry: entry.retryRun,
-    undo: entry.undoable && !autoTag && !faceAnalysis,
-    undoTags:
-      autoTag && entry.undoable ? (entry.tags ?? []).filter((tag) => !tag.undone) : [],
-    undoLinks:
-      faceAnalysis && entry.undoable
-        ? (entry.faceLinks ?? []).filter((link) => !link.undone)
-        : [],
-  };
+  return { retry: entry.retryRun, undo: entry.undoable };
 }
 
 export interface EntryTime {

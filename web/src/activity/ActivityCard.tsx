@@ -12,31 +12,16 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import { type ComponentProps, Fragment, type ReactNode, useState } from "react";
+import { type ComponentProps, Fragment, useState } from "react";
 import { Link } from "react-router";
 
-import type {
-  ActivityEntry,
-  ActivityFaceLink,
-  ActivityProgress,
-  ActivityTag,
-  ActivityUndoRequest,
-} from "../api/activity";
-import { personImagePath } from "../api/credits";
+import type { ActivityEntry, ActivityProgress } from "../api/activity";
 import { t } from "../i18n";
 import { cn } from "../lib/cn";
 import { useBackgroundPaused } from "../shell/BackgroundProvider";
-import { PersonFace } from "../ui/PersonFace";
 import { CardListItem } from "../ui/patterns/card-list";
 import { Badge } from "../ui/shadcn/badge";
 import { Button } from "../ui/shadcn/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "../ui/shadcn/dropdown-menu";
 import { Progress } from "../ui/shadcn/progress";
 import { Spinner } from "../ui/shadcn/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/shadcn/tooltip";
@@ -48,7 +33,6 @@ import {
   entryResult,
   markName,
   entryTime,
-  faceLinkName,
   type OpenAction,
   type ResultTone,
   statusMark,
@@ -257,7 +241,7 @@ type OperationButtonProps = Omit<ComponentProps<"button">, "children"> & {
   pending: boolean;
 };
 
-/** Forward trigger attributes and refs to the button for Tooltip and DropdownMenu. */
+/** Forward trigger attributes and refs to the button for Tooltip. */
 export function OperationButton({
   label,
   icon: Icon,
@@ -277,126 +261,18 @@ export function OperationButton({
   );
 }
 
-/** A face link's person as a `PersonFace chip`; a deleted person shows the placeholder. */
-export function FaceLinkFace({ link }: { link: ActivityFaceLink }) {
-  return (
-    <PersonFace
-      shape="chip"
-      name={faceLinkName(link)}
-      src={link.person === undefined ? undefined : personImagePath(link.person.id)}
-    />
-  );
-}
-
-/** `Unnamed person` and a deleted person read quieter than a name. */
-export function FaceLinkName({ link }: { link: ActivityFaceLink }) {
-  return (
-    <span
-      className={cn(
-        "min-w-0 truncate",
-        link.person?.provisional !== false && "text-muted-foreground",
-      )}
-    >
-      {faceLinkName(link)}
-    </span>
-  );
-}
-
-interface UndoMenuProps {
-  label: string;
-  pending: boolean;
-  disabled: boolean;
-  children: ReactNode;
-}
-
-function UndoMenu({ label, pending, disabled, children }: UndoMenuProps) {
-  return (
-    <DropdownMenu>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild disabled={disabled}>
-            <OperationButton label={label} icon={Undo2} pending={pending} />
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
-      <DropdownMenuContent align="end">{children}</DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function UndoTagsMenu({
-  tags,
-  pending,
-  disabled,
-  onUndo,
-}: {
-  tags: ActivityTag[];
-  pending: boolean;
-  disabled: boolean;
-  onUndo: (tagId: number) => void;
-}) {
-  return (
-    <UndoMenu label={t.activity.action.undoTags} pending={pending} disabled={disabled}>
-      {tags.map((tag) => (
-        <DropdownMenuItem key={tag.id} onSelect={() => onUndo(tag.id)}>
-          <span className="min-w-0 truncate">{tag.name}</span>
-          {tag.suggested && (
-            <span className="text-muted-foreground">{t.activity.result.suggested}</span>
-          )}
-          <span className="ml-auto text-muted-foreground tabular-nums">
-            {t.activity.percent(tag.probability)}
-          </span>
-        </DropdownMenuItem>
-      ))}
-    </UndoMenu>
-  );
-}
-
-/** One item per link not yet undone, then `All links`, which undoes every one of them. */
-function UndoLinksMenu({
-  links,
-  pending,
-  disabled,
-  onUndo,
-}: {
-  links: ActivityFaceLink[];
-  pending: boolean;
-  disabled: boolean;
-  onUndo: (part: ActivityUndoRequest) => void;
-}) {
-  return (
-    <UndoMenu label={t.activity.action.undoLinks} pending={pending} disabled={disabled}>
-      {links.map((link) => (
-        <DropdownMenuItem
-          key={link.appearanceId}
-          onSelect={() => onUndo({ appearanceId: link.appearanceId })}
-        >
-          <FaceLinkFace link={link} />
-          <FaceLinkName link={link} />
-        </DropdownMenuItem>
-      ))}
-      <DropdownMenuSeparator />
-      <DropdownMenuItem onSelect={() => onUndo({})}>
-        {t.activity.action.allLinks}
-      </DropdownMenuItem>
-    </UndoMenu>
-  );
-}
-
 export interface ActionsProps {
   entry: EntryFields;
   actions: OpenAction[];
   from: string;
   onRetry: (entry: OperationTarget) => Promise<void>;
-  onUndo: (entry: OperationTarget, part?: ActivityUndoRequest) => Promise<void>;
+  onUndo: (entry: OperationTarget) => Promise<void>;
 }
 
 /** Keep actions disabled until the refreshed card arrives to prevent duplicate requests. */
 export function Actions({ entry, actions, from, onRetry, onUndo }: ActionsProps) {
   const [pending, setPending] = useState<Pending>(null);
   const operations = entryOperations(entry);
-  const [onlyLink, ...otherLinks] = operations.undoLinks;
   const busy = pending !== null;
   const run = (which: Exclude<Pending, null>, send: () => Promise<void>) => {
     setPending(which);
@@ -427,27 +303,6 @@ export function Actions({ entry, actions, from, onRetry, onUndo }: ActionsProps)
         simple("retry", t.activity.action.retry, RotateCw, () => onRetry(entry))}
       {operations.undo &&
         simple("undo", t.activity.action.undo, Undo2, () => onUndo(entry))}
-      {operations.undoTags.length > 0 && (
-        <UndoTagsMenu
-          tags={operations.undoTags}
-          pending={pending === "undo"}
-          disabled={busy}
-          onUndo={(tagId) => run("undo", () => onUndo(entry, { tagId }))}
-        />
-      )}
-      {onlyLink !== undefined &&
-        otherLinks.length === 0 &&
-        simple("undo", t.activity.action.undo, Undo2, () =>
-          onUndo(entry, { appearanceId: onlyLink.appearanceId }),
-        )}
-      {otherLinks.length > 0 && (
-        <UndoLinksMenu
-          links={operations.undoLinks}
-          pending={pending === "undo"}
-          disabled={busy}
-          onUndo={(part) => run("undo", () => onUndo(entry, part))}
-        />
-      )}
       <OpenLinks actions={actions} busy={busy} from={from} />
     </>
   );
@@ -461,8 +316,8 @@ export interface ActivityCardProps {
   actions: OpenAction[];
   /** The caller reports failures; this promise never rejects. */
   onRetry: (entry: OperationTarget) => Promise<void>;
-  /** For auto_tag and face_analysis, pass the tag or link to undo; the caller reports failures. */
-  onUndo: (entry: OperationTarget, part?: ActivityUndoRequest) => Promise<void>;
+  /** The caller reports failures; this promise never rejects. */
+  onUndo: (entry: OperationTarget) => Promise<void>;
 }
 
 export function ActivityCard({

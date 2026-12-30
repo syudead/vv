@@ -21,15 +21,13 @@ type BackgroundGroup string
 const (
 	BackgroundScan         BackgroundGroup = "scan"
 	BackgroundImport       BackgroundGroup = "import"
-	BackgroundAutoTag      BackgroundGroup = "auto_tag"
-	BackgroundFace         BackgroundGroup = "face"
 	BackgroundVersionJudge BackgroundGroup = "version_judge"
 	BackgroundBackfill     BackgroundGroup = "backfill"
 )
 
 // BackgroundGroups are every group in the order the status answers them.
 var BackgroundGroups = []BackgroundGroup{
-	BackgroundScan, BackgroundImport, BackgroundAutoTag, BackgroundFace, BackgroundVersionJudge, BackgroundBackfill,
+	BackgroundScan, BackgroundImport, BackgroundVersionJudge, BackgroundBackfill,
 }
 
 // BackgroundRegistering is the kind of the running entry of a scan registering a file.
@@ -41,10 +39,6 @@ func JobGroup(kind JobKind) (BackgroundGroup, bool) {
 	switch kind {
 	case JobProbe, JobThumbnail, JobSeekThumbnail, JobPreview, JobFingerprint:
 		return BackgroundImport, true
-	case JobAutoTag:
-		return BackgroundAutoTag, true
-	case JobFace, JobFaceImage, JobFaceCast, JobQueueFaceImages:
-		return BackgroundFace, true
 	case JobVersionJudge:
 		return BackgroundVersionJudge, true
 	case JobKeyframes, JobMediaInfo, JobFrameIndex, JobQueueKeyframes, JobQueueMediaInfo, JobQueueFrameIndex,

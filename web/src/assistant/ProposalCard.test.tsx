@@ -119,54 +119,26 @@ describe("ProposalCard", () => {
     expect(screen.queryByText("New tag 旅行")).toBeNull();
   });
 
-  it("取得の適用は項目ごとに編集画面の項目名と取得した値を出す", () => {
-    renderCard(
-      proposal({
-        operation: "applyWorkInfoFetch",
-        targets: {
-          kind: "video",
-          count: 1,
-          labels: [{ kind: "video", id: 1, name: "a" }],
-        },
-        change: [
-          { argument: "title", value: "取得した題名" },
-          { argument: "dates.release", value: "2024-05-01" },
-          { argument: "tags", value: ["夏", "海"] },
-          { argument: "cover", value: 1 },
-        ],
-        counts: { total: 1, applied: 0, failed: 0 },
-      }),
-    );
-
-    expect(screen.getByText("Apply fetched work information")).toBeDefined();
-    expect(screen.getByText("Title").nextSibling?.textContent).toBe("取得した題名");
-    expect(screen.getByText("Released").nextSibling?.textContent).toBe("2024-05-01");
-    expect(screen.getByText("夏")).toBeDefined();
-    expect(screen.getByText("Cover").nextSibling?.textContent).toBe("New image");
-  });
-
   it("スキーマ行は id の配列を件数と最初のラベルで、ほかの本文の欄を値で出す", () => {
     renderCard(
       proposal({
-        operation: "moveFaceAppearances",
+        operation: "setVideoDetails",
         targets: { kind: "", count: 0, labels: [{ kind: "person", id: 2, name: "甲" }] },
         change: [
           {
-            argument: "appearanceIds",
-            labels: [{ kind: "faceAppearance", id: 30, name: "動画 a" }],
+            argument: "personIds",
+            labels: [{ kind: "person", id: 30, name: "丙" }],
             value: 12,
           },
-          { argument: "targetId", labels: [{ kind: "person", id: 3, name: "乙" }] },
-          { argument: "restoreCredits", value: [{ videoId: 5, role: "performer" }] },
+          { argument: "credits", value: [{ videoId: 5, role: "performer" }] },
         ],
         counts: { total: 1, applied: 0, failed: 0 },
       }),
     );
 
-    expect(screen.getByText("Move faces to “乙”")).toBeDefined();
-    expect(screen.getByText("12 face appearances")).toBeDefined();
-    expect(screen.getByRole("img", { name: "動画 a" }).getAttribute("src")).toBe(
-      "/api/face-appearances/30/crop",
+    expect(screen.getByText("12 people")).toBeDefined();
+    expect(screen.getByRole("img", { name: "丙" }).getAttribute("src")).toBe(
+      "/api/people/30/image",
     );
     expect(screen.getByText("videoId: 5, role: performer")).toBeDefined();
   });

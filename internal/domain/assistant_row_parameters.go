@@ -59,17 +59,9 @@ var assistantArgumentSchemas = map[AssistantArgument]map[string]any{
 	AssistantArgPublic:     typed("boolean", "Public (true) or private (false)."),
 	AssistantArgModel:      typed("string", "A model name."),
 	AssistantArgEncoder:    typed("string", "A video encoder."),
-	AssistantArgProvider:   typed("string", "A provider."),
 	AssistantArgSort:       typed("string", "A library sort, such as addedDesc or durationDesc."),
 	AssistantArgParentName: nameSchema("The parent organization or smart folder."),
 	AssistantArgScope:      typed("string", "Which items to run on: missing (the default) or all."),
-	AssistantArgFetchID:    typed("string", "The fetchId a fetch tool answered in this request."),
-	AssistantArgFields: {"type": "array", "items": map[string]any{"type": "string"},
-		"description": "The fetched fields to apply, such as title, tags, code, description, dates, cover, " +
-			"people, organizations, urls and externalIds for a video, or image, profile, names, " +
-			"externalIds and links for a person."},
-	AssistantArgAtMs:        typed("integer", "The frame position in milliseconds; leave it out to edit the current thumbnail."),
-	AssistantArgInstruction: typed("string", "What to change in the image, in the owner's words."),
 }
 
 // assistantFilterSchema is the library filter by names that a target narrows videos by.

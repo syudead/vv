@@ -73,7 +73,6 @@ component_management:
         - internal/opener/**
         - internal/password/**
         - internal/ollama/**
-        - internal/comfyui/**
     - component_id: web-api
       name: Web API client
       paths:

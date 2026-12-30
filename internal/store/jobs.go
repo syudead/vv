@@ -190,18 +190,12 @@ func (s *IngestStore) ClaimJob(ctx context.Context, kind domain.JobKind) (domain
 // ClaimJobOn takes the claim's queued job of the lowest class, then the earliest run-after time, then the oldest,
 // among those whose run-after time has come and whose next location is under the claim's roots. The next location is
 // the first available one in path order after the previous attempt's, so a job stored only under unavailable roots
-// stays queued. A content job other than face analysis, a subject job and a job without a subject have no location,
+// stays queued. A judging job and a job without a subject have no location,
 // so only their class applies. BEGIN IMMEDIATE prevents duplicate claims; an empty queue returns ErrNoJob.
 func (s *IngestStore) ClaimJobOn(ctx context.Context, claim domain.JobClaim) (domain.Job, error) {
 	if !domain.JobReadsSource(claim.Kind) {
 		// A job that reads no source file runs while its folder is unplugged; it still needs a registered location.
 		claim.Unavailable = nil
-	}
-	if q, ok := contentJobQueue(claim.Kind); ok {
-		return s.db.claimContentJob(ctx, q, claim)
-	}
-	if subjectJobKind(claim.Kind) {
-		return s.db.claimSubjectJob(ctx, claim)
 	}
 	if claim.Kind == domain.JobVersionJudge {
 		return s.db.claimJudgeJob(ctx, claim.MaxPriority)
@@ -427,15 +421,12 @@ func claimConditionSQL(c domain.JobClaimCondition, alias string, unavailable []i
 	return cond
 }
 
-// CompleteClaimedJob requeues when the claimed location or content changed. A content or judging job's handler has
-// already ended it with its result, as AutoTagStore.Finish and VersionStore.ApplyJudgement do, so there is nothing
-// left to record; a subject job and a backfill job are deleted.
+// CompleteClaimedJob requeues when the claimed location or content changed. A judging job's handler has
+// already ended it with its result in VersionStore.ApplyJudgement, so there is nothing left to record; a backfill job
+// is deleted.
 func (s *IngestStore) CompleteClaimedJob(ctx context.Context, job domain.Job) error {
-	if _, ok := contentJobQueue(job.Kind); ok || job.Kind == domain.JobVersionJudge {
+	if job.Kind == domain.JobVersionJudge {
 		return nil
-	}
-	if subjectJobKind(job.Kind) {
-		return s.db.completeSubjectJob(ctx, job)
 	}
 	if isBackfillJob(job.Kind) {
 		return s.completeBackfillJob(ctx, job)
@@ -525,12 +516,6 @@ func (s *IngestStore) FailJob(ctx context.Context, id int64, reason string) erro
 // FailClaimedJob applies the kind's retry policy: it requeues at once inside a round, waits out the delay after a round,
 // and records a terminal video failure in the same transaction. A snooze requeues without counting the claim.
 func (s *IngestStore) FailClaimedJob(ctx context.Context, job domain.Job, cause error) error {
-	if q, ok := contentJobQueue(job.Kind); ok {
-		return s.db.failContentJob(ctx, q, job, cause)
-	}
-	if subjectJobKind(job.Kind) {
-		return s.db.failSubjectJob(ctx, job, cause)
-	}
 	if job.Kind == domain.JobVersionJudge {
 		return s.db.failJudgeJob(ctx, job, cause)
 	}
@@ -598,12 +583,6 @@ func (s *IngestStore) FailClaimedJob(ctx context.Context, job domain.Job, cause 
 	if state == domain.JobFailed {
 		if err := recordTerminalFailure(ctx, tx, job, cause, now, forced); err != nil {
 			return err
-		}
-		if job.Kind == domain.JobSeekThumbnail {
-			// Follow-up processes also run on a failed seek stage, with the images that remain.
-			if err := queueAfterSeekStage(ctx, tx, &c, job, time.Now()); err != nil {
-				return err
-			}
 		}
 	}
 	if err := s.commitJobChanges(ctx, tx, &c, job.ID); err != nil {

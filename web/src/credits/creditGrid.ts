@@ -4,7 +4,7 @@ import type { ListRow, PageRows } from "../recordList/listRows";
 import { normalizeQuery } from "../videoList/listCriteria";
 import { kindTexts } from "./creditRows";
 
-/** The conditions every credit grid keeps in its URL; a kind may add filters of its own. */
+/** The conditions every credit grid keeps in its URL. */
 export interface CreditGridCriteria {
   query: string;
   sort: CreditSort;
@@ -41,9 +41,8 @@ export function serializeCreditGridCriteria(
   return params;
 }
 
-/** `filtered` is an empty page under a kind's own filter, which the kind may describe. */
 export type CreditGridBody =
-  "loading" | "failed" | "none" | "noMatches" | "noFavorites" | "filtered" | "cards";
+  "loading" | "failed" | "none" | "noMatches" | "noFavorites" | "cards";
 
 /**
  * What the grid's body shows; the empty kinds follow the received page's conditions.
@@ -59,18 +58,17 @@ export function creditGridBody<R extends ListRow, Q extends CreditGridCriteria>(
   if (page.rows.length > 0 || page.nextCursor !== undefined) return "cards";
   if (page.totalAll === 0) return "none";
   if (page.query.query !== "") return "noMatches";
-  return page.query.favorite ? "noFavorites" : "filtered";
+  return page.query.favorite ? "noFavorites" : "none";
 }
 
 /** The total alone while nothing narrows the page, otherwise the matches out of the total. */
 export function creditGridCountText<R extends ListRow, Q extends CreditGridCriteria>(
   kind: CreditKind,
   page: PageRows<R, Q> | undefined,
-  filterCount: (query: Q) => number,
 ): UiText | null {
   if (page === undefined) return null;
   const texts = kindTexts(kind);
-  return page.query.query === "" && filterCount(page.query) === 0
+  return page.query.query === "" && !page.query.favorite
     ? texts.count(page.totalAll)
     : texts.filteredCount(page.total, page.totalAll);
 }

@@ -48,9 +48,6 @@ var peerNonEntityOperations = []string{
 	"PUT /api/video-visibility",
 	"POST /api/video-edits",
 	"POST /api/video-edits/summary",
-	"POST /api/video-code-edits",
-	"POST /api/video-code-edits/summary",
-	"POST /api/work-info-fill-targets",
 	"POST /api/collections/delete",
 	"PUT /api/favorites",
 
@@ -66,9 +63,6 @@ var peerNonEntityOperations = []string{
 	"POST /api/peer/vocabulary",
 	"GET /api/peer/videos/{id}/clues",
 	"POST /api/peer/rule-counts",
-	"POST /api/peer/credit-matches",
-	"POST /api/peer/videos/{id}/fetched-work-info",
-	"POST /api/peer/people/{id}/fetched-person",
 	"GET /api/peer/media-folders",
 }
 

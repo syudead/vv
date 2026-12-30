@@ -14,13 +14,10 @@ func TestAssistantCatalogRowIDsAreUnique(t *testing.T) {
 			t.Errorf("行 ID %s が重複している", row.ID)
 		}
 		seen[row.ID] = true
-		for _, operation := range row.Operations() {
-			operations[operation] = true
-		}
+		operations[row.Operation] = true
 	}
-	// 81 shipped rows on 75 operations, plus 8 schema rows, 2 fetch-apply rows and the thumbnail edit on 5.
-	if len(seen) != 92 || len(operations) != 90 {
-		t.Errorf("行 %d / 操作 %d, want 92 / 90", len(seen), len(operations))
+	if len(seen) != 74 || len(operations) != 68 {
+		t.Errorf("行 %d / 操作 %d, want 74 / 68", len(seen), len(operations))
 	}
 }
 

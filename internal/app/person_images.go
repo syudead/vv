@@ -16,8 +16,6 @@ import (
 type PersonImageStore interface {
 	PersonImage(ctx context.Context, id int64) (domain.PersonImage, error)
 	SetPersonImage(ctx context.Context, id int64, image domain.PersonImage) (domain.Credit, error)
-	// AddPersonImage stores image only when the person has no face, returning the new revision or 0 when it did not.
-	AddPersonImage(ctx context.Context, id int64, image domain.PersonImage) (int64, error)
 	DeletePersonImage(ctx context.Context, id int64) (domain.Credit, error)
 }
 
@@ -44,7 +42,7 @@ func NewPersonImages(store CreditImageStore, ingest *Ingest) *PersonImages {
 // personImageJPEGQuality keeps a face's JPEG blocks out of sight when a Retina profile enlarges it.
 const personImageJPEGQuality = 92
 
-// UploadPersonImage decodes, fits and stores a face whatever face recognition finds in it. A body over the byte
+// UploadPersonImage decodes, fits and stores a face. A body over the byte
 // limit returns ThumbnailUploadTooLargeError and any other unreadable image ErrPersonImageInvalid; nothing is written
 // on error.
 func (p *PersonImages) UploadPersonImage(ctx context.Context, id int64, data []byte) (domain.Credit, error) {

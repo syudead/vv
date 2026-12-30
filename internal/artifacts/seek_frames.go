@@ -13,28 +13,6 @@ import (
 
 const seekFrameQuality = 85
 
-// SeekFrames returns n evenly spaced sprite frames as chronological JPEGs; absent stores or layouts
-// wrap fs.ErrNotExist. Used by automatic tagging; see docs/design-docs/auto-tagging.md.
-func (s *Store) SeekFrames(contentKey string, n int) ([][]byte, error) {
-	reader, err := s.seekFrameReader(contentKey)
-	if err != nil {
-		return nil, err
-	}
-	var frames [][]byte
-	for _, index := range domain.SpreadFrameIndexes(reader.sprite.FrameCount, n) {
-		frame, err := reader.frame(index)
-		if err != nil {
-			return nil, err
-		}
-		data, err := encodeSeekFrame(frame, index)
-		if err != nil {
-			return nil, err
-		}
-		frames = append(frames, data)
-	}
-	return frames, nil
-}
-
 // SeekFramePairs places each A frame left of B, resizing B to A's dimensions, without reading media
 // or invoking ffmpeg; missing stores or layouts wrap fs.ErrNotExist.
 func (s *Store) SeekFramePairs(keyA, keyB string, pairs []domain.FramePair) ([][]byte, error) {

@@ -1,11 +1,11 @@
-import { Cake, CakeSlice, ScanFace, Users } from "lucide-react";
+import { Cake, CakeSlice, Users } from "lucide-react";
 import { useState } from "react";
 
 import type { Person } from "../../api/credits";
 import { t } from "../../i18n";
-import { EmptyState } from "../../ui/patterns/empty-state";
 import type { SortOption } from "../../videoList/SortControls";
 import { CreditGridPage } from "../CreditGridPage";
+import { serializeCreditGridCriteria } from "../creditGrid";
 import { personPath } from "../person/personPath";
 import { useLocalToday } from "../person/useLocalToday";
 import {
@@ -13,11 +13,8 @@ import {
   fetchPeoplePage,
   parsePeopleCriteria,
   type PeopleCriteria,
-  peopleFilterCount,
   readPeopleSort,
-  serializePeopleCriteria,
 } from "./peopleCriteria";
-import NameFilterSelect from "./NameFilterSelect";
 import { PersonCard } from "./PersonCard";
 
 const grid = t.credits.peopleGrid;
@@ -32,19 +29,7 @@ const initialQuery: PeopleCriteria & { search: string } = {
   search: "",
   sort: "name",
   favorite: false,
-  named: "any",
 };
-
-function unnamedEmpty(query: PeopleCriteria) {
-  if (query.named !== "unnamed") return null;
-  return (
-    <EmptyState
-      icon={<ScanFace aria-hidden="true" />}
-      title={grid.noUnnamed}
-      description={grid.noUnnamedDescription}
-    />
-  );
-}
 
 /** `/people`: a grid of face cards paged 100 at a time; each card opens the person page. */
 export default function PeoplePage() {
@@ -56,17 +41,8 @@ export default function PeoplePage() {
       fetchPage={fetchPeoplePage}
       initialQuery={initialQuery}
       parse={(params) => parsePeopleCriteria(params, preferredSort)}
-      serialize={serializePeopleCriteria}
+      serialize={serializeCreditGridCriteria}
       extraSorts={ageSorts}
-      filterCount={peopleFilterCount}
-      noFilters={{ named: "any" }}
-      filters={(criteria, change) => (
-        <NameFilterSelect
-          value={criteria.named}
-          onChange={(next) => change({ named: next })}
-        />
-      )}
-      filteredEmpty={unnamedEmpty}
       cardSize="face"
       emptyIcon={<Users aria-hidden="true" />}
       noFavorites={grid.noFavorites}

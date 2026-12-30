@@ -56,10 +56,10 @@ func optionalIntArg(value *int) any {
 
 func personProfileArgs(p domain.PersonProfile) []any {
 	return []any{
-		nullString(p.Gender), nullString(p.BirthDate), nullString(p.DeathDate), nullString(p.Birthplace),
+		nullableString(p.Gender), nullableString(p.BirthDate), nullableString(p.DeathDate), nullableString(p.Birthplace),
 		optionalIntArg(p.HeightCm), optionalIntArg(p.BustCm), optionalIntArg(p.WaistCm), optionalIntArg(p.HipsCm),
-		nullString(p.Cup), nullString(p.BloodType), optionalIntArg(p.CareerStartYear), optionalIntArg(p.CareerEndYear),
-		nullString(p.Bio),
+		nullableString(p.Cup), nullableString(p.BloodType), optionalIntArg(p.CareerStartYear), optionalIntArg(p.CareerEndYear),
+		nullableString(p.Bio),
 	}
 }
 

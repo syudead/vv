@@ -1,8 +1,8 @@
 # Job scheduling: one scheduler for every ingest stage
 
 One scheduler in [`internal/jobs`](../../internal/jobs) grants every ingest,
-auto-tagging, face, duplicate-judging and backfill job the resources its kind
-declares, from the CPU slots, the classifier slots, the face lane and the read
+duplicate-judging and backfill job the resources its kind
+declares, from the CPU slots, the classifier slots and the read
 slots of the job's disk, within the kind's cap on jobs running at once, and
 runs it. A scan's content-key reads take read slots from the same disks.
 
@@ -27,40 +27,34 @@ A job holds a fixed number of slots of each resource while it runs; its kind
 declares them in [`domain.JobDemand`](../../internal/domain/job_demand.go). A
 read slot is the right to read one source file on one disk; a CPU slot is the
 right to run one ffmpeg decode or encode; a classifier slot is the right to
-send one request to the classifier; the face lane slot is the right to run one
-face job.
+send one request to the classifier.
 
-| Kind | Read | CPU | Classifier | Face lane | Why |
-| --- | --- | --- | --- | --- | --- |
-| `probe` | 1 | 0 | 0 | 0 | ffprobe reads the container header |
-| `thumbnail` | 1 | 1 | 0 | 0 | ffmpeg decodes frames of the source |
-| `seek_thumbnail` | 1, plus one per further extraction | 1, plus one per further extraction | 0 | 0 | One ffmpeg per frame, or one read per keyframe |
-| `preview` | 1 | 1 | 0 | 0 | ffmpeg decodes and encodes the source |
-| `fingerprint` | 0 | 1 | 0 | 0 | Reads sprite frames from the data directory, not the source |
-| `auto_tag` | 0 | 0 | 1 | 0 | Sends generated thumbnails and seek frames, never the source ([auto-tagging](auto-tagging.md)) |
-| `face` | 1 | 1 | 0 | 1 | ffmpeg decodes source frames for the face helper ([face recognition](face-recognition.md#the-face-lane-runs-one-face-job-at-a-time)) |
-| `face_image` | 0 | 0 | 0 | 1 | Sends one person's stored face image to the helper |
-| `face_cast` | 0 | 0 | 0 | 1 | Merges people in the database, never beside an analysis |
-| `queue_face_images` | 0 | 0 | 0 | 0 | Queues a `face_image` job per face without a current vector |
-| `version_judge` | 0 | 0 | 1 | 0 | Compares stored fingerprints and sends frames cut from the seek previews ([duplicate judging](duplicate-judging.md)) |
-| `keyframes` | 1 | 0 | 0 | 0 | ffprobe reads the packet index of the whole file |
-| `media_info` | 1 | 0 | 0 | 0 | ffprobe reads the container |
-| `queue_keyframes`, `queue_media_info` | 0 | 0 | 0 | 0 | Inserts one `keyframes` or `media_info` job per video whose stored result is out of date |
-| `frame_index` | 1 | 1 | 0 | 0 | ffmpeg reads the whole file once and decodes only its keyframes into the content's search index |
-| `queue_frame_index` | 0 | 0 | 0 | 0 | Inserts one `frame_index` job per content without a search index of the current version |
-| `virtual_thumbnails` | 0 | 0 | 0 | 0 | Copies stored image bytes into thumbnail files |
+| Kind | Read | CPU | Classifier | Why |
+| --- | --- | --- | --- | --- |
+| `probe` | 1 | 0 | 0 | ffprobe reads the container header |
+| `thumbnail` | 1 | 1 | 0 | ffmpeg decodes frames of the source |
+| `seek_thumbnail` | 1, plus one per further extraction | 1, plus one per further extraction | 0 | One ffmpeg per frame, or one read per keyframe |
+| `preview` | 1 | 1 | 0 | ffmpeg decodes and encodes the source |
+| `fingerprint` | 0 | 1 | 0 | Reads sprite frames from the data directory, not the source |
+| `version_judge` | 0 | 0 | 1 | Compares stored fingerprints and sends frames cut from the seek previews ([duplicate judging](duplicate-judging.md)) |
+| `keyframes` | 1 | 0 | 0 | ffprobe reads the packet index of the whole file |
+| `media_info` | 1 | 0 | 0 | ffprobe reads the container |
+| `queue_keyframes`, `queue_media_info` | 0 | 0 | 0 | Inserts one `keyframes` or `media_info` job per video whose stored result is out of date |
+| `frame_index` | 1 | 1 | 0 | ffmpeg reads the whole file once and decodes only its keyframes into the content's search index |
+| `queue_frame_index` | 0 | 0 | 0 | Inserts one `frame_index` job per content without a search index of the current version |
+| `virtual_thumbnails` | 0 | 0 | 0 | Copies stored image bytes into thumbnail files |
 
 Every queued unit of work is a `jobs` row, enqueued in the transaction that
 changes its domain rows, so the claim order, the priority, the attempts, the
 run-after time and startup recovery exist once. A kind whose subject is not a
 video names it in `subject_key` and `subject_key_b`: a content key, a pair of
-content keys or a person id. The domain tables keep only results, such as
-`auto_tag_results` and `face_results`, because a result must outlive its job.
+content keys. The domain tables keep only results, such as a pair's
+judgement, because a result must outlive its job.
 
 | Rejected | Why |
 | --- | --- |
-| Keep the auto-tag, face and duplicate-judging queue tables as scheduler sources | Claim order, retry delays, run-after waiting and recovery would exist once per table, and each round would rank across four tables |
-| Keep results in `jobs` | "Tag videos not yet tagged" and the Settings counts read a `done` result after the job, and even the video, are gone |
+| Keep a queue table per feature as scheduler sources | Claim order, retry delays, run-after waiting and recovery would exist once per table, and each round would rank across every table |
+| Keep results in `jobs` | A judgement is read after its job is gone |
 
 A read slot belongs to the disk of the location the claim picks: the next
 available registered location in path order after the previous attempt's.
@@ -77,7 +71,6 @@ within the capacity.
 | Read slots of one disk | 1 for a rotational or unknown disk, 4 for a solid-state one ([`domain.Disk`](../../internal/domain/job_demand.go)) | Parallel sequential reads make a rotational disk seek; 4 matches the seek-sprite job's former parallelism, so a solid-state disk keeps its throughput |
 | CPU slots | `min(NumCPU / 4 + 1, 4)`, at least 1 ([`domain.JobCPUSlots`](../../internal/domain/job_demand.go)) | ffmpeg already spreads one decode or encode over several threads, and streaming needs the rest; the ceiling is 4 because the kinds that decode run one job each, so beyond 4 the slots would only feed more parallel parts of one job |
 | Classifier slots | 1 | A CPU-only provider cannot serve parallel requests |
-| Face lane slots | 1 | The face helper answers one request at a time, and the cast rule must not interleave with an analysis |
 
 ### Each kind runs at most its cap
 
@@ -95,9 +88,8 @@ slots.
 | `thumbnail`, `seek_thumbnail`, `preview`, `fingerprint` | 1 | One decode or encode per stage, as before the scheduler |
 | `frame_index` | 1 | It reads a whole file; a second would make a rotational disk seek between two files |
 | `probe`, `keyframes`, `media_info` | 2 | ffprobe reads little and parses between reads, so two keep a disk busy without competing |
-| `auto_tag`, `version_judge` | 1 | The classifier slot already allows one |
-| `face`, `face_image`, `face_cast` | 1 | The face lane already allows one |
-| `queue_face_images`, `queue_keyframes`, `queue_media_info`, `queue_frame_index`, `virtual_thumbnails` | 1 | Each writes rows or files in bulk; a second instance would only contend |
+| `version_judge` | 1 | The classifier slot already allows one |
+| `queue_keyframes`, `queue_media_info`, `queue_frame_index`, `virtual_thumbnails` | 1 | Each writes rows or files in bulk; a second instance would only contend |
 
 | Rejected | Why |
 | --- | --- |
@@ -186,13 +178,13 @@ the file until they end:
 
 - a direct stream;
 - a live transcode, from its ffprobe until its ffmpeg exits;
-- a frame read for thumbnail editing.
+- a frame read for image search.
 
 The disk is the one of the media folder holding the opened file, after links
 are followed; media folders never overlap, so at most one folder holds it. When the last reader on the disk ends, it returns
 to the slots of its type and the scheduler wakes. A grant made before the reader opened is not revoked: a
 seek-sprite job drops to one extraction when it next asks for a pair, and a
-thumbnail, preview or face job finishes its current run. Background reads fall
+thumbnail or preview job finishes its current run. Background reads fall
 to 1 within the longest running job, then stay there. A scan's content-key
 read counts as a background read and takes the 1 slot like a job does.
 `httpapi` and `app` declare the interface they call, and `cmd/mdm` passes the
@@ -209,8 +201,8 @@ Sidecar subtitle reads hold nothing: they read kilobytes once per request.
 ## Background processes run at low priority
 
 [`media.Command`](../../internal/media/command.go) takes a priority. The
-processes of jobs and the face helper start low; live transcoding, its
-ffprobe, the thumbnail-editing frame, fitting an applied thumbnail image and
+processes of jobs start low; live transcoding, its
+ffprobe, the image-search frame, fitting an applied thumbnail image and
 the encoder check stay normal.
 
 | Platform | Low priority |
@@ -271,7 +263,7 @@ snooze path the failed job's own location proves it. The snooze path's check
 has the same 5-second bound, and a folder that does not answer by then is
 parked, so a share that stops answering mid-job neither holds the job's slots
 nor stops the server from shutting down. A snooze the handler returns itself,
-such as a face job cancelled by a settings change, says nothing about the
+such as a judgement whose feature was turned off, says nothing about the
 folder and parks nothing. A folder whose every file was deleted
 while mounted is parked until the next scan removes its locations and the
 minute recheck finds it available.
@@ -381,13 +373,10 @@ round and skips a paused kind like an empty one.
 
 | Kind | Paused while |
 | --- | --- |
-| `auto_tag` | "Use auto-tagging" is off |
-| `face`, `face_image`, `face_cast` | Face recognition is off, or the chosen recognizer's runtime is not ready |
 | `version_judge` | Duplicate judging is off |
 
 Turning a feature back on wakes the scheduler through the feature's existing
-settings callback, so its queued jobs are claimed at once; the face runtime's
-`Ready` callback, after a download or a helper check, wakes it the same way.
+settings callback, so its queued jobs are claimed at once.
 
 | Rejected | Why |
 | --- | --- |

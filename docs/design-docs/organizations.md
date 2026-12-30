@@ -49,8 +49,7 @@ hand, so most cards have none, and one icon on each would not tell them apart.
 Other names and the parent are on the organization page, not on the card.
 
 The two grids are one component, `CreditGridPage`, given each kind's fetch,
-URL conditions, card and words; the people grid adds its age sorts, its `Name`
-filter and the unnamed-people empty state.
+URL conditions, card and words; the people grid adds its age sorts.
 
 | Rejected | Why |
 | --- | --- |

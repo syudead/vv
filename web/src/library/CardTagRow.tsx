@@ -2,7 +2,7 @@ import { Folder } from "lucide-react";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { VideoTag } from "../api/client";
-import { cardTagOrder, isFolderOnly, showsTentative } from "../api/tagOrder";
+import { cardTagOrder, isFolderOnly } from "../api/tagOrder";
 import { t } from "../i18n";
 import { cn } from "../lib/cn";
 import { badgeVariants } from "../ui/shadcn/badge";
@@ -41,11 +41,11 @@ function chipClassName(pressable: boolean, shrink = false, folderOnly = false): 
 function chipLabel(tag: VideoTag, folderOnly: boolean): string {
   const row = t.library.tagRow;
   if (folderOnly) {
-    return showsTentative(tag)
+    return tag.tentative
       ? row.filterByFromFolderTentative(tag.name)
       : row.filterByFromFolder(tag.name);
   }
-  return showsTentative(tag) ? row.filterByTentative(tag.name) : row.filterBy(tag.name);
+  return tag.tentative ? row.filterByTentative(tag.name) : row.filterBy(tag.name);
 }
 
 /** Wrap full names in overflow lists without changing single-line chip height; align markers with the first line. */
@@ -74,7 +74,7 @@ function TagChip({
     <>
       {folderOnly && <FolderMark />}
       <span className={cn("min-w-0", inList ? "break-all" : "truncate")}>{tag.name}</span>
-      {showsTentative(tag) && <TentativeMark />}
+      {tag.tentative && <TentativeMark />}
     </>
   );
   if (!pressable) {
@@ -82,9 +82,7 @@ function TagChip({
       <span title={tag.name} className={chipClassName(false, shrink, folderOnly)}>
         {content}
         {folderOnly && <span className="sr-only"> {t.library.tagRow.fromFolder}</span>}
-        {showsTentative(tag) && (
-          <span className="sr-only"> {t.library.tagRow.tentative}</span>
-        )}
+        {tag.tentative && <span className="sr-only"> {t.library.tagRow.tentative}</span>}
       </span>
     );
   }
@@ -247,7 +245,7 @@ export default function CardTagRow({
             <span key={tag.id} className={chipClassName(true, false, isFolderOnly(tag))}>
               {isFolderOnly(tag) && <FolderMark />}
               <span>{tag.name}</span>
-              {showsTentative(tag) && <TentativeMark />}
+              {tag.tentative && <TentativeMark />}
             </span>
           ))}
         </div>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { Person } from "../../api/credits";
 import { t } from "../../i18n";
-import { encodeReferenceURL } from "../../player/thumbnailEdit/editRules";
+import { encodeObjectUrl } from "../../lib/objectUrl";
 import { EditorDialog } from "../../ui/patterns/editor-dialog";
 import { Spinner } from "../../ui/shadcn/spinner";
 import { creditDisplayName } from "../displayName";
@@ -35,7 +35,7 @@ function usePicture(source: File | string): Picture {
     const owned = typeof source !== "string";
     const url = owned ? URL.createObjectURL(source) : source;
     // Escape it as the thumbnail editor's reference is, so the URL never reads as markup.
-    const src = encodeReferenceURL(url);
+    const src = encodeObjectUrl(url);
     const image = new Image();
     let current = true;
     image.onload = () => {
@@ -113,7 +113,7 @@ export default function FaceCropDialog({
       }}
       title={text.crop.title}
       detail={creditDisplayName(person)}
-      closeLabel={text.picker.close}
+      closeLabel={t.common.close}
       closeDisabled={saving}
       initialFocus={saveButton}
       stage={stage}

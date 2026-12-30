@@ -64,15 +64,15 @@ request carries `names`, so a list migrated with 51 rows survives a profile or
 
 ## A person without names is provisional
 
-Face recognition finds people before anyone knows their names, so a person may
-have no name rows. Such a person is provisional: `Person`, `CreditRef` and
+A person may have no name rows: an earlier version's face recognition added
+people before anyone knew their names, and the owner can remove a person's last
+name. The owner names such a person on their page. Such a person is provisional: `Person`, `CreditRef` and
 `WorkPerson` carry `provisional: true`, `name` is `""` and `names` is `[]`.
 The flag is read from the missing position-0 row by every person query, never
 stored. An organization's empty list is refused.
 
 | Operation | Effect on a provisional person |
 | --- | --- |
-| `GET /api/people?provisional=…` | `true` keeps only provisional people, `false` only named ones; an organization list answers `400 invalid_request` |
 | Natural-name order | Provisional people come after every named person, by ID; the other sorts break ties the same way |
 | `PATCH` with `name`, or `names` with entries | The person becomes an ordinary person in the same write |
 | `PATCH` with `names: []` | A named person becomes provisional |
@@ -93,8 +93,7 @@ takes `names`, and an update takes `names` (the whole list) or `name` (the
 display name's spelling, keeping its language and the other entries), not both
 ([`openapi.yaml`](../../api/openapi.yaml), [`external-v1.yaml`](../../api/external-v1.yaml)).
 
-The organizations row rename, the video editor's naming of an unnamed person,
-the paired node's by-name rename and the assistant's `newName` know only the
+The organizations row rename, the paired node's by-name rename and the assistant's `newName` know only the
 new spelling, so a whole list they read earlier would drop names changed in
 between.
 

@@ -1,15 +1,12 @@
 import type { Video } from "../api/client";
-import { isRemoteId } from "../lib/remoteId";
 import type { useRelatedVideos, useVideoDetail } from "../api/useVideoDetail";
 import { Skeleton } from "../ui/shadcn/skeleton";
-import AutoTagButton from "./AutoTagButton";
 import DetailsEntry from "./detailsEditor/DetailsEntry";
 import type { usePageHandoff } from "./detailsEditor/handoff";
 import GroupLine from "./GroupLine";
 import PlaylistLine from "./PlaylistLine";
 import SmartFolderLine from "./SmartFolderLine";
 import type { ThumbnailCapture } from "./playerLayers";
-import type { SpanPlayer } from "./tabs/PeoplePanel";
 import { CreatingLine } from "./StatusOverlays";
 import type { VideoPlaylist } from "./useVideoPlaylist";
 import TitleRow from "./TitleRow";
@@ -17,7 +14,6 @@ import VideoPageTabs, { useVideoTabState } from "./tabs/VideoPageTabs";
 import VideoTags from "./VideoTags";
 import VideoTitle from "./VideoTitle";
 import type { VirtualThumbnail } from "./virtualVideo/useVirtualThumbnail";
-import LinkFetchLine from "./virtualVideo/LinkFetchLine";
 import VirtualMoreMenu from "./virtualVideo/VirtualMoreMenu";
 import VisibilitySwitch from "./VisibilitySwitch";
 
@@ -33,7 +29,6 @@ export default function VideoPageDetails({
   trail,
   autoplay,
   capture,
-  player,
   detail,
   related,
   handoff,
@@ -52,7 +47,6 @@ export default function VideoPageDetails({
   /** Whether a version row continues playback on its page. */
   autoplay: boolean;
   capture: ThumbnailCapture | undefined;
-  player: SpanPlayer;
   detail: Pick<Detail, "refresh" | "replace" | "setFavorite">;
   related: Pick<Related, "rename" | "rethumb">;
   handoff: ReturnType<typeof usePageHandoff>;
@@ -140,14 +134,21 @@ export default function VideoPageDetails({
               </>
             }
           />
-          {owner && <OwnerTags video={video} reread={reread} />}
-          {owner && <LinkFetchLine video={video} />}
+          {owner && (
+            <VideoTags
+              // Key VideoTags by video ID because this route reuses VideoPage; pending tag changes must not leak.
+              key={`tags:${String(video.id)}`}
+              videoId={video.id}
+              tags={video.tags}
+              onStaleVideo={reread}
+              onChanged={reread}
+            />
+          )}
         </div>
         <VideoPageTabs
           video={video}
           owner={owner}
           capture={capture}
-          player={player}
           onChanged={(saved, mark) => {
             replace(saved, mark, "keep");
             // Keep the group row's thumbnail and title in sync; metadata updates may rename the video.
@@ -165,26 +166,6 @@ export default function VideoPageDetails({
           thumbnail={thumbnail}
         />
       </div>
-    </>
-  );
-}
-
-function OwnerTags({ video, reread }: { video: Video; reread: () => void }) {
-  return (
-    <>
-      <VideoTags
-        // Key VideoTags by video ID because this route reuses VideoPage; pending tag changes must not leak.
-        key={`tags:${String(video.id)}`}
-        videoId={video.id}
-        tags={video.tags}
-        onStaleVideo={reread}
-        onChanged={reread}
-      />
-      {}
-      {/* Analysis stays on the node that holds the file. */}
-      {!isRemoteId(video.id) && (
-        <AutoTagButton key={`auto-tag:${String(video.id)}`} videoId={video.id} />
-      )}
     </>
   );
 }

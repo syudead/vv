@@ -104,5 +104,5 @@ func (s *server) PickOnboardingInterests(w http.ResponseWriter, r *http.Request)
 		folders[i] = gen.SmartFolderSummary{Id: folder.ID, Name: folder.Name, ParentId: parentIDRef(folder.ParentID)}
 	}
 	w.Header().Set("Cache-Control", cacheNoStore)
-	writeJSON(w, http.StatusOK, gen.InterestPickResult{Folders: folders, Queued: result.Queued}, s.logger)
+	writeJSON(w, http.StatusOK, gen.InterestPickResult{Folders: folders}, s.logger)
 }

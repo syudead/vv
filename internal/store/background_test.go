@@ -15,6 +15,7 @@ type backgroundJob struct {
 	kind     domain.JobKind
 	videoID  int64
 	key      string
+	keyB     string
 	state    domain.JobState
 	runAfter time.Time
 }
@@ -26,19 +27,19 @@ func insertBackgroundJobs(t *testing.T, db *DB, jobs ...backgroundJob) {
 	}
 	now := time.Now()
 	for _, job := range jobs {
-		var videoID, key any
+		var videoID, key, keyB any
 		if job.videoID != 0 {
 			videoID = job.videoID
 		}
 		if job.key != "" {
-			key = job.key
+			key, keyB = job.key, job.keyB
 		}
 		runAfter := now
 		if !job.runAfter.IsZero() {
 			runAfter = job.runAfter
 		}
-		if _, err := db.sql.Exec(`insert into jobs (kind, video_id, subject_key, state, run_after, created_at, updated_at)
-			values (?, ?, ?, ?, ?, ?, ?)`, string(job.kind), videoID, key, string(job.state), runAfter.Unix(),
+		if _, err := db.sql.Exec(`insert into jobs (kind, video_id, subject_key, subject_key_b, state, run_after, created_at, updated_at)
+			values (?, ?, ?, ?, ?, ?, ?, ?)`, string(job.kind), videoID, key, keyB, string(job.state), runAfter.Unix(),
 			now.Unix(), now.Unix()); err != nil {
 			t.Fatalf("insert %+v: %v", job, err)
 		}
@@ -53,9 +54,9 @@ func TestBackgroundRemainingCountsUnfinishedWorkTheOwnerLists(t *testing.T) {
 		backgroundJob{kind: domain.JobProbe, videoID: f.shown, state: domain.JobQueued},
 		backgroundJob{kind: domain.JobThumbnail, videoID: f.shown, state: domain.JobRunning},
 		backgroundJob{kind: domain.JobPreview, videoID: f.outID, state: domain.JobQueued},
-		backgroundJob{kind: domain.JobAutoTag, key: "key-on", state: domain.JobQueued,
+		backgroundJob{kind: domain.JobVersionJudge, key: "key-in", keyB: "key-on", state: domain.JobQueued,
 			runAfter: time.Now().Add(time.Hour)},
-		backgroundJob{kind: domain.JobAutoTag, key: "key-off", state: domain.JobQueued},
+		backgroundJob{kind: domain.JobVersionJudge, key: "key-off", keyB: "key-on", state: domain.JobQueued},
 		backgroundJob{kind: domain.JobKeyframes, videoID: f.shown, state: domain.JobDone},
 		backgroundJob{kind: domain.JobMediaInfo, videoID: f.shown, state: domain.JobFailed},
 		backgroundJob{kind: domain.JobQueueKeyframes, state: domain.JobQueued},
@@ -66,7 +67,7 @@ func TestBackgroundRemainingCountsUnfinishedWorkTheOwnerLists(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[domain.BackgroundGroup]int{
-		domain.BackgroundImport: 1, domain.BackgroundAutoTag: 1, domain.BackgroundBackfill: 1,
+		domain.BackgroundImport: 1, domain.BackgroundVersionJudge: 1, domain.BackgroundBackfill: 1,
 	}
 	if !maps.Equal(got, want) {
 		t.Fatalf("remaining = %v, want %v", got, want)
@@ -78,12 +79,6 @@ func TestBackgroundRemainingCountsUnfinishedWorkTheOwnerLists(t *testing.T) {
 func TestFeatureSwitchesTellTheBackgroundStatus(t *testing.T) {
 	ctx := context.Background()
 	for name, save := range map[string]func(*SettingsStore) error{
-		"auto_tag": func(s *SettingsStore) error {
-			return s.SaveAutoTagSettings(ctx, domain.AutoTagSettings{Threshold: 0.8, TentativeThreshold: 0.5})
-		},
-		"face": func(s *SettingsStore) error {
-			return s.SaveFaceSettings(ctx, domain.FaceSettings{Recognizer: domain.DefaultFaceRecognizer})
-		},
 		"version_judge": func(s *SettingsStore) error { return s.SaveVersionJudgingEnabled(ctx, false) },
 	} {
 		t.Run(name, func(t *testing.T) {

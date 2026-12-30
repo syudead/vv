@@ -113,7 +113,7 @@ function NotFound() {
   );
 }
 
-/** Adoption and rejection of the selected rows, with the merge dialog for tags and people. */
+/** Adoption and rejection of the selected rows, with the merge dialog for tags. */
 function useActions(id: number, page: Page, clear: () => void) {
   const toast = useToast();
   const [confirming, setConfirming] = useState<readonly number[] | null>(null);
@@ -195,19 +195,18 @@ function useActions(id: number, page: Page, clear: () => void) {
 
 type Actions = ReturnType<typeof useActions>;
 
-function MergeDialog({ run, actions }: { run: AssistantReviewRun; actions: Actions }) {
+function MergeDialog({ actions }: { actions: Actions }) {
   const words = t.assistant.review;
   const ids = actions.confirming;
   const count = ids?.length ?? 0;
-  const people = run.kind === "people";
   return (
     <ConfirmDialog
       open={ids !== null}
       onOpenChange={(open) => {
         if (!open) actions.cancel();
       }}
-      title={people ? words.mergePeopleTitle(count) : words.mergeTagsTitle(count)}
-      description={people ? words.mergePeopleDescription : words.mergeTagsDescription}
+      title={words.mergeTagsTitle(count)}
+      description={words.mergeTagsDescription}
       actionLabel={words.merge}
       cancelLabel={t.common.cancel}
       pending={actions.pending}
@@ -409,7 +408,7 @@ function ReadyPage({
       {actions.rowError !== null && <ErrorState title={actions.rowError} />}
       <Body page={page} run={run} selection={selection} />
       <div ref={end} />
-      <MergeDialog run={run} actions={actions} />
+      <MergeDialog actions={actions} />
     </AdminTablePage>
   );
 }

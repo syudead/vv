@@ -54,7 +54,7 @@ smaller profile the same way ([Organizations](#organizations-share-the-profile-i
 | `bio`                              | 1–5,000 code points; line breaks kept                                                    | `work_info_too_long`                                                 |
 | `links`                            | Up to 100 unique HTTP(S) URLs, as work URLs                                              | `work_info_invalid_url`, `work_info_duplicate`, `work_info_too_many` |
 
-Owners and plugins often know a date only to the year, so a date keeps its own
+Owners and external clients often know a date only to the year, so a date keeps its own
 precision instead of being padded to a full date.
 
 ## A patch changes one field at a time
@@ -69,8 +69,7 @@ because no smart rule or collection value reads a profile.
 
 The merge target keeps every field it has. Each field it lacks takes the value
 of the first source, in `sourceIds` order, that has one; an empty link list
-takes the first source's list. Merging a duplicate that a plugin created keeps
-the profile that the plugin brought.
+takes the first source's list.
 
 Fields filled from different people can contradict each other, such as a
 death date from one source before the target's birth date. A source value that
@@ -134,7 +133,7 @@ its long side without enlarging it, and stores it as JPEG
 ([`person_images.go`](../../internal/app/person_images.go)). The upload uses the
 thumbnail upload's body budget, byte and pixel limits, decode gate and
 animated-WebP refusal, described in
-[thumbnail-editing.md](thumbnail-editing.md#uploaded-images); the two kinds of
+[thumbnails.md](thumbnails.md#uploaded-images); the two kinds of
 upload share one gate, so they never decode at the same time.
 
 | Problem                                                        | Response                                  |
@@ -142,9 +141,6 @@ upload share one gate, so they never decode at the same time.
 | Body over 64 MiB                                               | `413 person_image_too_large` with `limit` |
 | Not a readable PNG, JPEG or still WebP, or over 120 megapixels | `400 person_image_invalid`                |
 | No face on `GET`                                               | `404 person_image_not_found`              |
-
-Face recognition does not refuse an upload; it only embeds the stored face
-([face-recognition.md](face-recognition.md#a-face-image-merges-only-one-provisional-person)).
 
 A face is user data, so it is not a file under the rebuildable thumbnails
 directory, and an 800 px JPEG of about 200 KiB costs little as a blob.
@@ -157,49 +153,33 @@ directory, and an 800 px JPEG of about 200 KiB costs little as a blob.
 
 ## A face is framed before it is saved
 
-The camera menu on the person's face offers `Choose from videos…` beside
-`Upload an image…`, with or without a face; the placeholder's `Add a face`
-does the same. It opens `Upload a face`, an `ImageUploadDialog`, and the image
-dropped, chosen or pasted there opens `Frame the face`
-([`FaceCropDialog.tsx`](../../web/src/credits/person/FaceCropDialog.tsx)): the
-same stage, `Size`, `Preview` and `Set as face` as below, on the image, with
-the widest centred portrait to start from. With a face, the menu also offers
-`Reframe the face…`, which opens `Frame the face` on the stored face, so a
-whole photo applied from a person plugin or a work-info fetch can be cut down
-to the portrait. `Choose from videos…` opens an `EditorDialog`
-([`FacePickerDialog.tsx`](../../web/src/credits/person/FacePickerDialog.tsx)):
+The camera menu on the person's face offers `Upload an image…`, with or
+without a face; the placeholder's `Add a face` does the same. It opens
+`Upload a face`, an `ImageUploadDialog`, and the image dropped, chosen or
+pasted there opens `Frame the face`, an `EditorDialog`
+([`FaceCropDialog.tsx`](../../web/src/credits/person/FaceCropDialog.tsx)). With
+a face, the menu also offers `Reframe the face…`, which opens `Frame the face`
+on the stored face, so a whole photo an external client sent can be cut down
+to the portrait.
 
-| Part    | Shows                                                                                                                                                                            |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Faces   | Up to 48 of the person's crops from `GET /api/people/{id}/appearances?sort=mostSimilar`, most like the person first; a face whose video is gone or that has no track is left out |
-| Stage   | The original frame from `GET /api/videos/{id}/frame?positionMs=`, at the middle of the face's longest track, with a 2:3 portrait outline that drags and takes arrow keys         |
-| Frame   | The moment, with buttons one second earlier and later                                                                                                                            |
-| Size    | A slider for the outline's width, from 5% of the frame's long side to the widest that fits                                                                                       |
-| Preview | The portrait as the profile shows it and the round crop the cards take from it                                                                                                   |
+| Part    | Shows                                                                                                                            |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Stage   | The image, with a 2:3 portrait outline that drags and takes arrow keys, starting as the widest centred portrait                  |
+| Size    | A slider for the outline's width, from 5% of the image's long side to the widest that fits                                       |
+| Preview | The portrait as the profile shows it and the round crop the cards take from it                                                   |
 
-The outline starts at 2.2 times the face's mean width with the face above its
-centre ([`faceFraming.ts`](../../web/src/credits/person/faceFraming.ts)), from
-the appearance's `focus`: the longest track's middle, mean centre and width as
-fractions of the frame's long side, as face recognition samples them.
-The faces are read page by page until 48 can be framed or none are left, so faces
-whose video is gone do not crowd them out. A frame read for another face or
-moment counts as still loading, so `Set as face` waits for the chosen one.
-`Set as face` cuts the outline out of the frame, resamples it to 800 px on its
+`Set as face` cuts the outline out of the image, resamples it to 800 px on its
 long side with high-quality smoothing, and sends it to
 `PUT /api/people/{id}/image` as a JPEG, so the face goes through the same
 fitting as an upload and the dialog shows its refusals
-([`faceFrameImage.ts`](../../web/src/credits/person/faceFrameImage.ts)). A
-Retina profile shows the face at about 480 × 720 device pixels; a cut kept at
-its own pixels, often near 230 px wide, would be enlarged on screen together
-with its JPEG blocks. The framing of an upload saves the same way. The frame endpoint is owner-only, answers a PNG at most 2048 px on its
-long side unless `maxEdge` asks for less, with `private, max-age=3600`, and reports a position outside the
-video, an unreadable file and a frame that does not decode as the thumbnail
-position endpoint does.
+([`faceFrameImage.ts`](../../web/src/credits/person/faceFrameImage.ts),
+[`faceFraming.ts`](../../web/src/credits/person/faceFraming.ts)). A Retina
+profile shows the face at about 480 × 720 device pixels; a small cut kept at
+its own pixels would be enlarged on screen together with its JPEG blocks.
 
 | Rejected                           | Why                                                                                                  |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Choosing a stored crop as the face | A crop is cut from a frame scaled to 1280 px for analysis, so it is coarse, and its framing is fixed |
-| Cutting the face on the server     | The page already holds the frame it shows, and the upload path fits and checks any image             |
+| Cutting the face on the server     | The page already holds the image it shows, and the upload path fits and checks any image             |
 | A free-form crop shape             | Every screen shows the face as a portrait or a circle inside it, so another shape is cut again       |
 
 ## The image revision never repeats
@@ -219,9 +199,7 @@ never answers `304` to the removed face's `ETag`.
 | Data URLs in list responses           | A page of 100 people would carry 100 faces           |
 
 A merge keeps the target's face; a target without one takes the face of the
-first source in `sourceIds` order that has one. Deleting or merging a person
-also deletes or moves their face recognition data
-([face-recognition.md](face-recognition.md#face-data-follows-its-person)).
+first source in `sourceIds` order that has one.
 
 ## The people grid
 
@@ -259,7 +237,7 @@ large numbers; the bio; the actions; and a card at the end with the remaining
 facts (dates, gender, birthplace, blood type), links and external IDs. From
 `lg` that card stops at the face's height and scrolls inside, so a person with
 many links does not push the videos down. The actions are `secondary` buttons
-with icons (`Edit`, `Fetch info…`, `Show in library`, `Faces`), with merging
+with icons (`Edit`, `Show in library`), with merging
 and deleting in the `More` menu. The person is seen before their videos, as in
 other media libraries' person pages.
 
@@ -286,14 +264,6 @@ happen on the page. Each request that answers `404 person_not_found` turns the
 page into its gone state; a merge opens the target's page and a delete the
 people list, each with a toast. The person's own fields are edited on
 `/people/:id/edit`.
-
-A person plugin fills or replaces the person's fields from the page: the apply
-writes the profile values and face the owner selects, appends the fetched names
-the person lacks and missing external IDs, and never merges the person with the holder of a fetched ID
-([person-plugins.md](person-plugins.md#a-fetched-person-applies-per-item-and-a-profile-value-may-replace)).
-`Fetch info…` after `Edit` opens that fetch, shown only while an approved
-person plugin exists
-([person-plugins.md](person-plugins.md#the-person-page-compares-a-fetched-person-before-applying-it)).
 
 ### The edit page
 
@@ -354,102 +324,6 @@ when both are equal.
 | `age` in the response       | Stale after midnight in a cached response        |
 | No age at partial precision | A year alone still narrows the age to two values |
 
-### Candidates and faces in videos
-
-A person's face-recognition results have their own page,
-`/people/:id/faces`, a `RecordPage` with `Back to {name}`, titled `Faces` with
-the person's name under it. On the person page they were long lists that
-pushed the profile and the videos aside, while they are work the owner does
-now and then. The person page keeps only a `Faces` action after
-`Show in library`, which counts the pairs waiting for a decision
-(`Faces, 2 to review`) from `GET /api/people/{id}/face-candidates`. The action
-shows only while `GET /api/settings/face-recognition` reports face recognition
-on; while it is off, or the settings cannot be read, the page neither shows it
-nor reads the candidates.
-
-The faces page puts its two lists in `line` tabs, `Same person?` and
-`Faces in videos`, each with its count, `Same person?` counting only the pairs
-not yet decided on the page, and keeps the tab in the address
-(`?tab=candidates` or `?tab=faces`); without one it opens `Same person?`
-unless no pair waits at the first read, a choice a later `Refresh` never
-changes. A `Refresh` button after the tabs reads both lists again. Pairs that
-cannot be read say so with `Retry` in place of the rows.
-Nothing else reads them again: a decided pair and a split face stay where they
-are, dimmed with the result and `Undo` where one applies, so the next row never
-moves under the owner's press. Before, every decision read the lists again,
-which put the faces back to their first page and reordered the pairs.
-
-`Same person?` is one row per pair: the shown person's `PersonFace judge` and
-the other person's side by side, each over the name, the face count and up to
-four of their crops, with the similarity between them (under them below `sm`),
-then `Not the same` and `Same person`. One face alone is a poor basis for the
-decision, so the crops are the first four with a crop among each person's
-first twelve appearances (`GET /api/people/{id}/appearances?limit=12`). A confirm keeps the shown person
-([The owner settles a candidate pair](face-recognition.md#the-owner-settles-a-candidate-pair))
-and the row reads `Merged into {name}`, with `Undo` when the merged person had
-no name, which takes the merge back, reads the shown person again since the
-undo can take back a face the merge gave them, and offers the pair again; a retry after
-the merge was undone but the pair not reopened only reopens it. Only an unnamed
-person confirmed with a named one is merged away, and the page then opens the
-named person's faces page with a `Merged into "{name}"` toast whose `Undo`
-takes the merge back and returns to the unnamed person's page. A dismissed row reads `Not the same` with `Undo`, which reopens the pair.
-A pressed row disables only its own buttons.
-
-`Faces in videos` is a `CardGrid size="face"` of `PersonFace scene` crops,
-each over the video's title and the start of each span, each a link that plays
-the video from that time (`?t=`); the crop and the title open the video at the
-first span. A select above the grid orders it `Least like this person first`
-(the default) or `Newest video first`, and each crop shows its similarity to
-the person in its `PersonFaceMark` `bottom-end`, in `warning` when the
-appearance is `unlike`: below its recognizer's candidate threshold, where a
-face is as unlike the person as a stranger usually is. The default order puts the faces most likely linked by mistake
-first, so the owner finds them without paging through the person's own
-faces. `Show more` reads the next page; with none it says so. A split or its
-`Undo` rescores the person's other faces, so the cursor no longer marks where
-the shown faces end; the next `Show more` reads the rest whole and adds only
-the faces not yet shown. Changing the order clears the selection, since the
-new order starts from its first page, and keeps the faces split on the page
-first in the grid with their `Undo` until a `Refresh`. An appearance
-whose video left the library reads `Not in the library` without links. A grid
-shows many faces at once, so a face that is not the person stands out, where a
-list of rows led with titles.
-
-Each crop carries a `Not this person` icon button in its `PersonFaceMark`
-`top-end`, for a face merged into the wrong person. It splits the
-face into a new unnamed person with no confirmation: the tile stays, dimmed,
-with `Split into #12` and `Undo`, which merges the new person back into the
-shown one (`POST /api/people/{id}/merge`); a person who had no face is left
-without one, rather than keep the face the merge brings, and an `Undo` whose
-split person is gone reports it and keeps the tile split. `Select` replaces
-each button with a checkbox; with faces checked, a `SelectionBar` offers
-`Not this person`, which splits them all into one new person
-(`POST /api/people/{id}/appearances/split`), since faces wrongly linked together
-are usually one other person, and the `Undo` of any of them takes them all
-back. A selection holds at most 200 faces, what one split or move takes; past
-that the other checkboxes are disabled and the bar says so. `Move to person…`
-in the same bar opens a dialog that picks where the checked faces belong:
-before a name is typed it lists, as a `RadioGroup`, the people whose faces look
-most like them (`GET /api/people/{id}/similar-people`), each with a
-`PersonFace suggestion`, up to four more crops from `sm`, the face count, the
-video they were first seen in and the similarity, so even people without a name
-are told apart; typing searches by name as the merge dialog does. A failed read
-says so with `Retry` rather than look like no one alike. `Move` hands
-the faces and their credits to that person
-(`POST /api/people/{id}/appearances/move`), and the tiles read
-`Moved to {name}` with an `Undo` that moves back the faces of that move alone,
-even when another move went to the same person, and puts back the credits the
-move took where the target was already credited. A pressed tile disables only
-its own button, a second press while it runs sends nothing, and a failure shows
-under the grid.
-
-| Rejected                                   | Why                                                                               |
-| ------------------------------------------ | --------------------------------------------------------------------------------- |
-| Candidates and faces on the person page    | They crowded out the profile and the videos, which the page is for                |
-| A strip of crops alone                     | Reaching a scene would take a second press, and a crop does not say which video   |
-| Confirming in the people list              | A pair is judged with both faces and the similarity in view, one person at a time |
-| Removing a decided row or a split tile     | The rows after it moved up under the pointer, and a misclick had no way back      |
-| A name search alone to pick where faces go | An unnamed person has no name to search, and a name says nothing about the face   |
-
 ## Faces elsewhere on the screens
 
 On the video page, each person in the work details row is a `PersonFace chip`
@@ -469,17 +343,6 @@ without a face shows the placeholder in the same frame, so the rows keep one
 height. The chip carries the person's `imageRevision` from the candidate or the
 video's `WorkPerson`, so a face picked in the editor shows before the save.
 
-In the comparison of a work-info fetch
-([work-info-plugins.md](work-info-plugins.md#peoples-images-are-fetched-like-the-cover-and-become-faces-after-the-commit)),
-a fetched person with a kept image shows `PersonFace compare` before the name,
-and each fetched person with a profile adds one muted line `Fills only empty
-fields: …` under the chips, because the apply never replaces a stored value.
-Three lines show at first and the rest fold behind `+N more`, which shows them
-all when expanded, so the chips stay the primary content of the row.
-The video's unnamed performers follow, each face beside the fetched performer
-the owner says they are, both `PersonFace judge`
-([work-info-plugins.md](work-info-plugins.md#the-owner-matches-unnamed-performers-with-fetched-ones)).
-
 ## Provisional people on the screens
 
 A provisional person
@@ -495,18 +358,10 @@ rejected for competing with them. The screens map the flag to the words in one
 place, [`displayName.ts`](../../web/src/credits/displayName.ts), so the empty
 `name` never reaches a screen.
 
-The grid's filter adds a `Name` select (`Any`, `Named`, `Unnamed`) that sends
-`provisional=false` or `true` and is kept in the URL as `named=1` or `named=0`.
 A provisional person's page offers `Name…` in place of `Edit`; the edit page
 shows one blank name row with the person's number as its placeholder, and
 `Save` with that row still blank changes nothing, so the person stays
 provisional.
-
-The `Performers` picker of the details editor lists provisional people under
-`Unnamed people` (`GET /api/people?provisional=true` with the picker's limit).
-Choosing one while a name is typed adds a chip with that name, and `Save`
-sends that name by `PATCH /api/people/{id}` before it creates new people or
-writes the credits, so a refused name stops the save before the video changes.
 
 ## Organizations share the profile, image and favorite shapes
 
@@ -525,16 +380,14 @@ field-wise patch and merge fill run through one `profileSchema`
 | `location`      | `organizations.location`                  | 1-200 code points                                                 |
 | `bio`           | `organizations.bio`                       | 1-5,000 code points, line breaks kept                             |
 | `links`         | `organization_links` rows, by position    | The person's link rules                                           |
-| Logo            | `organization_images`, `image_revision`   | The face's upload, fitting and revision rules; no face recognition |
+| Logo            | `organization_images`, `image_revision`   | The face's upload, fitting and revision rules |
 | Favorite        | `organization_favorites`                  | The person's favorite rules                                       |
 
 The API sends the profile as `Organization.profile` and takes it as
 `organizationProfile` on `CreditInput` and `CreditPatch`, with errors under
 `organizationProfile.<name>`. The logo is served, uploaded and removed at
 `/api/organizations/{id}/image` with the face's reasons, so the screens reuse
-one error mapping. A work-info plugin's `profile` on an organization fills the
-linked organization's empty fields, as a person's does; a plugin's organization
-`image` is not fetched yet.
+one error mapping.
 
 `GET /api/organizations/{id}/children` lists the organizations whose parent is
 `{id}`, one level down, in name order and unpaged. A parent is a link one node

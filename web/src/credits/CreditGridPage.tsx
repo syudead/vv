@@ -56,8 +56,6 @@ const noPreviewReset = () => undefined;
 
 interface CreditGridEmptyProps {
   body: CreditGridBody;
-  /** The kind's own state for an empty filtered page; null or undefined shows the empty grid's. */
-  filtered: ReactNode;
   emptyIcon: ReactNode;
   emptyTitle: UiText;
   noMatchesTitle: UiText;
@@ -69,7 +67,6 @@ interface CreditGridEmptyProps {
 /** The state shown in place of the cards when the read page has none. */
 function CreditGridEmpty({
   body,
-  filtered,
   emptyIcon,
   emptyTitle,
   noMatchesTitle,
@@ -77,9 +74,7 @@ function CreditGridEmpty({
   newButton,
   onClearSearch,
 }: CreditGridEmptyProps) {
-  const ownFiltered = body === "filtered" && filtered != null;
-  if (ownFiltered) return filtered;
-  if (body === "none" || body === "filtered") {
+  if (body === "none") {
     return (
       <EmptyState
         icon={emptyIcon}
@@ -121,14 +116,6 @@ export interface CreditGridPageProps<
   serialize: (criteria: C) => URLSearchParams;
   /** Sorts after the shared ones, such as the people's ages. */
   extraSorts?: readonly SortOption<E>[];
-  /** The applied toolbar filters, `favorite` included; the search is shown in its input. */
-  filterCount: (criteria: C) => number;
-  /** What `Clear filters` applies. */
-  noFilters: Partial<C>;
-  /** The kind's own filters, after `Favorites only` in the filter popover. */
-  filters?: (criteria: C, change: (next: Partial<C>) => void) => ReactNode;
-  /** The state of an empty page under the kind's own filters; null shows the empty grid's. */
-  filteredEmpty?: (query: C) => ReactNode;
   cardSize: "face" | "logo";
   emptyIcon: ReactNode;
   noFavorites: UiText;
@@ -149,10 +136,6 @@ export function CreditGridPage<
   parse,
   serialize,
   extraSorts,
-  filterCount,
-  noFilters,
-  filters,
-  filteredEmpty,
   cardSize,
   emptyIcon,
   noFavorites,
@@ -213,7 +196,7 @@ export function CreditGridPage<
     noPreviewReset,
   );
   const noRows = page === undefined || page.totalAll === 0;
-  const applied = filterCount(criteria);
+  const applied = criteria.favorite ? 1 : 0;
 
   function change(next: Partial<C>, mode: HistoryMode = "push") {
     apply(next, mode);
@@ -257,14 +240,13 @@ export function CreditGridPage<
               count={applied}
               disabled={noRows && applied === 0}
               canClear={applied > 0}
-              onClear={() => change({ favorite: false, ...noFilters })}
+              onClear={() => change({ favorite: false } as Partial<C>)}
             >
               <FilterCheckbox
                 checked={criteria.favorite}
                 onCheckedChange={(next) => change({ favorite: next } as Partial<C>)}
                 label={t.list.filter.favoritesOnly}
               />
-              {filters?.(criteria, (next) => change(next))}
             </FilterPopover>
           </AdminListToolbar>
         </TopBarPortal>
@@ -274,7 +256,7 @@ export function CreditGridPage<
           title={texts.title}
           count={
             <span role="status" aria-live="polite" className="whitespace-nowrap">
-              {creditGridCountText(kind, page, filterCount)}
+              {creditGridCountText(kind, page)}
             </span>
           }
           actions={newButton}
@@ -306,7 +288,6 @@ export function CreditGridPage<
       )}
       <CreditGridEmpty
         body={body}
-        filtered={body === "filtered" ? filteredEmpty?.(page!.query) : undefined}
         emptyIcon={emptyIcon}
         emptyTitle={texts.emptyTitle}
         noMatchesTitle={texts.noMatches(appliedSearch)}
