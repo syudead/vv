@@ -120,6 +120,8 @@ var assistantExclusions = slices.Concat(
 	excluded("Account and authentication", outOfScope, pageSettingsAccount, true,
 		"setupAccount", "login", "logout", "updateAccount", "getAuthSession", "getAccount"),
 	excluded("API tokens", outOfScope, pageSettingsAPI, true, "createApiToken", "deleteApiToken", "listApiTokens"),
+	excluded("Webhooks", outOfScope, pageSettingsAPI, false,
+		"createWebhook", "updateWebhook", "deleteWebhook", "listWebhooks"),
 	excluded("Plugin upload, approval, switch, settings and order", outOfScope, pageSettingsPlugins, true,
 		"uploadWorkInfoPlugin", "deleteWorkInfoPlugin", "approveWorkInfoPlugin", "revokeWorkInfoPluginApproval",
 		"setWorkInfoPluginEnabled", "setWorkInfoPluginSettings", "setWorkInfoPluginLinkOrder"),

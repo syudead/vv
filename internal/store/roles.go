@@ -108,9 +108,13 @@ type AssistantStore struct{ db *DB }
 // PeerStore owns the peer link, the peer grant and this node's id; no other role reads them.
 type PeerStore struct{ db *DB }
 
+// WebhookStore owns the webhook receivers and reads the video list they are told about.
+type WebhookStore struct{ sql, read *sql.DB }
+
 // ActivityStore owns reads and startup recovery; other roles write activity through private helpers in their own transactions.
 type ActivityStore struct{ db *DB }
 
+func (db *DB) Webhooks() *WebhookStore    { return &WebhookStore{sql: db.sql, read: db.read} }
 func (db *DB) Ingest() *IngestStore       { return &IngestStore{db: db} }
 func (db *DB) Library() *LibraryStore     { return &LibraryStore{db: db} }
 func (db *DB) Scans() *ScanStore          { return &ScanStore{db: db} }

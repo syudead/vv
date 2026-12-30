@@ -40,7 +40,7 @@ const pages: [string, string, string[]][] = [
   ["/settings/network", "Network", ["Local network"]],
   ["/settings/pairing", "Pairing", ["Read another VVMDM", "VVMDMs that read this one"]],
   ["/settings/account", "Account", ["Account"]],
-  ["/settings/api", "API", ["API tokens"]],
+  ["/settings/api", "API", ["API tokens", "Webhooks"]],
   ["/settings/danger-zone", "Danger zone", ["Delete all people"]],
 ];
 

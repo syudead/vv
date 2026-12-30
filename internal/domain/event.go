@@ -35,10 +35,14 @@ type MediaFoldersChanged struct {
 	ViewOnly bool
 }
 
-func (VideoIngestChanged) event()  {}
-func (JobsQueued) event()          {}
-func (ProcessingChanged) event()   {}
-func (ScanChanged) event()         {}
-func (ScanActivityChanged) event() {}
-func (ContentUnreferenced) event() {}
-func (MediaFoldersChanged) event() {}
+// VideoVisibilityChanged follows a change of public flags, which names no videos.
+type VideoVisibilityChanged struct{}
+
+func (VideoVisibilityChanged) event() {}
+func (VideoIngestChanged) event()     {}
+func (JobsQueued) event()             {}
+func (ProcessingChanged) event()      {}
+func (ScanChanged) event()            {}
+func (ScanActivityChanged) event()    {}
+func (ContentUnreferenced) event()    {}
+func (MediaFoldersChanged) event()    {}

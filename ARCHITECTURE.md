@@ -70,7 +70,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | Domain | `internal/domain` | Value types and pure rules, including the business rules the store enforces | `net/http`, `database/sql`, `os`, `os/exec`, the SQLite driver, any other `internal/*` package |
 | Application | `internal/app` | The use cases (scans, auto-import, ingest, catalog, media folders, encoder choice, authentication, auto-tagging, duplicate judging, the assistant) | `net/http`, `database/sql`, `os/exec`, the SQLite driver, any adapter |
-| Adapters | `internal/httpapi`, `store`, `media`, `artifacts`, `mediafs`, `opener`, `scanner`, `watcher`, `jobs`, `password`, `ollama`, `comfyui`, `wasmplugin`, `faceruntime`, `peer` | Talking to the outside world | Each other and `internal/app` |
+| Adapters | `internal/httpapi`, `store`, `media`, `artifacts`, `mediafs`, `opener`, `scanner`, `watcher`, `jobs`, `password`, `ollama`, `comfyui`, `wasmplugin`, `faceruntime`, `peer`, `webhook` | Talking to the outside world | Each other and `internal/app` |
 | Beside the adapters | `internal/eventbus`, `internal/desktop` | In-process event delivery; the desktop app's OS side | Imported by `cmd/mdm` only |
 
 `internal/app` reaches storage, `ffmpeg` and generated files only through
@@ -255,6 +255,7 @@ and stops when its context ends.
 | `cmd/mdm-face`, `internal/faceinfer`, `internal/faceproto` | The face helper: a second binary, shipped in the face runtime archive, that runs face detection and recognition through onnxruntime, and the protocol `mdm` speaks to it | [face-recognition.md](docs/design-docs/face-recognition.md) |
 | `internal/app` (`Pairing`), `internal/store` (`PeerStore`), `internal/peer`, `internal/httpapi` (`peer*.go`) | One-directional pairing: the pairing code, the outgoing link this VVMDM reads with its connection state and the read VVMDM's events, the incoming grant and credential of the VVMDM that reads this one, and the merged lists and forwarded requests that show the read library with this one | [peer-library.md](docs/design-docs/peer-library.md) |
 | `internal/app` (`VocabularyChanges`), `internal/httpapi` (`peer_vocabulary_writes.go`) | Writing a rename, promote, unnaming or deletion of a tag, person or organization on every link by name in slot order and then here, with the checks before any write and the tag-name lock; the HTTP layer adapts the links to its port and maps its errors | [peer-library.md](docs/design-docs/peer-library.md#vocabulary-by-name) |
+| `internal/app` (`Webhooks`), `internal/store` (`WebhookStore`), `internal/webhook` | Telling the owner's registered receivers which videos of the external API's list were added, updated or removed, with signed requests and bounded retries | [webhooks.md](docs/design-docs/webhooks.md) |
 | `internal/opener` | Opening a video in the server PC's default app, loopback requests only | [Screen API](api/openapi.yaml) |
 | `internal/password` | Argon2id hashing in PHC strings | [authentication.md](docs/design-docs/authentication.md) |
 | `internal/app` (`Auth`) | Setup, login throttling, sessions and API tokens | [authentication.md](docs/design-docs/authentication.md), [external-api.md](docs/how-to/external-api.md) |

@@ -7,6 +7,9 @@ export const HARDWARE_ENCODING_GUIDE_URL =
 export const EXTERNAL_API_GUIDE_URL =
   "https://syudead.github.io/vv/docs/how-to/external-api";
 
+export const WEBHOOKS_GUIDE_URL =
+  "https://syudead.github.io/vv/docs/how-to/external-api#webhooks";
+
 export const COMFYUI_GUIDE_URL =
   "https://syudead.github.io/vv/docs/how-to/comfyui-thumbnails";
 

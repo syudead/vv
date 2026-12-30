@@ -61,6 +61,7 @@ function sectionResponses(): Record<string, () => Response> {
   return {
     "/api/settings/transcoding": () => json(transcodingSettings),
     "/api/api-tokens": () => json({ items: [] }),
+    "/api/webhooks": () => json({ items: [] }),
     "/api/settings/network": () => json({ code: "not_found", message: "not found" }, 404),
     "/api/settings/plugin-proxy": () => json({ url: "" }),
     "/api/peer": () => json({ links: [] }),

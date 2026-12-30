@@ -417,6 +417,7 @@ type Options struct {
 	Auth Authenticator
 
 	APITokens APITokens
+	Webhooks  Webhooks
 
 	ExternalVideos ExternalVideos
 	// Nil Pairing fails the pairing routes with 500 and refuses every peer credential.
@@ -504,6 +505,7 @@ type server struct {
 	logger          *slog.Logger
 	auth            Authenticator
 	apiTokens       APITokens
+	webhooks        Webhooks
 	externalVideos  ExternalVideos
 	pairing         Pairing
 	peerLink        PeerLink
@@ -604,6 +606,7 @@ func NewServer(opts Options) (http.Handler, *ActionRunner) {
 		logger:                 logger,
 		auth:                   opts.Auth,
 		apiTokens:              opts.APITokens,
+		webhooks:               opts.Webhooks,
 		externalVideos:         opts.ExternalVideos,
 		pairing:                opts.Pairing,
 		peerLink:               opts.PeerLink,
@@ -749,7 +752,7 @@ func requiresPostJSONBody(path string) bool {
 		"/api/video-tags", "/api/video-tags/summary", "/api/video-edits", "/api/video-edits/summary",
 		"/api/video-edits/provisional-matches",
 		"/api/video-code-edits", "/api/video-code-edits/summary", "/api/work-info-fill-targets",
-		"/api/video-bundles", "/api/version-candidates/dismiss", "/api/version-candidates/rejudge", "/api/virtual-videos", "/api/auth/setup", "/api/auth/login", "/api/api-tokens", "/api/v1/video-tags",
+		"/api/video-bundles", "/api/version-candidates/dismiss", "/api/version-candidates/rejudge", "/api/virtual-videos", "/api/auth/setup", "/api/auth/login", "/api/api-tokens", "/api/webhooks", "/api/v1/video-tags",
 		"/api/v1/video-display-names", "/api/v1/video-thumbnails", "/api/v1/tags/merge", "/api/v1/tags/rename",
 		"/api/v1/tags/synonyms", "/api/v1/tags/batch", "/api/auto-tagging/runs", "/api/face-recognition/runs", "/api/onboarding/interests", "/api/playlists", "/api/groups", "/api/smart-folders", "/api/collections/delete",
 		"/api/organize/reorder", "/api/organize/group", "/api/organize/move", "/api/organize/bundle", "/api/organize/merge", "/api/organize/undo",
@@ -819,6 +822,9 @@ var putJSONBodyPaths = map[string]bool{
 func requiresPutJSONBody(path string) bool {
 	if putJSONBodyPaths[path] {
 		return true
+	}
+	if id, ok := strings.CutPrefix(path, "/api/webhooks/"); ok {
+		return id != "" && !strings.Contains(id, "/")
 	}
 	if suffix, ok := strings.CutPrefix(path, "/api/folders/"); ok {
 		id, rest, found := strings.Cut(suffix, "/")
@@ -1091,6 +1097,9 @@ const (
 	reasonCrossOrigin                   = gen.ErrorReasonCrossOrigin
 	reasonOpenNotLocal                  = gen.ErrorReasonOpenNotLocal
 	reasonEncoderUnavailable            = gen.ErrorReasonEncoderUnavailable
+	reasonWebhookURLInvalid             = gen.ErrorReasonWebhookUrlInvalid
+	reasonWebhookEventsInvalid          = gen.ErrorReasonWebhookEventsInvalid
+	reasonWebhookSecretInvalid          = gen.ErrorReasonWebhookSecretInvalid
 	reasonAPITokenNameEmpty             = gen.ErrorReasonApiTokenNameEmpty
 	reasonAPITokenNameControlCharacters = gen.ErrorReasonApiTokenNameControlCharacters
 	reasonAPITokenNameTooLong           = gen.ErrorReasonApiTokenNameTooLong

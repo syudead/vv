@@ -153,6 +153,46 @@ To check whether a video you hold still exists, [look it up](#look-up-one-video)
 | `updatedAt` | Last edit of display name, tags, visibility or cover thumbnail, including through this API; equals `addedAt` if never edited; a request that changes nothing leaves it |
 | `fileCreatedAt` | Creation time of the primary location's file; its mtime when the file system has none |
 
+## Webhooks
+
+VVMDM posts a request to your URL when a video enters the list, changes or
+leaves it, so a tool need not read the list on a schedule.
+
+1. Open Settings, API, press "Add webhook", enter the URL and choose the
+   events. A LAN address or `http://localhost:…` is accepted.
+2. Copy the signing key (`whsec_…`) into the receiver. It is shown only once;
+   you can also enter a key of your own (24 to 64 bytes in Base64 after
+   `whsec_`).
+
+```http
+POST /hook
+content-type: application/json
+webhook-id: msg_2KWPBgLlAfxdpx2AI54pPJ85f4W
+webhook-timestamp: 1791871200
+webhook-signature: v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=
+
+{"type":"video.added","timestamp":"2026-10-13T06:00:00Z","data":{"id":12,"contentKey":"…"}}
+```
+
+| Event           | Sent when                                                           |
+| --------------- | ------------------------------------------------------------------- |
+| `video.added`   | The video enters `GET /api/v1/videos`                               |
+| `video.updated` | Its `updatedAt` or `contentKey` changes, including through this API |
+| `video.removed` | It leaves the list; a lookup of its `id` may return `404`           |
+
+- The format is [Standard Webhooks](https://www.standardwebhooks.com/); its
+  libraries check the signature. Without one, compute HMAC-SHA256 over
+  `{webhook-id}.{webhook-timestamp}.{body}` with the Base64-decoded part of the
+  key after `whsec_`, and compare it with the Base64 after `v1,`.
+- Answer `2xx` within 10 seconds and do slow work afterwards. Any other answer
+  is retried after 5 seconds, 30 seconds and 2 minutes, then dropped. `410`
+  switches the webhook off.
+- A retry has the same `webhook-id`; skip an id you have handled.
+- A write through this API also causes `video.updated`. Write only values that
+  differ, or a receiver that writes on every update never stops.
+- Notices are not kept across a restart of VVMDM. Read the list once when the
+  receiver starts to catch up.
+
 ## Look up one video
 
 `GET /api/v1/videos/lookup` takes exactly one of `id`, `contentKey` and `path`;

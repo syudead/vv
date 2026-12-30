@@ -38,6 +38,7 @@ import TranscodingSection from "./TranscodingSection";
 import { useFaceRecognitionSettings } from "./useFaceRecognitionSettings";
 import { useOllamaConnection } from "./useOllamaConnection";
 import VersionJudgingSection from "./VersionJudgingSection";
+import WebhooksSection from "./WebhooksSection";
 import WorkInfoPluginsSection from "./WorkInfoPluginsSection";
 
 /** null: the page's own view draws the section, since its state also feeds the page notice. */
@@ -59,6 +60,7 @@ const sectionComponents: Record<SettingsSectionId, ComponentType | null> = {
   pairing: PairingSection,
   account: AccountSection,
   "api-tokens": APITokensSection,
+  webhooks: WebhooksSection,
   "clear-people": ClearPeopleSection,
 };
 

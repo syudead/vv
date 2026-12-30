@@ -32,6 +32,7 @@ import (
 	"github.com/syudead/vv/internal/opener"
 	"github.com/syudead/vv/internal/scanner"
 	"github.com/syudead/vv/internal/store"
+	"github.com/syudead/vv/internal/webhook"
 	"github.com/syudead/vv/web"
 )
 
@@ -322,7 +323,9 @@ func run(opts runOptions) error {
 	// The background event reaches the screens at most once a second.
 	backgroundEvents := app.NewBackgroundEvents(events.BackgroundChanged, nil)
 	defer backgroundEvents.Stop()
+	webhooks := app.NewWebhooks(app.WebhooksOptions{Store: db.Webhooks(), Sender: webhook.New(), Logger: logger})
 	subscriptions := subscribeEvents(bus, eventSubscribers{
+		VideosChanged:    webhooks.VideosChanged,
 		Screen:           events.Handle,
 		Background:       backgroundEvents.Changed,
 		Workers:          wakers,
@@ -347,6 +350,7 @@ func run(opts runOptions) error {
 	stopFaceRuntime := faces.start(backgroundCtx, logger)
 	defer stopFaceRuntime()
 	workersDone.Go(func() { thumbnailEdits.Run(backgroundCtx) })
+	workersDone.Go(func() { webhooks.Run(backgroundCtx) })
 	workersDone.Go(func() { assistant.Run(backgroundCtx) })
 	workersDone.Go(func() { assistant.RunReviews(backgroundCtx) })
 	workersDone.Go(func() { assistant.RunTurns(backgroundCtx) })
@@ -493,6 +497,7 @@ func run(opts runOptions) error {
 		Logger:          logger,
 		Auth:            httpAuthenticator,
 		APITokens:       apiTokens,
+		Webhooks:        webhooks,
 		Pairing:         pairing,
 		PeerLink:        peerLink,
 		TrustedProxies:  cfg.TrustedProxies,

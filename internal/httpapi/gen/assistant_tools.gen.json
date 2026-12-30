@@ -3320,6 +3320,57 @@
       "bodyType": "application/json"
     },
     {
+      "operationId": "createWebhook",
+      "method": "POST",
+      "path": "/api/webhooks",
+      "summary": "Register a webhook receiver",
+      "description": "Owner-only. VVMDM posts the chosen video events to the URL, signed as Standard Webhooks defines. The receiver is told only what changes after it is registered. The signing key appears only in this response. Invalid values return 400 invalid_request with webhook_url_invalid, webhook_events_invalid or webhook_secret_invalid.",
+      "owner": true,
+      "response": "json",
+      "secret": true,
+      "parameters": {
+        "properties": {
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "events": {
+                "items": {
+                  "description": "A video entered the external API's video list, changed there or left it. An update is an edit of the display name, tags, visibility, thumbnail or work information, or new content of the same video.",
+                  "enum": [
+                    "video.added",
+                    "video.updated",
+                    "video.removed"
+                  ],
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "secret": {
+                "description": "Signing key: whsec_ followed by 24 to 64 bytes in base64. Generated when absent or empty.",
+                "type": "string"
+              },
+              "url": {
+                "description": "An http or https URL of at most 2048 characters without user information or a fragment; a LAN address is allowed.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "url",
+              "events"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      },
+      "body": true,
+      "bodyType": "application/json"
+    },
+    {
       "operationId": "deleteApiToken",
       "method": "DELETE",
       "path": "/api/api-tokens/{id}",
@@ -3786,6 +3837,39 @@
           "in": "path",
           "field": "id",
           "kind": "watchHistoryEntry"
+        }
+      ]
+    },
+    {
+      "operationId": "deleteWebhook",
+      "method": "DELETE",
+      "path": "/api/webhooks/{id}",
+      "summary": "Delete a webhook receiver",
+      "description": "Owner-only. Its waiting notices are dropped. Unknown IDs also return 204.",
+      "owner": true,
+      "response": "none",
+      "pathParams": [
+        "id"
+      ],
+      "parameters": {
+        "properties": {
+          "id": {
+            "description": "Webhook receiver ID",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "ids": [
+        {
+          "in": "path",
+          "field": "id",
+          "kind": "webhook"
         }
       ]
     },
@@ -8314,6 +8398,19 @@
         "required": [
           "tz"
         ],
+        "type": "object"
+      }
+    },
+    {
+      "operationId": "listWebhooks",
+      "method": "GET",
+      "path": "/api/webhooks",
+      "summary": "List the webhook receivers",
+      "description": "Oldest first, without the signing keys. Requires an owner session and ignores Bearer credentials.",
+      "owner": true,
+      "response": "json",
+      "parameters": {
+        "properties": {},
         "type": "object"
       }
     },
@@ -13882,6 +13979,72 @@
           "in": "body",
           "field": "/videoIds",
           "kind": ""
+        }
+      ]
+    },
+    {
+      "operationId": "updateWebhook",
+      "method": "PUT",
+      "path": "/api/webhooks/{id}",
+      "summary": "Change a webhook receiver",
+      "description": "Owner-only. Replaces the URL, the events and the switch; the signing key stays. A running retry uses the new values. Invalid values return the reasons createWebhook returns.",
+      "owner": true,
+      "response": "json",
+      "pathParams": [
+        "id"
+      ],
+      "parameters": {
+        "properties": {
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "events": {
+                "items": {
+                  "description": "A video entered the external API's video list, changed there or left it. An update is an edit of the display name, tags, visibility, thumbnail or work information, or new content of the same video.",
+                  "enum": [
+                    "video.added",
+                    "video.updated",
+                    "video.removed"
+                  ],
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url",
+              "events",
+              "enabled"
+            ],
+            "type": "object"
+          },
+          "id": {
+            "description": "Webhook receiver ID",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ],
+        "type": "object"
+      },
+      "body": true,
+      "bodyType": "application/json",
+      "ids": [
+        {
+          "in": "path",
+          "field": "id",
+          "kind": "webhook"
         }
       ]
     },

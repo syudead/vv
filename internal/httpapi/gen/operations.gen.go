@@ -269,6 +269,10 @@ var ScreenOperations = []ScreenOperation{
 	{Method: "DELETE", Path: "/api/watch-history"},
 	{Method: "GET", Path: "/api/watch-history/dates", Response: "WatchHistoryDates"},
 	{Method: "DELETE", Path: "/api/watch-history/{id}"},
+	{Method: "GET", Path: "/api/webhooks", Response: "WebhookList"},
+	{Method: "POST", Path: "/api/webhooks", Response: "CreatedWebhook", Request: "CreateWebhookRequest"},
+	{Method: "PUT", Path: "/api/webhooks/{id}", Response: "Webhook", Request: "UpdateWebhookRequest"},
+	{Method: "DELETE", Path: "/api/webhooks/{id}"},
 	{Method: "POST", Path: "/api/work-info-fill-targets", Response: "WorkInfoFillTargetList", Request: "WorkInfoFillTargetsRequest", BodyIDs: []string{"smartFolderIds", "videoIds"}},
 	{Method: "GET", Path: "/api/work-info-plugins", Response: "WorkInfoPluginList"},
 	{Method: "POST", Path: "/api/work-info-plugins", Response: "WorkInfoPlugin"},
@@ -399,6 +403,9 @@ var ScreenResponseIDs = map[string][]ScreenID{
 	},
 	"CreatedAPIToken": {
 		{Field: "/token/id", Kind: "apiToken"},
+	},
+	"CreatedWebhook": {
+		{Field: "/webhook/id", Kind: "webhook"},
 	},
 	"FaceAppearanceList": {
 		{Field: "/items/*/appearanceId", Kind: "faceAppearance"},
@@ -984,6 +991,12 @@ var ScreenResponseIDs = map[string][]ScreenID{
 		{Field: "/items/*/video/versions/representativeId", Kind: "video"},
 		{Field: "/items/*/video/workInfo/organizations/*/organization/id", Kind: "organization"},
 		{Field: "/items/*/video/workInfo/people/*/person/id", Kind: "person"},
+	},
+	"Webhook": {
+		{Field: "/id", Kind: "webhook"},
+	},
+	"WebhookList": {
+		{Field: "/items/*/id", Kind: "webhook"},
 	},
 	"WorkInfoFetch": {
 		{Field: "/organizations/*/match/id", Kind: "credit"},

@@ -1336,6 +1336,9 @@ const (
 	ErrorReasonVersionNotRejudgeable         ErrorReason = "version_not_rejudgeable"
 	ErrorReasonVideoNotFound                 ErrorReason = "video_not_found"
 	ErrorReasonVirtualVideo                  ErrorReason = "virtual_video"
+	ErrorReasonWebhookEventsInvalid          ErrorReason = "webhook_events_invalid"
+	ErrorReasonWebhookSecretInvalid          ErrorReason = "webhook_secret_invalid"
+	ErrorReasonWebhookUrlInvalid             ErrorReason = "webhook_url_invalid"
 	ErrorReasonWorkInfoControlCharacters     ErrorReason = "work_info_control_characters"
 	ErrorReasonWorkInfoDuplicate             ErrorReason = "work_info_duplicate"
 	ErrorReasonWorkInfoEmpty                 ErrorReason = "work_info_empty"
@@ -1582,6 +1585,12 @@ func (e ErrorReason) Valid() bool {
 	case ErrorReasonVideoNotFound:
 		return true
 	case ErrorReasonVirtualVideo:
+		return true
+	case ErrorReasonWebhookEventsInvalid:
+		return true
+	case ErrorReasonWebhookSecretInvalid:
+		return true
+	case ErrorReasonWebhookUrlInvalid:
 		return true
 	case ErrorReasonWorkInfoControlCharacters:
 		return true
@@ -3342,6 +3351,27 @@ func (e WatchState) Valid() bool {
 	}
 }
 
+// Defines values for WebhookEvent.
+const (
+	VideoAdded   WebhookEvent = "video.added"
+	VideoRemoved WebhookEvent = "video.removed"
+	VideoUpdated WebhookEvent = "video.updated"
+)
+
+// Valid indicates whether the value is a known member of the WebhookEvent enum.
+func (e WebhookEvent) Valid() bool {
+	switch e {
+	case VideoAdded:
+		return true
+	case VideoRemoved:
+		return true
+	case VideoUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkDateKind.
 const (
 	Published WorkDateKind = "published"
@@ -4899,6 +4929,17 @@ type CreateTagRequest struct {
 	Name string `json:"name"`
 }
 
+// CreateWebhookRequest defines model for CreateWebhookRequest.
+type CreateWebhookRequest struct {
+	Events []WebhookEvent `json:"events"`
+
+	// Secret Signing key: whsec_ followed by 24 to 64 bytes in base64. Generated when absent or empty.
+	Secret *string `json:"secret,omitempty"`
+
+	// Url An http or https URL of at most 2048 characters without user information or a fragment; a LAN address is allowed.
+	Url string `json:"url"`
+}
+
 // CreatedAPIToken defines model for CreatedAPIToken.
 type CreatedAPIToken struct {
 	// Secret Plaintext token: 47 characters beginning with vvt_. Returned only here and cannot be retrieved again.
@@ -4906,6 +4947,15 @@ type CreatedAPIToken struct {
 
 	// Token One issued API token, without plaintext or hash.
 	Token APIToken `json:"token"`
+}
+
+// CreatedWebhook defines model for CreatedWebhook.
+type CreatedWebhook struct {
+	// Secret Signing key, returned only here.
+	Secret string `json:"secret"`
+
+	// Webhook One webhook receiver, without its signing key.
+	Webhook Webhook `json:"webhook"`
 }
 
 // CreditIdRef Write reference to one person or organization: id, or name alone in work information saved for the peer's video (an id at or above 2^40), which the peer resolves by name and creates when it lacks it. A name in any other save, or both or neither, returns 400 invalid_request.
@@ -8288,6 +8338,13 @@ type UpdateVersionJudgingSettingsRequest struct {
 	Enabled bool `json:"enabled"`
 }
 
+// UpdateWebhookRequest defines model for UpdateWebhookRequest.
+type UpdateWebhookRequest struct {
+	Enabled bool           `json:"enabled"`
+	Events  []WebhookEvent `json:"events"`
+	Url     string         `json:"url"`
+}
+
 // UploadPersonImageRequest defines model for UploadPersonImageRequest.
 type UploadPersonImageRequest struct {
 	// Image Face image: PNG, JPEG or static WebP, at most 64 MiB and 120 million pixels.
@@ -9120,6 +9177,39 @@ type WatchHistoryPage struct {
 // WatchState unwatched without a started position, watched when complete, otherwise inProgress.
 type WatchState string
 
+// Webhook One webhook receiver, without its signing key.
+type Webhook struct {
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Enabled False after the owner switched it off or the receiver answered 410 Gone.
+	Enabled bool           `json:"enabled"`
+	Events  []WebhookEvent `json:"events"`
+	Id      int64          `json:"id"`
+
+	// LastDelivery The latest attempt since VVMDM started; null without one.
+	LastDelivery *WebhookDelivery `json:"lastDelivery"`
+	Url          string           `json:"url"`
+}
+
+// WebhookDelivery defines model for WebhookDelivery.
+type WebhookDelivery struct {
+	At time.Time `json:"at"`
+
+	// Delivered Whether the receiver answered 2xx.
+	Delivered bool `json:"delivered"`
+
+	// Status HTTP status of the answer; null when none arrived.
+	Status *int `json:"status"`
+}
+
+// WebhookEvent A video entered the external API's video list, changed there or left it. An update is an edit of the display name, tags, visibility, thumbnail or work information, or new content of the same video.
+type WebhookEvent string
+
+// WebhookList defines model for WebhookList.
+type WebhookList struct {
+	Items []Webhook `json:"items"`
+}
+
 // WorkDate defines model for WorkDate.
 type WorkDate struct {
 	// Date YYYY, YYYY-MM or YYYY-MM-DD; a full date must be calendar-valid.
@@ -9673,6 +9763,9 @@ type WatchHistoryEntryId = int64
 
 // WatchStateFilter unwatched without a started position, watched when complete, otherwise inProgress.
 type WatchStateFilter = WatchState
+
+// WebhookId defines model for WebhookId.
+type WebhookId = int64
 
 // WorkInfoFetchId defines model for WorkInfoFetchId.
 type WorkInfoFetchId = string
@@ -10696,6 +10789,12 @@ type CreateVirtualVideoJSONRequestBody = VirtualVideoCreate
 // MergeVirtualVideoJSONRequestBody defines body for MergeVirtualVideo for application/json ContentType.
 type MergeVirtualVideoJSONRequestBody = VirtualVideoMerge
 
+// CreateWebhookJSONRequestBody defines body for CreateWebhook for application/json ContentType.
+type CreateWebhookJSONRequestBody = CreateWebhookRequest
+
+// UpdateWebhookJSONRequestBody defines body for UpdateWebhook for application/json ContentType.
+type UpdateWebhookJSONRequestBody = UpdateWebhookRequest
+
 // ListWorkInfoFillTargetsJSONRequestBody defines body for ListWorkInfoFillTargets for application/json ContentType.
 type ListWorkInfoFillTargetsJSONRequestBody = WorkInfoFillTargetsRequest
 
@@ -11466,6 +11565,18 @@ type ServerInterface interface {
 	// DeleteWatchHistoryEntry Delete a watch-history entry
 	// (DELETE /api/watch-history/{id})
 	DeleteWatchHistoryEntry(w http.ResponseWriter, r *http.Request, id WatchHistoryEntryId)
+	// ListWebhooks List the webhook receivers
+	// (GET /api/webhooks)
+	ListWebhooks(w http.ResponseWriter, r *http.Request)
+	// CreateWebhook Register a webhook receiver
+	// (POST /api/webhooks)
+	CreateWebhook(w http.ResponseWriter, r *http.Request)
+	// DeleteWebhook Delete a webhook receiver
+	// (DELETE /api/webhooks/{id})
+	DeleteWebhook(w http.ResponseWriter, r *http.Request, id WebhookId)
+	// UpdateWebhook Change a webhook receiver
+	// (PUT /api/webhooks/{id})
+	UpdateWebhook(w http.ResponseWriter, r *http.Request, id WebhookId)
 	// ListWorkInfoFillTargets List the videos a selection fill searches for
 	// (POST /api/work-info-fill-targets)
 	ListWorkInfoFillTargets(w http.ResponseWriter, r *http.Request)
@@ -19168,6 +19279,86 @@ func (siw *ServerInterfaceWrapper) DeleteWatchHistoryEntry(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// ListWebhooks operation middleware
+func (siw *ServerInterfaceWrapper) ListWebhooks(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWebhooks(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateWebhook operation middleware
+func (siw *ServerInterfaceWrapper) CreateWebhook(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateWebhook(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteWebhook operation middleware
+func (siw *ServerInterfaceWrapper) DeleteWebhook(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id WebhookId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteWebhook(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateWebhook operation middleware
+func (siw *ServerInterfaceWrapper) UpdateWebhook(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id WebhookId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateWebhook(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListWorkInfoFillTargets operation middleware
 func (siw *ServerInterfaceWrapper) ListWorkInfoFillTargets(w http.ResponseWriter, r *http.Request) {
 
@@ -19655,6 +19846,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/api-tokens", wrapper.ListApiTokens)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/api-tokens", wrapper.CreateApiToken)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/api-tokens/{id}", wrapper.DeleteApiToken)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/webhooks", wrapper.ListWebhooks)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/webhooks", wrapper.CreateWebhook)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/webhooks/{id}", wrapper.DeleteWebhook)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/webhooks/{id}", wrapper.UpdateWebhook)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/peer", wrapper.GetPeer)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/peer/links/{nodeId}", wrapper.UnpairPeer)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/peer/grant", wrapper.RevokePeerGrant)

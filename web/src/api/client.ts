@@ -116,6 +116,9 @@ export type VideoEncoder = components["schemas"]["VideoEncoder"];
 export type EncoderAvailability = components["schemas"]["EncoderAvailability"];
 export type EncoderUnavailableReason = components["schemas"]["EncoderUnavailableReason"];
 export type APIToken = components["schemas"]["APIToken"];
+export type Webhook = components["schemas"]["Webhook"];
+export type WebhookEvent = components["schemas"]["WebhookEvent"];
+export type CreatedWebhook = components["schemas"]["CreatedWebhook"];
 export type CreatedAPIToken = components["schemas"]["CreatedAPIToken"];
 export type Account = components["schemas"]["Account"];
 export type UpdateAccount = components["schemas"]["UpdateAccountRequest"];
@@ -1293,6 +1296,42 @@ export async function revokeAPIToken(id: number, signal?: AbortSignal): Promise<
   if (!response.ok) {
     throw await toRequestFailed(response);
   }
+}
+
+/** Signing keys are never included in the list. */
+export async function listWebhooks(signal?: AbortSignal): Promise<Webhook[]> {
+  const list = await request<components["schemas"]["WebhookList"]>("/api/webhooks", {
+    signal,
+  });
+  return list.items;
+}
+
+/** The signing key appears only in this response; an empty secret asks for a generated one. */
+export function createWebhook(
+  webhook: components["schemas"]["CreateWebhookRequest"],
+): Promise<CreatedWebhook> {
+  return request<CreatedWebhook>("/api/webhooks", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(webhook),
+  });
+}
+
+export function updateWebhook(
+  id: number,
+  change: components["schemas"]["UpdateWebhookRequest"],
+): Promise<Webhook> {
+  return request<Webhook>(`/api/webhooks/${String(id)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(change),
+  });
+}
+
+/** Deleting an absent ID succeeds. */
+export async function deleteWebhook(id: number): Promise<void> {
+  const response = await apiFetch(`/api/webhooks/${String(id)}`, { method: "DELETE" });
+  if (!response.ok) throw await toRequestFailed(response);
 }
 
 export function listMediaFolders(signal?: AbortSignal): Promise<MediaFolder[]> {

@@ -1,14 +1,12 @@
 import { TriangleAlert } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
 
 import {
   getNetworkSettings,
   getPluginProxySettings,
-  RequestFailed,
   updateNetworkSettings,
   type NetworkSettings,
 } from "../api/client";
-import { errorText, t, type UiText } from "../i18n";
+import { t, type UiText } from "../i18n";
 import { ErrorState } from "../ui/patterns/error-state";
 import { FormRow } from "../ui/patterns/form-row";
 import { PageSection } from "../ui/patterns/page-section";
@@ -17,47 +15,8 @@ import { Switch } from "../ui/shadcn/switch";
 
 import { PluginProxyRow } from "./PluginProxyRow";
 import { SaveStatus } from "./SaveStatus";
+import { useLoad, type Load } from "./useLoad";
 import { useSwitchSave } from "./useSwitchSave";
-
-/** absent means the desktop-only endpoint returned 404. */
-type Load<T> =
-  | { kind: "loading" }
-  | { kind: "loaded"; value: T }
-  | { kind: "absent" }
-  | { kind: "failed"; reason: UiText };
-
-const LOADING = { kind: "loading" } as const;
-
-function useLoad<T>(
-  get: (signal?: AbortSignal) => Promise<T>,
-  absentOn404: boolean,
-): [Load<T>, (signal?: AbortSignal) => Promise<void>, (value: T) => void] {
-  const [state, setState] = useState<Load<T>>(LOADING);
-  const load = useCallback(
-    async (signal?: AbortSignal) => {
-      setState(LOADING);
-      try {
-        const value = await get(signal);
-        setState({ kind: "loaded", value });
-      } catch (failure) {
-        if (signal?.aborted) return;
-        if (absentOn404 && failure instanceof RequestFailed && failure.status === 404) {
-          setState({ kind: "absent" });
-          return;
-        }
-        setState({ kind: "failed", reason: errorText(failure) });
-      }
-    },
-    [get, absentOn404],
-  );
-  useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
-  const set = useCallback((value: T) => setState({ kind: "loaded", value }), []);
-  return [state, load, set];
-}
 
 /**
  * Network 404 means a non-desktop build; proxy settings remain available. Show independent load
@@ -73,7 +32,7 @@ export default function NetworkSection() {
     settings,
     current: (saved) => saved.lanAccess,
     save: updateNetworkSettings,
-    saved: setNetwork,
+    saved: (saved) => setNetwork(() => saved),
     saveFailed: text.saveFailed,
   });
 

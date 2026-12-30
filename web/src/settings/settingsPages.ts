@@ -24,6 +24,7 @@ export type SettingsSectionId =
   | "pairing"
   | "account"
   | "api-tokens"
+  | "webhooks"
   | "clear-people";
 
 export interface SettingsPageEntry {
@@ -53,7 +54,7 @@ export const settingsPages: readonly SettingsPageEntry[] = [
   { slug: "network", sections: ["network"], anchors: [] },
   { slug: "pairing", sections: ["pairing"], anchors: [] },
   { slug: "account", sections: ["account"], anchors: [] },
-  { slug: "api", sections: ["api-tokens"], anchors: [] },
+  { slug: "api", sections: ["api-tokens", "webhooks"], anchors: [] },
   { slug: "danger-zone", sections: ["clear-people"], anchors: [] },
 ];
 

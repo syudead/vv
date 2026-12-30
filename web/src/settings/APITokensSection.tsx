@@ -1,11 +1,4 @@
-import {
-  CircleAlert,
-  Copy,
-  ExternalLink,
-  LoaderCircle,
-  ShieldAlert,
-  Trash2,
-} from "lucide-react";
+import { CircleAlert, ExternalLink, LoaderCircle, Trash2 } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 
 import {
@@ -15,7 +8,6 @@ import {
   type APIToken,
 } from "../api/client";
 import { errorText, formatDateTime, formatRelative, t, type UiText } from "../i18n";
-import { copyText } from "../lib/clipboard";
 import { ErrorState } from "../ui/patterns/error-state";
 import { PageSection } from "../ui/patterns/page-section";
 import { Alert, AlertTitle } from "../ui/shadcn/alert";
@@ -35,6 +27,7 @@ import { Input } from "../ui/shadcn/input";
 import { Skeleton } from "../ui/shadcn/skeleton";
 import { useToast } from "../ui/Toast";
 import { EXTERNAL_API_GUIDE_URL } from "./docsLinks";
+import SecretReveal from "./SecretReveal";
 
 /** Plaintext is shown only once; Done or a page reload discards it. */
 interface Revealed {
@@ -100,45 +93,6 @@ function RevokeDialog({
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-  );
-}
-
-function TokenReveal({ revealed, onDone }: { revealed: Revealed; onDone: () => void }) {
-  const text = t.settings.apiTokens;
-  const toast = useToast();
-  const copyButton = useRef<HTMLButtonElement>(null);
-
-  // Issuance disables every focus target; move to the result's primary action.
-  useEffect(() => copyButton.current?.focus(), []);
-
-  const copy = () =>
-    copyText(revealed.secret, {
-      onCopied: () => toast(text.copied),
-      onFailed: () => toast(text.copyFailed),
-    });
-
-  return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <p className="text-xs break-words text-muted-foreground">
-        {text.revealTitle(revealed.token.name)}
-      </p>
-      <code className="block rounded-md bg-muted p-3 font-mono text-sm break-all select-all">
-        {revealed.secret}
-      </code>
-      <div className="flex flex-wrap gap-2">
-        <Button ref={copyButton} size="sm" onClick={copy}>
-          <Copy />
-          {text.copy}
-        </Button>
-        <Button variant="outline" size="sm" onClick={onDone}>
-          {text.done}
-        </Button>
-      </div>
-      <Alert variant="warning" role="note">
-        <ShieldAlert aria-hidden="true" />
-        <AlertTitle className="font-normal">{text.revealWarning}</AlertTitle>
-      </Alert>
-    </div>
   );
 }
 
@@ -274,7 +228,11 @@ export default function APITokensSection() {
       }
     >
       {revealed !== null ? (
-        <TokenReveal revealed={revealed} onDone={closeReveal} />
+        <SecretReveal
+          text={{ ...text, title: text.revealTitle(revealed.token.name) }}
+          secret={revealed.secret}
+          onDone={closeReveal}
+        />
       ) : (
         <form onSubmit={(event) => void submit(event)} noValidate>
           <Field data-invalid={createError !== null || undefined}>

@@ -108,6 +108,9 @@ func (s *VideoEditStore) Apply(ctx context.Context, videoIDs []int64, edit domai
 		return domain.VideoEditResult{}, err
 	}
 	events = append(events, merged...)
+	if edit.Public != nil {
+		events = append(events, domain.VideoVisibilityChanged{})
+	}
 	if err := s.db.commitWith(ctx, tx, w.c, events...); err != nil {
 		return domain.VideoEditResult{}, fmt.Errorf("cannot apply the edit: %w", err)
 	}
