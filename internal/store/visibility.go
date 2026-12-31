@@ -111,7 +111,7 @@ func (s *VisibilityStore) SetVideosPublic(ctx context.Context, videoIDs []int64,
 	if _, err := setPublicForUserKeys(ctx, tx, userKeys, public, time.Now()); err != nil {
 		return nil, err
 	}
-	if err := s.db.commitMatchChange(ctx, tx); err != nil {
+	if err := s.db.commitMatchChange(ctx, tx, domain.VideoVisibilityChanged{}); err != nil {
 		return nil, fmt.Errorf("cannot update the public flag: %w", err)
 	}
 	return keys, nil

@@ -355,26 +355,18 @@ func TestRecoverInterruptedActivity(t *testing.T) {
 	}
 }
 
-func TestActivityEntryReadsOneEntryWithTags(t *testing.T) {
+func TestActivityEntryReadsOneEntry(t *testing.T) {
 	db, _ := jobsFixture(t)
 	clock := newActivityClock()
 	id := writeActivity(t, db,
 		videoActivity(domain.ActivityAutoTag, "key-a", "a.mp4", activityDone, domain.ActivityByAI), clock.next())
-	if _, err := db.sql.Exec(`insert into activity_entry_tags (entry_id, tag_id, tag_name, suggested, user_key,
-		probability) values (?, 7, 'outdoor', 0, 'key-a', 0.91), (?, 8, 'beach', 1, 'key-a', 0.6)`, id, id); err != nil {
-		t.Fatal(err)
-	}
 
 	entry, err := db.Activity().ActivityEntry(context.Background(), id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []domain.ActivityEntryTag{
-		{TagID: 8, Name: "beach", Suggested: true, Probability: 0.6},
-		{TagID: 7, Name: "outdoor", Probability: 0.91},
-	}
-	if !slices.Equal(entry.Tags, want) || entry.Feature != domain.ActivityFeatureAutoTagging || !entry.UndoOffered() {
-		t.Errorf("auto_tag の記録 = %+v, want tags %+v and undo offered", entry, want)
+	if entry.Kind != domain.ActivityAutoTag || entry.Feature != domain.ActivityFeatureTags || entry.UndoOffered() {
+		t.Errorf("entry of a removed kind = %+v, want it listed under tags without undo", entry)
 	}
 	if _, err := db.Activity().ActivityEntry(context.Background(), id+100); !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("無い記録の誤り = %v, want ErrNotFound", err)

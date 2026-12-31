@@ -18,13 +18,7 @@ import { cn } from "@/lib/cn";
 import { isComposingKeyEvent } from "@/lib/ime";
 import { newlinePattern } from "@/lib/tagName";
 import { trimWhiteSpace } from "@/lib/textRules";
-import {
-  Command,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "./shadcn/command";
+import { Command, CommandInput, CommandItem, CommandList } from "./shadcn/command";
 
 export interface NameChoice {
   id: string;
@@ -36,14 +30,6 @@ export interface NameChoice {
   ariaLabel?: string;
   /** Drawn before the label, such as a person's face. */
   leading?: ReactNode;
-  /** Draws the label in muted-foreground, as a person without a name of their own. */
-  quiet?: boolean;
-}
-
-/** Rows under a heading after the ungrouped choices; the create row stays where the layout puts it. */
-export interface NameChoiceGroup {
-  heading: UiText;
-  choices: readonly NameChoice[];
 }
 
 export interface NameRules {
@@ -77,7 +63,6 @@ export default function NameCommand({
   value,
   onValueChange,
   choices,
-  group,
   exactChoice,
   onSelect,
   createLabel = null,
@@ -104,8 +89,6 @@ export default function NameCommand({
   value: string;
   onValueChange: (value: string) => void;
   choices: readonly NameChoice[];
-  /** A second, headed group of rows; empty or omitted draws no heading. */
-  group?: NameChoiceGroup;
   exactChoice: NameChoice | null;
   onSelect: (choice: NameChoice) => void;
   /** Creation requires a non-null label and no exactChoice. */
@@ -200,12 +183,9 @@ export default function NameCommand({
     onBeforeInput,
   };
 
-  const shownGroup = group !== undefined && group.choices.length > 0 ? group : undefined;
-
   const shared: SharedProps = {
     label,
     choices,
-    group: shownGroup,
     onSelect,
     createLabel: showCreate ? createLabel : null,
     onCreate: () => onCreate?.(trimmed),
@@ -248,7 +228,6 @@ interface InputProps {
 interface SharedProps {
   label: UiText;
   choices: readonly NameChoice[];
-  group: NameChoiceGroup | undefined;
   onSelect: (choice: NameChoice) => void;
   createLabel: ReactNode | null;
   onCreate: () => void;
@@ -272,15 +251,7 @@ function ChoiceContent({
 }) {
   const text = (
     <span className="flex min-w-0 flex-col">
-      <span
-        className={cn(
-          "truncate",
-          chosen && "font-medium",
-          choice.quiet === true && "text-muted-foreground",
-        )}
-      >
-        {choice.label}
-      </span>
+      <span className={cn("truncate", chosen && "font-medium")}>{choice.label}</span>
       {choice.hint !== undefined && (
         <span className="truncate text-xs text-muted-foreground">{choice.hint}</span>
       )}
@@ -317,7 +288,6 @@ function ChoiceContent({
 function PopoverNameCommand({
   label,
   choices,
-  group,
   onSelect,
   createLabel,
   onCreate,
@@ -363,7 +333,7 @@ function PopoverNameCommand({
       className="bg-transparent"
     >
       <CommandInput ref={inputRef} icon={icon} {...inputProps} />
-      {(createLabel !== null || choices.length > 0 || group !== undefined) && (
+      {(createLabel !== null || choices.length > 0) && (
         <CommandList label={label}>
           {createLabel !== null && (
             <CommandItem value={createValue} disabled={blocked} onSelect={onCreate}>
@@ -378,18 +348,6 @@ function PopoverNameCommand({
               onSelect={onSelect}
             />
           ))}
-          {group !== undefined && (
-            <CommandGroup heading={group.heading} className="p-0">
-              {group.choices.map((choice) => (
-                <PopoverChoice
-                  key={choice.id}
-                  choice={choice}
-                  blocked={blocked}
-                  onSelect={onSelect}
-                />
-              ))}
-            </CommandGroup>
-          )}
         </CommandList>
       )}
       {busy && (
@@ -434,7 +392,6 @@ function ListNameCommand({
   inline,
   hideEmptyPanel = false,
   choices,
-  group,
   onSelect,
   createLabel,
   onCreate,
@@ -468,11 +425,7 @@ function ListNameCommand({
   const [activeIndex, setActiveIndex] = useState(-1);
   const listRef = useRef<HTMLDivElement | null>(null);
 
-  const grouped = group?.choices ?? [];
-  const rows: Row[] = [...choices, ...grouped].map((choice) => ({
-    value: choice.id,
-    choice,
-  }));
+  const rows: Row[] = choices.map((choice) => ({ value: choice.id, choice }));
   if (createLabel !== null) rows.push({ value: createValue, choice: null });
   const rowCount = rows.length;
   const alignClass = useAlignEndWhenClipped(listRef, {
@@ -614,13 +567,7 @@ function ListNameCommand({
             )
       }
     >
-      {rendered.slice(0, choices.length)}
-      {group !== undefined && (
-        <CommandGroup heading={group.heading} className="p-0">
-          {rendered.slice(choices.length, choices.length + grouped.length)}
-        </CommandGroup>
-      )}
-      {rendered.slice(choices.length + grouped.length)}
+      {rendered}
     </CommandList>
   );
 

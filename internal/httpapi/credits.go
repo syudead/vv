@@ -27,23 +27,6 @@ type Credits interface {
 	Update(ctx context.Context, kind domain.CreditKind, id int64, patch domain.CreditPatch) (domain.Credit, error)
 	Merge(ctx context.Context, kind domain.CreditKind, targetID int64, sourceIDs []int64) (domain.CreditMergeOutcome, error)
 	Delete(ctx context.Context, kind domain.CreditKind, id int64) error
-	FaceCandidates(ctx context.Context, personID int64) ([]domain.FacePair, error)
-	ConfirmFaceCandidate(ctx context.Context, personID, otherID int64) (domain.FaceCandidateConfirmation, error)
-	DismissFaceCandidate(ctx context.Context, personID, otherID int64) error
-	ReopenFaceCandidate(ctx context.Context, personID, otherID int64) error
-	// PersonAppearances returns domain.ErrInvalidCursor for an unreadable cursor; a nonpositive limit returns all.
-	PersonAppearances(ctx context.Context, personID int64, q domain.PersonAppearanceQuery) (domain.PersonAppearancePage, error)
-	FaceAppearanceCrop(ctx context.Context, id int64) ([]byte, error)
-	// VideoFaceAppearances returns domain.ErrNotFound for a missing video.
-	VideoFaceAppearances(ctx context.Context, videoID int64) (domain.VideoFaceAppearances, error)
-	// SplitFaceAppearances returns domain.ErrFaceAppearanceNotFound when the person lacks any of the appearances.
-	SplitFaceAppearances(ctx context.Context, personID int64, appearanceIDs []int64) (domain.Credit, error)
-	// MoveFaceAppearances returns domain.ErrMergeSameCredit for the same person and
-	// domain.ErrFaceAppearanceNotFound when the person lacks any of the appearances.
-	MoveFaceAppearances(
-		ctx context.Context, personID int64, appearanceIDs []int64, targetID int64, restore []domain.FaceMoveCredit,
-	) (domain.FaceMove, error)
-	SimilarPeople(ctx context.Context, personID int64, appearanceIDs []int64, limit int) ([]domain.SimilarPerson, error)
 	// Names are the canonical names of the existing entries among ids; a provisional person has none.
 	Names(ctx context.Context, kind domain.CreditKind, ids []int64) (map[int64]string, error)
 	// ApplyByName applies a change of the paired node by canonical name, refusing a taken new name with
@@ -159,15 +142,10 @@ func (s *server) listCredits(w http.ResponseWriter, r *http.Request, api creditK
 	if !s.acceptTagListQuery(w, problem) {
 		return
 	}
-	if params.Provisional != nil && api.kind != domain.CreditPerson {
-		s.invalidRequest(w, "provisional applies to people only.")
-		return
-	}
 	if !s.creditsConfigured(w) {
 		return
 	}
 	query.FavoriteOnly = params.Favorite != nil && *params.Favorite
-	query.Provisional = params.Provisional
 	if s.mergesVocabulary(r.Context()) {
 		if api.kind == domain.CreditPerson {
 			listMergedCredits(s, w, r, api.kind, query, peopleMerge)

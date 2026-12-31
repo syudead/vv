@@ -155,7 +155,7 @@ func TestClefSendsNothingWhenAReferenceCannotBeRead(t *testing.T) {
 
 func TestViewImagesAttachesTheImagesForAVisionModelOnly(t *testing.T) {
 	args := `{"images":["` + frameA + `","` + frameB + `"]}`
-	images := map[string][]byte{frameA: pngOf(t, 2048, 1024), frameB: pngOf(t, 320, 180)}
+	images := map[string][]byte{frameA: testPNG(t, 2048, 1024), frameB: testPNG(t, 320, 180)}
 
 	f := newLoopFixture(t, calls(toolCall("view_images", args)), text("猫が映っています。"))
 	f.a.model = fakeModel{vision: true}
@@ -203,9 +203,9 @@ func TestViewImagesAttachesNothingFromACallThatFails(t *testing.T) {
 		calls(toolCall("view_images", failing), toolCall("view_images", `{"images":["`+frameA+`"]}`)),
 		text("猫が映っています。"))
 	f.a.model = fakeModel{vision: true}
-	frame := pngOf(t, 320, 180)
+	frame := testPNG(t, 320, 180)
 
-	f.runImages(t, map[string][]byte{frameA: frame, frameB: pngOf(t, 64, 64), broken: []byte("not an image")})
+	f.runImages(t, map[string][]byte{frameA: frame, frameB: testPNG(t, 64, 64), broken: []byte("not an image")})
 
 	messages := f.chat.requests[1].Messages
 	failed, attached := messages[len(messages)-3], messages[len(messages)-1]
@@ -240,7 +240,7 @@ func TestAnAnswerAfterViewImagesSkipsTheGroundingCheck(t *testing.T) {
 	f := newLoopFixture(t, calls(toolCall("view_images", args)), text("映っているのは 12 人です。"))
 	f.a.model = fakeModel{vision: true}
 
-	turn := f.runImages(t, map[string][]byte{frameA: pngOf(t, 320, 180)})
+	turn := f.runImages(t, map[string][]byte{frameA: testPNG(t, 320, 180)})
 
 	if turn.Status != domain.AssistantTurnDone || turn.Answer != "映っているのは 12 人です。" {
 		t.Fatalf("turn = %+v, want the answer shown", turn)

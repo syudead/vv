@@ -97,18 +97,6 @@ const server = {
   videos: new Map<number, Video>(),
 };
 
-const approvedWorkPlugin = {
-  id: 1,
-  kind: "work",
-  sources: [],
-  fileName: "a.js",
-  operations: ["search"],
-  digest: "d",
-  state: "approved",
-  enabled: true,
-  settings: [],
-};
-
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -118,7 +106,6 @@ function json(body: unknown, status = 200): Response {
 
 function respond(url: string): Response {
   if (url === "/api/auth/session") return json({ state: "owner" });
-  if (url === "/api/work-info-plugins") return json({ plugins: [] });
   if (url === "/api/tags") return json([]);
   const match = /^\/api\/videos\/(\d+)(\/[a-z-]+)?$/.exec(url);
   if (match === null) return json({});
@@ -190,19 +177,6 @@ describe("VideoPage tabs", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
-
-  /** Hold the work-info plugin list; the returned function answers it. */
-  function holdPlugins() {
-    let answer: (response: Response) => void = () => undefined;
-    fetchMock.mockImplementation((input) => {
-      const url = String(input);
-      if (url !== "/api/work-info-plugins") return Promise.resolve(respond(url));
-      return new Promise<Response>((resolve) => {
-        answer = resolve;
-      });
-    });
-    return (plugins: unknown[]) => answer(json({ plugins }));
-  }
 
   it("コード・出演者・3 本のバージョンがある所有者の動画は 6 つのタブを並べて Overview を選び、題名まわりの操作はすべて文字付き（受け入れ条件 1）", async () => {
     await openPage();
@@ -409,32 +383,6 @@ describe("VideoPage tabs", () => {
       expect(selectedTab()).toBe("Overview");
       await waitFor(() => expect(address()).toBe("/videos/8"));
     });
-
-    describe("作品情報プラグインの一覧を待つ Work", () => {
-      it("開いたアドレスの Work は、承認済みのプラグインが届くと選ぶ", async () => {
-        const answer = holdPlugins();
-        server.videos.set(7, { ...owned, workInfo: undefined });
-        renderAt("/videos/7?tab=work");
-        await screen.findByRole("heading", { level: 1, name: "テスト動画" });
-        expect(address()).toBe("/videos/7?tab=work");
-
-        answer([approvedWorkPlugin]);
-        await waitFor(() => expect(selectedTab()).toBe("Work"));
-        expect(address()).toBe("/videos/7?tab=work");
-      });
-
-      it("開いたアドレスの Work は、承認済みのプラグインが無いと Overview にしてアドレスから外す", async () => {
-        const answer = holdPlugins();
-        server.videos.set(7, { ...owned, workInfo: undefined });
-        renderAt("/videos/7?tab=work");
-        await screen.findByRole("heading", { level: 1, name: "テスト動画" });
-
-        answer([]);
-        await waitFor(() => expect(address()).toBe("/videos/7"));
-        expect(tabNames()).not.toContain("Work");
-        expect(selectedTab()).toBe("Overview");
-      });
-    });
   });
 
   it("次の動画にもあるタブは移った後も選んだまま", async () => {
@@ -444,25 +392,6 @@ describe("VideoPage tabs", () => {
 
     fireEvent.click(screen.getByRole("link", { name: "Next video" }));
     await screen.findByRole("heading", { level: 1, name: "後続の動画" });
-    expect(selectedTab()).toBe("File & media");
-  });
-
-  it("承認済みの作品情報プラグインが届くと、選んだタブを変えずに空の作品へ Work を足す", async () => {
-    const answer = holdPlugins();
-    server.videos.set(7, { ...owned, workInfo: undefined });
-    await openPage();
-    openTab("File & media");
-    expect(tabNames()).not.toContain("Work");
-
-    answer([approvedWorkPlugin]);
-    await waitFor(() => expect(tabNames()).toContain("Work"));
-    expect(tabNames()).toEqual([
-      "Overview",
-      "Work",
-      "Versions3",
-      "Thumbnail",
-      "File & media",
-    ]);
     expect(selectedTab()).toBe("File & media");
   });
 

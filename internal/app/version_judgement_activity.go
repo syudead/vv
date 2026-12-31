@@ -45,10 +45,8 @@ func (a *VersionJudgementActivity) RetryActivity(ctx context.Context, entry doma
 }
 
 // Undo may restore candidate pairs, so wake the worker afterward; held/excluded pairs remain
-// ineligible and tagID is unused.
-func (a *VersionJudgementActivity) UndoActivity(
-	ctx context.Context, entry domain.ActivityEntry, _ int64,
-) (domain.ActivityEntry, error) {
+// ineligible.
+func (a *VersionJudgementActivity) UndoActivity(ctx context.Context, entry domain.ActivityEntry) (domain.ActivityEntry, error) {
 	undo, err := a.undo.UndoVersionJudgement(ctx, entry.ID)
 	if err != nil {
 		return domain.ActivityEntry{}, err

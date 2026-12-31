@@ -100,12 +100,12 @@ func TestActionRunnerSendsTheRowsRequestAsOwner(t *testing.T) {
 func TestActionRunnerSendsSettingsBackWithOneFieldChanged(t *testing.T) {
 	api := &stubAPI{respond: func(r *http.Request) (int, string) {
 		if r.Method == http.MethodGet {
-			return http.StatusOK, `{"enabled":true,"afterImport":false,"threshold":0.5,"tentativeThreshold":0.3,"queue":{"pending":2}}`
+			return http.StatusOK, `{"endpoint":"http://gpu:11434","model":"clef","generationModel":"qwen3:8b","saved":true}`
 		}
 		return http.StatusOK, `{}`
 	}}
 	runner := &ActionRunner{api: api}
-	call := domain.AssistantCall{ActionID: "updateAutoTaggingSettings", Body: map[string]any{"threshold": 0.8}}
+	call := domain.AssistantCall{ActionID: "updateOllamaSettings", Body: map[string]any{"model": "clef-flash"}}
 	if _, err := runner.Run(context.Background(), call); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -113,7 +113,7 @@ func TestActionRunnerSendsSettingsBackWithOneFieldChanged(t *testing.T) {
 	if len(api.calls) != 2 || api.calls[0].method != http.MethodGet || api.calls[1].method != http.MethodPut {
 		t.Fatalf("呼び出し = %+v, want GET のあと PUT", api.calls)
 	}
-	want := map[string]any{"enabled": true, "afterImport": false, "threshold": 0.8, "tentativeThreshold": 0.3}
+	want := map[string]any{"endpoint": "http://gpu:11434", "model": "clef-flash", "generationModel": "qwen3:8b"}
 	if !reflect.DeepEqual(api.calls[1].body, want) {
 		t.Errorf("PUT の本文 = %v, want %v", api.calls[1].body, want)
 	}
@@ -186,7 +186,7 @@ func TestActionRunnerRefusesABuiltBodyTheSchemaDoesNotTake(t *testing.T) {
 // CheckCall applies Run's request check at proposal time: a settings row reads its current settings, which the
 // update's required fields come from, and no write handler runs.
 func TestActionRunnerCheckCallChecksTheRequestWithoutWriting(t *testing.T) {
-	settings := `{"enabled":true,"afterImport":false,"threshold":0.5,"tentativeThreshold":0.3,"queue":{"pending":2}}`
+	settings := `{"endpoint":"http://gpu:11434","model":"clef","generationModel":"qwen3:8b","saved":true}`
 	cases := []struct {
 		name, current string
 		call          domain.AssistantCall
@@ -203,10 +203,10 @@ func TestActionRunnerCheckCallChecksTheRequestWithoutWriting(t *testing.T) {
 			ActionID: "renameTag", Body: map[string]any{"name": "Kitten"},
 		}},
 		{name: "one settings field over the current settings", current: settings, wantGets: 1, call: domain.AssistantCall{
-			ActionID: "updateAutoTaggingSettings", Body: map[string]any{"threshold": 0.8},
+			ActionID: "updateOllamaSettings", Body: map[string]any{"model": "clef-flash"},
 		}},
-		{name: "settings that lack a required field", current: `{"enabled":true}`, wantRefused: true, wantGets: 1,
-			call: domain.AssistantCall{ActionID: "updateAutoTaggingSettings", Body: map[string]any{"threshold": 0.8}}},
+		{name: "settings that lack a required field", current: `{"model":"clef"}`, wantRefused: true, wantGets: 1,
+			call: domain.AssistantCall{ActionID: "updateOllamaSettings", Body: map[string]any{"model": "clef-flash"}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -247,52 +247,18 @@ func TestNewServerRunnerCallsTheScreenHandlers(t *testing.T) {
 	}
 }
 
-// A multipart stage sends its fields as text parts that the handler's own multipart reader accepts.
-func TestActionRunnerSendsAMultipartStageAsFormFields(t *testing.T) {
-	var target string
-	var got domain.ThumbnailEditRunInput
-	calls := 0
-	runner := &ActionRunner{api: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		calls++
-		target = r.URL.RequestURI()
-		if input, ok := (&server{}).readThumbnailEditRun(w, r); ok {
-			got = input
-			w.WriteHeader(http.StatusAccepted)
-		}
-	})}
-	stage := domain.AssistantCall{
-		ActionID: "editVideoThumbnail", Operation: "runThumbnailEdit", Path: map[string]string{"editId": "e1"},
-		Body: map[string]any{"prompt": "空を青くする"},
-	}
-
-	result, err := runner.Run(context.Background(), stage)
-	if err != nil || result.Status != http.StatusAccepted {
-		t.Fatalf("runThumbnailEdit: 状態 %d, err = %v, want 202", result.Status, err)
-	}
-	if target != "/api/thumbnail-edits/e1/runs" || got.Instruction != "空を青くする" {
-		t.Errorf("送信先 %s, 指示 %q, want /api/thumbnail-edits/e1/runs と prompt パート", target, got.Instruction)
-	}
-
-	stage.Body = map[string]any{"prompt": []any{"空"}}
-	if _, err := runner.Run(context.Background(), stage); !errors.Is(err, domain.ErrAssistantInvalidArguments) || calls != 1 {
-		t.Errorf("テキストでないフィールド: err = %v, 呼び出し %d 回, want 送る前の ErrAssistantInvalidArguments", err, calls)
-	}
-}
-
 // The rows that take a single peer's video by its path are exactly those whose operations remoteBoundary forwards
 // or answers for a remote video, so the assistant proposes on the peer's videos what the screens edit.
 func TestAssistantRemoteVideoRowsMatchTheRemoteBoundary(t *testing.T) {
 	for _, row := range domain.AssistantCatalog() {
 		pathed, offered := false, true
-		for _, operation := range row.Operations() {
-			op, ok := loadAssistantRegistry().byID[operation]
-			if !ok || !strings.HasPrefix(op.Path, remoteVideoPrefix+"{id}") {
-				continue
-			}
-			pattern := op.Method + " " + op.Path
-			route := remoteRoutes.routes[pattern]
-			pathed, offered = true, offered && (route.op != nil || (route.kept != nil && route.kept.here))
+		op, ok := loadAssistantRegistry().byID[row.Operation]
+		if !ok || !strings.HasPrefix(op.Path, remoteVideoPrefix+"{id}") {
+			continue
 		}
+		pattern := op.Method + " " + op.Path
+		route := remoteRoutes.routes[pattern]
+		pathed, offered = true, offered && (route.op != nil || (route.kept != nil && route.kept.here))
 		if pathed && row.RemoteVideos() != offered {
 			t.Errorf("%s: RemoteVideos = %v, remoteBoundary offers it: %v", row.ID, row.RemoteVideos(), offered)
 		}

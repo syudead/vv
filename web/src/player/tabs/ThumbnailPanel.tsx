@@ -19,7 +19,7 @@ import SeekSpriteSheets from "./SeekSpriteSheets";
 import type { useThumbnailPosition } from "./useThumbnailPosition";
 import { useSpriteFrame } from "./useSpriteFrame";
 
-type Way = "frame" | "automatic" | "upload" | "touchUp";
+type Way = "frame" | "automatic" | "upload";
 
 export interface ThumbnailPanelProps {
   video: Video;
@@ -40,8 +40,7 @@ function sendingWay(
 ): Way | null {
   if (position.sending === "capture") return "frame";
   if (position.sending === "clear") return "automatic";
-  if (!upload.sending && !upload.preparing) return null;
-  return upload.from === "file" ? "upload" : "touchUp";
+  return upload.sending || upload.preparing ? "upload" : null;
 }
 
 /** The player's position in whole milliseconds while it shows a frame, otherwise null. */
@@ -72,13 +71,13 @@ function originText(video: Video): ReactNode {
   if (video.thumbnailImage === "uploaded") return text.uploadedOrigin;
   if (video.thumbnailImage === "generated") return text.generatedOrigin;
   if (video.thumbnailPositionMs !== undefined) {
-    return t.player.thumbnailEdit.frameAt(formatDuration(video.thumbnailPositionMs));
+    return text.frameAt(formatDuration(video.thumbnailPositionMs));
   }
   return text.automaticOrigin;
 }
 
 /**
- * The current thumbnail with its origin, and the three ways to replace it as rows of preview, title
+ * The current thumbnail with its origin, and the ways to replace it as rows of preview, title
  * and pill; an image file is chosen, dropped or pasted in an ImageUploadDialog. The requests and
  * the preview belong to the tabs container, so a send started here finishes after a tab switch.
  */
@@ -169,23 +168,6 @@ export default function ThumbnailPanel({
                 label={text.uploadImage}
                 {...action("upload", () => setUploading(true))}
               />
-              <WayRow
-                preview={
-                  <ThumbnailImage
-                    url={video.thumbnailUrl}
-                    className="w-replace-preview shrink-0 opacity-50"
-                  />
-                }
-                title={text.touchUp}
-                note={text.touchUpNote}
-                label={text.touchUpButton}
-                {...action("touchUp", () =>
-                  upload.chooseSource(
-                    { source: "thumbnail" },
-                    t.player.thumbnailEdit.currentThumbnail,
-                  ),
-                )}
-              />
             </ul>
             <ThumbnailUploadDialog
               open={uploading}
@@ -214,7 +196,7 @@ export function ThumbnailImage({
       {url !== undefined && url !== brokenUrl && (
         <VideoThumbnailImage
           src={url}
-          alt={t.player.thumbnailEdit.currentThumbnail}
+          alt={t.player.tabs.currentThumbnail}
           onError={() => setBrokenUrl(url)}
         />
       )}

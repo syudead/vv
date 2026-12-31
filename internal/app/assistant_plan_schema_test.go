@@ -64,7 +64,7 @@ func loadRequestSchemas(t *testing.T) map[string]schemaOperation {
 }
 
 // schemaRunner stands in for the screen API: it checks each call against its operation's request schema, the
-// way the body reaches the handler, and answers what the thumbnail edit stages read.
+// way the body reaches the handler.
 type schemaRunner struct {
 	ops map[string]schemaOperation
 	// current is what a settings row reads back before it sends its fields.
@@ -75,10 +75,7 @@ type schemaRunner struct {
 func (r *schemaRunner) Tools() []domain.AssistantTool { return nil }
 
 func (r *schemaRunner) Read(_ context.Context, read domain.AssistantRead) (domain.AssistantReadResult, error) {
-	if read.Operation != "getThumbnailEdit" {
-		return domain.AssistantReadResult{}, fmt.Errorf("unexpected read %s", read.Operation)
-	}
-	return domain.AssistantReadResult{Body: []byte(`{"state":"succeeded"}`)}, nil
+	return domain.AssistantReadResult{}, fmt.Errorf("unexpected read %s", read.Operation)
 }
 
 func (r *schemaRunner) Image(context.Context, string) (domain.AssistantImage, error) {
@@ -96,15 +93,9 @@ func (r *schemaRunner) CheckCall(context.Context, domain.AssistantCall) error {
 func (r *schemaRunner) Run(_ context.Context, call domain.AssistantCall) (domain.AssistantCallResult, error) {
 	row, _ := domain.LookupAssistantAction(call.ActionID)
 	operation := row.Operation
-	if operation == "" {
-		operation = call.Operation
-	}
 	r.called = append(r.called, operation)
 	if err := checkCall(r.ops, row, operation, call, r.current); err != nil {
 		return domain.AssistantCallResult{}, err
-	}
-	if operation == "startThumbnailEdit" {
-		return domain.AssistantCallResult{Status: 201, Body: []byte(`{"id":"e1"}`)}, nil
 	}
 	return domain.AssistantCallResult{Status: 200, Body: []byte(`{}`)}, nil
 }
@@ -172,8 +163,6 @@ func (prefixVocabulary) FindNames(_ context.Context, kind domain.AssistantLabelK
 type planSchemaCase struct {
 	row     string
 	request string
-	// fetch is the body the fetch tool answered for fetchId f1.
-	fetch   *fetchedResult
 	current map[string]any
 }
 
@@ -195,19 +184,9 @@ func planSchemaCases() []planSchemaCase {
 		{row: "setVideoDisplayName", request: `{"arguments":{"newName":"Shown"}}`},
 		{row: "setVideoThumbnailPosition", request: `{"arguments":{"number":1500}}`},
 		{row: "reprobeVideo"},
-		{row: "autoTagVideo"},
-		{row: "confirmVideoTag", request: `{"arguments":{"tagNames":["tag Cat"]}}`},
-		{row: "rejectVideoTag", request: `{"arguments":{"tagNames":["tag Cat"]}}`},
 		{row: "makeRepresentativeVersion"},
 		{row: "unbundleVideo"},
 		{row: "createVirtualVideo", request: `{"arguments":{"name":"Clip","url":"https://example.com/v"}}`},
-		{row: "applyWorkInfoFetch", request: `{"arguments":{"fetchId":"f1","fields":["title","tags","cover","dates.release",
-			"people.performer","organizations.maker","urls","externalIds"]}}`,
-			fetch: &fetchedResult{operation: "fetchWorkInfo", body: json.RawMessage(`{"title":"T","tags":["a"],
-				"dates":[{"kind":"release","date":"2024"}],"people":[{"role":"performer","name":"Ann"}],
-				"organizations":[{"role":"maker","name":"Acme"}],"urls":["https://example.com"],
-				"externalIds":[{"source":"s","value":"v"}],"covers":[{"url":"https://example.com/c.jpg"}]}`)}},
-		{row: "editVideoThumbnail", request: `{"arguments":{"instruction":"make the sky blue","atMs":1200}}`},
 
 		{row: "createTag", request: `{"arguments":{"name":"Cat"}}`},
 		{row: "renameTag", request: `{"target":` + tag + `,"arguments":{"newName":"Kitten"}}`},
@@ -234,14 +213,6 @@ func planSchemaCases() []planSchemaCase {
 		{row: "deletePerson", request: `{"target":` + person + `}`},
 		{row: "mergePeople", request: `{"target":` + person + `,"arguments":{"names":["person Bob"]}}`},
 		{row: "deletePersonImage", request: `{"target":` + person + `}`},
-		{row: "confirmFaceCandidate", request: `{"target":` + person + `,"arguments":{"names":["person Bob"]}}`},
-		{row: "dismissFaceCandidate", request: `{"target":` + person + `,"arguments":{"names":["person Bob"]}}`},
-		{row: "reopenFaceCandidate", request: `{"target":` + person + `,"arguments":{"names":["person Bob"]}}`},
-		{row: "applyPersonPluginFetch", request: `{"target":` + person + `,"arguments":{"fetchId":"f1",
-			"fields":["image","profile","names","externalIds","links"]}}`,
-			fetch: &fetchedResult{operation: "fetchPersonWithPlugin", body: json.RawMessage(`{"person":{
-				"names":[{"name":"Ann"}],"externalIds":[{"source":"s","value":"v"}],"imageCount":1,
-				"profile":{"gender":"female","heightCm":160,"links":["https://example.com/ann"]}}}`)}},
 		{row: "createOrganization", request: `{"arguments":{"names":["Acme"],"parentName":"organization Parent"}}`},
 		{row: "updateOrganization", request: `{"target":` + org + `,"arguments":{"names":["Acme Inc"],"parentName":"organization Parent"}}`},
 		{row: "deleteOrganization", request: `{"target":` + org + `}`},
@@ -266,15 +237,7 @@ func planSchemaCases() []planSchemaCase {
 			current: map[string]any{"videoEncoder": "auto"}},
 		{row: "updateOllamaSettings", request: `{"arguments":{"url":"http://ollama:11434","name":"generation","model":"m2"}}`,
 			current: map[string]any{"endpoint": "http://localhost:11434", "model": "m1", "generationModel": ""}},
-		{row: "updateAutoTaggingSettings", request: `{"arguments":{"name":"add","number":0.8}}`,
-			current: map[string]any{"enabled": true, "afterImport": false, "threshold": 0.5, "tentativeThreshold": 0.3}},
-		{row: "updateAutoTaggingSettings", request: `{"arguments":{"name":"automatic","enabled":true}}`,
-			current: map[string]any{"enabled": true, "afterImport": false, "threshold": 0.5, "tentativeThreshold": 0.3}},
-		{row: "updateComfyUISettings", request: `{"arguments":{"provider":"self_hosted","url":"http://comfy:8188","model":"flux2_klein_4b"}}`,
-			current: map[string]any{"provider": "cloud", "model": "qwen_image_edit_2511"}},
 		{row: "startScan"},
-		{row: "startAutoTagging", request: `{"arguments":{"scope":"all"}}`},
-		{row: "startFaceRecognition", request: `{"arguments":{"scope":"untagged"}}`},
 	}
 }
 
@@ -301,9 +264,6 @@ func buildSchemaCase(t *testing.T, tc planSchemaCase) domain.AssistantCall {
 			Filter: &domain.SmartRule{Q: "cat", Favorite: true},
 		},
 	}}
-	if tc.fetch != nil {
-		turn.writes.fetches = map[string]fetchedResult{"f1": *tc.fetch}
-	}
 	plan, ok, err := turn.buildPlan(context.Background(), &req)
 	if err != nil || !ok {
 		t.Fatalf("buildPlan: ok %v, err %v, clarify %+v, failure %q", ok, err, turn.clarification, turn.failure)
@@ -325,8 +285,7 @@ func TestAssistantPlanBuildersMatchTheRequestSchemas(t *testing.T) {
 		t.Run(fmt.Sprintf("%s#%d", tc.row, i), func(t *testing.T) {
 			call := buildSchemaCase(t, tc)
 			runner := &schemaRunner{ops: ops, current: tc.current}
-			a := NewAssistant(AssistantOptions{})
-			if _, err := a.runCall(context.Background(), runner, call); err != nil {
+			if _, err := runner.Run(context.Background(), call); err != nil {
 				t.Fatalf("%s: %v", tc.row, err)
 			}
 			if len(runner.called) == 0 {

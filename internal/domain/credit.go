@@ -112,8 +112,6 @@ type CreditQuery struct {
 	Limit int
 	// FavoriteOnly keeps only favorites.
 	FavoriteOnly bool
-	// Provisional, when set, keeps only provisional (true) or named (false) people; storage rejects it for organizations.
-	Provisional *bool
 }
 
 type CreditPage struct {
@@ -121,13 +119,6 @@ type CreditPage struct {
 	Total      int
 	TotalAll   int
 	NextCursor string
-}
-
-// FaceCandidateConfirmation is the person a confirmed face pair merged into, with the face_merge entry that undoes
-// the merge, or 0 when the merged person had a name and the merge cannot be undone.
-type FaceCandidateConfirmation struct {
-	Person         Credit
-	UndoActivityID int64
 }
 
 type CreditMergeOutcome struct {
@@ -139,13 +130,6 @@ type CreditMergeOutcome struct {
 var ErrCreditParentCycle = errors.New("the parent organization would form a cycle")
 
 var ErrMergeSameCredit = errors.New("cannot merge an entity into itself")
-
-// ErrPersonNotProvisional reports an automatic merge whose source has been named since the merge was decided.
-var ErrPersonNotProvisional = errors.New("the person is not provisional")
-
-// ErrFaceMergeRefused wraps a refusal of an automatic merge that trying again cannot change, such as a target whose
-// merged names would exceed their limits.
-var ErrFaceMergeRefused = errors.New("the automatic merge was refused")
 
 // ErrExternalIDTaken wraps CreditExternalIDTakenError and maps to external_id_taken (409).
 var ErrExternalIDTaken = errors.New("external ID is held by another entity")

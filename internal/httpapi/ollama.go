@@ -152,11 +152,6 @@ func (s *server) GetAssistantReadiness(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, body, s.logger)
 }
 
-func (s *server) writeCheckResult(w http.ResponseWriter, err error) {
-	w.Header().Set("Cache-Control", cacheNoStore)
-	writeJSON(w, http.StatusOK, checkResult(err), s.logger)
-}
-
 func checkResult(err error) gen.CheckResult {
 	result := gen.CheckResult{Available: err == nil}
 	if err != nil {

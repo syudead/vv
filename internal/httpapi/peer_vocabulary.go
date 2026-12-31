@@ -315,8 +315,7 @@ func listMergedCredits[T any](s *server, w http.ResponseWriter, r *http.Request,
 	}
 	merged := mergeVocabularies(local, remote, merge.entry, merge.add)
 	keep := func(entry domain.VocabularyEntry[T]) bool {
-		return entry.MatchesSearch(query.Q) && (!query.FavoriteOnly || merge.favorite(entry.Value)) &&
-			(query.Provisional == nil || *query.Provisional == entry.Provisional)
+		return entry.MatchesSearch(query.Q) && (!query.FavoriteOnly || merge.favorite(entry.Value))
 	}
 	totalAll := len(merged)
 	items, total, next, err := vocabularyPage(merged, keep, query.Sort, query.Cursor, query.Limit)

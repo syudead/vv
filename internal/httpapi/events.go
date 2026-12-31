@@ -265,10 +265,6 @@ func (e *Events) Handle(event domain.Event) {
 		for _, id := range event.VideoIDs {
 			e.VideoChanged(id)
 		}
-	case domain.AutoTagApplied:
-		for _, id := range event.VideoIDs {
-			e.VideoChanged(id)
-		}
 	case domain.VersionCandidatesChanged:
 		e.CandidatesChanged()
 	case domain.ActivityChanged:

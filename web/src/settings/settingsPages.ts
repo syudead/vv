@@ -14,17 +14,13 @@ export type SettingsSectionId =
   | "auto-import-switch"
   | "version-judging"
   | "setup"
-  | "auto-tagging"
-  | "face-recognition"
   | "ollama"
-  | "comfyui"
-  | "work-info-plugins"
   | "transcoding"
   | "network"
   | "pairing"
   | "account"
   | "api-tokens"
-  | "clear-people";
+  | "webhooks";
 
 export interface SettingsPageEntry {
   slug: SettingsPageSlug;
@@ -45,16 +41,12 @@ export const settingsPages: readonly SettingsPageEntry[] = [
     sections: ["media-folders", "auto-import-switch", "version-judging", "setup"],
     anchors: [],
   },
-  { slug: "auto-tagging", sections: ["auto-tagging"], anchors: [] },
-  { slug: "face-recognition", sections: ["face-recognition"], anchors: [] },
-  { slug: "connections", sections: ["ollama", "comfyui"], anchors: ["comfyui"] },
-  { slug: "plugins", sections: ["work-info-plugins"], anchors: ["work-info-plugins"] },
+  { slug: "connections", sections: ["ollama"], anchors: [] },
   { slug: "conversion", sections: ["transcoding"], anchors: [] },
   { slug: "network", sections: ["network"], anchors: [] },
   { slug: "pairing", sections: ["pairing"], anchors: [] },
   { slug: "account", sections: ["account"], anchors: [] },
-  { slug: "api", sections: ["api-tokens"], anchors: [] },
-  { slug: "danger-zone", sections: ["clear-people"], anchors: [] },
+  { slug: "api", sections: ["api-tokens", "webhooks"], anchors: [] },
 ];
 
 export const defaultSettingsPage: SettingsPageSlug = "scan";

@@ -337,7 +337,7 @@ func TestSubscribeEventsForwardsBackgroundChanges(t *testing.T) {
 	var changed atomic.Int32
 	subscribeEvents(bus, eventSubscribers{Background: func() { changed.Add(1) }})
 
-	bus.Publish(domain.BackgroundChanged{}, domain.JobsQueued{Kinds: []domain.JobKind{domain.JobAutoTag}},
+	bus.Publish(domain.BackgroundChanged{}, domain.JobsQueued{Kinds: []domain.JobKind{domain.JobVersionJudge}},
 		domain.ProcessingChanged{}, domain.ScanChanged{}, domain.MediaFoldersChanged{ViewOnly: true},
 		domain.VideoIngestChanged{VideoID: 1})
 	// Close delivers every pending event before it returns.

@@ -496,8 +496,7 @@ func (e *WorkInfoAtError) Error() string {
 
 func (e *WorkInfoAtError) Unwrap() error { return e.Err }
 
-// VideoWorkInfoChanged includes all videos sharing changed user-data keys; it notifies the UI, and the write that
-// publishes it queued their face_cast jobs while face recognition is on.
+// VideoWorkInfoChanged includes all videos sharing changed user-data keys.
 type VideoWorkInfoChanged struct {
 	VideoIDs []int64
 }

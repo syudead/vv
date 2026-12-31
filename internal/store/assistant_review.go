@@ -421,8 +421,6 @@ func (s *AssistantStore) FindReviewSets(
 	switch kind {
 	case domain.AssistantReviewTags:
 		sets, err = findTagReviewSets(ctx, tx)
-	case domain.AssistantReviewPeople:
-		sets, err = findPeopleReviewSets(ctx, tx)
 	case domain.AssistantReviewWorks:
 		sets, err = findWorkReviewSets(ctx, tx)
 	default:
@@ -499,64 +497,6 @@ func findTagReviewSets(ctx context.Context, tx *sql.Tx) ([]domain.AssistantRevie
 	}
 	return reviewPairSets(ctx, tx, domain.AssistantLabelTag, pairs,
 		`select content_key from video_tags where tag_id = ?`)
-}
-
-// findPeopleReviewSets pairs people sharing a folded name or alias, or one link to the same page.
-func findPeopleReviewSets(ctx context.Context, tx *sql.Tx) ([]domain.AssistantReviewSet, error) {
-	idPairs, err := samePersonPairs(ctx, tx)
-	if err != nil {
-		return nil, err
-	}
-	byID := map[int64]reviewEntity{}
-	var pairs [][2]reviewEntity
-	for _, pair := range idPairs {
-		var both [2]reviewEntity
-		for i, id := range pair {
-			e, ok := byID[id]
-			if !ok {
-				read, err := readReviewEntities(ctx, tx, `select person_id, name from people_names where person_id = ?
-					order by position`, id)
-				if err != nil {
-					return nil, err
-				}
-				e = reviewEntity{id: id}
-				if len(read) == 1 {
-					e = read[0]
-				}
-				byID[id] = e
-			}
-			both[i] = e
-		}
-		pairs = append(pairs, both)
-	}
-	return reviewPairSets(ctx, tx, domain.AssistantLabelPerson, pairs,
-		`select content_key from video_work_people where person_id = ?`)
-}
-
-func samePersonPairs(ctx context.Context, tx *sql.Tx) ([][2]int64, error) {
-	rows, err := tx.QueryContext(ctx, `select a.person_id, b.person_id from people_names a
-			join people_names b on b.search_key = a.search_key and b.person_id > a.person_id
-			where a.search_key <> ''
-		union
-		select a.person_id, b.person_id from people_links a
-			join people_links b on b.url = a.url and b.person_id > a.person_id
-		order by 1, 2`)
-	if err != nil {
-		return nil, fmt.Errorf("cannot find the people to review: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-	var pairs [][2]int64
-	for rows.Next() {
-		var pair [2]int64
-		if err := rows.Scan(&pair[0], &pair[1]); err != nil {
-			return nil, fmt.Errorf("cannot find the people to review: %w", err)
-		}
-		pairs = append(pairs, pair)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("cannot find the people to review: %w", err)
-	}
-	return pairs, nil
 }
 
 // reviewPairSets builds the sets of entity pairs with the titles of each member's videos. keysQuery selects the user

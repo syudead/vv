@@ -65,10 +65,10 @@ func recordActivity(ctx context.Context, tx activityWriter, c *changes, entry do
 		probability, undo_keys, undone_by, scan_id, created_at, updated_at)
 		values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		string(entry.Kind), string(entry.Feature), string(entry.Subject.Kind), entry.Subject.Key,
-		nullString(entry.Subject.KeyB), entry.Subject.Label, nullString(entry.Subject.LabelB),
-		string(entry.Status), nullString(string(entry.Reason)), nullString(string(entry.Outcome)),
-		nullString(entry.Detail), nullString(string(entry.Stage)), nullID(entry.UndoesID), string(entry.Decider),
-		entry.Probability, nullString(entry.UndoKeys), nullID(entry.UndoneBy), nullID(entry.ScanID), at, at)
+		nullableString(entry.Subject.KeyB), entry.Subject.Label, nullableString(entry.Subject.LabelB),
+		string(entry.Status), nullableString(string(entry.Reason)), nullableString(string(entry.Outcome)),
+		nullableString(entry.Detail), nullableString(string(entry.Stage)), nullID(entry.UndoesID), string(entry.Decider),
+		entry.Probability, nullableString(entry.UndoKeys), nullID(entry.UndoneBy), nullID(entry.ScanID), at, at)
 	if err != nil {
 		return 0, fmt.Errorf("cannot record the activity: %w", err)
 	}
@@ -116,7 +116,7 @@ func activityFeatureOf(ctx context.Context, tx activityWriter, entry domain.Acti
 func supersedeActivity(ctx context.Context, tx activityWriter, entry domain.ActivityEntry, at int64) error {
 	rows, err := tx.QueryContext(ctx, `select id, status from activity_entries
 		where kind = ? and subject_key = ? and subject_key_b is ? and subject_kind = ? and id < ? and status = ?`,
-		string(entry.Kind), entry.Subject.Key, nullString(entry.Subject.KeyB), string(entry.Subject.Kind), entry.ID,
+		string(entry.Kind), entry.Subject.Key, nullableString(entry.Subject.KeyB), string(entry.Subject.Kind), entry.ID,
 		string(domain.ActivityAttention))
 	if err != nil {
 		return fmt.Errorf("cannot read the superseded activity: %w", err)
@@ -186,7 +186,7 @@ func writeActivityState(ctx context.Context, tx activityWriter, id int64, state 
 
 func storeActivityState(ctx context.Context, tx activityWriter, id int64, state domain.ActivityState, at int64) error {
 	_, err := tx.ExecContext(ctx, `update activity_entries set status = ?, reason = ?, outcome = ?, updated_at = ?
-		where id = ?`, string(state.Status), nullString(string(state.Reason)), nullString(string(state.Outcome)), at, id)
+		where id = ?`, string(state.Status), nullableString(string(state.Reason)), nullableString(string(state.Outcome)), at, id)
 	if err != nil {
 		return fmt.Errorf("cannot update the activity entry (id=%d): %w", id, err)
 	}
@@ -265,7 +265,6 @@ var activityColumns = `e.id, e.kind, e.feature, e.subject_kind, e.subject_key, c
 	c.key_a is not null and exists (select 1 ` + candidatePairsFrom + `c.key_a = e.subject_key
 		and c.key_b = e.subject_key_b and ` + candidatePairsCondition() + `),
 	coalesce(c.judgement, ''), ` + judgeRetryAtColumn + `, u.kind, u.outcome,
-	(select t.tag_name from activity_entry_tags t where t.entry_id = e.undoes_id and t.undone_by = e.id limit 1),
 	` + replacedDecisionColumn
 
 // replacedDecisionColumn is true for a version_judgement decision after which the pair got another same or different
@@ -284,21 +283,21 @@ const activityJoins = `
 
 func scanActivityEntry(row rowScanner) (domain.ActivityEntry, error) {
 	var (
-		entry                                    domain.ActivityEntry
-		kind, feature, subjectKind, status       string
-		reason, outcome, stage, decider          string
-		judgement                                string
-		probability                              sql.NullFloat64
-		createdAt, updatedAt                     int64
-		retryAt                                  sql.NullInt64
-		undoneKind, undoneOutcome, undoneTagName sql.NullString
-		evidence                                 string
+		entry                              domain.ActivityEntry
+		kind, feature, subjectKind, status string
+		reason, outcome, stage, decider    string
+		judgement                          string
+		probability                        sql.NullFloat64
+		createdAt, updatedAt               int64
+		retryAt                            sql.NullInt64
+		undoneKind, undoneOutcome          sql.NullString
+		evidence                           string
 	)
 	err := row.Scan(&entry.ID, &kind, &feature, &subjectKind, &entry.Subject.Key, &entry.Subject.KeyB,
 		&entry.Subject.Label, &entry.Subject.LabelB, &status, &reason, &outcome, &entry.Detail, &stage,
 		&entry.UndoesID, &decider, &probability, &entry.UndoKeys, &entry.UndoneBy, &entry.ScanID, &createdAt,
 		&updatedAt, &evidence,
-		&entry.Candidate, &judgement, &retryAt, &undoneKind, &undoneOutcome, &undoneTagName, &entry.Replaced)
+		&entry.Candidate, &judgement, &retryAt, &undoneKind, &undoneOutcome, &entry.Replaced)
 	if err != nil {
 		return domain.ActivityEntry{}, err
 	}
@@ -325,7 +324,6 @@ func scanActivityEntry(row rowScanner) (domain.ActivityEntry, error) {
 	if undoneKind.Valid {
 		entry.Undoes = &domain.ActivityUndone{
 			Kind: domain.ActivityKind(undoneKind.String), Outcome: domain.ActivityOutcome(undoneOutcome.String),
-			TagName: undoneTagName.String,
 		}
 	}
 	return entry, nil
@@ -530,12 +528,6 @@ func attachActivityDetails(ctx context.Context, q rowsQueryer, audience domain.A
 	if len(entries) == 0 {
 		return nil
 	}
-	if err := attachActivityTags(ctx, q, entries); err != nil {
-		return err
-	}
-	if err := attachActivityFaceLinks(ctx, q, entries); err != nil {
-		return err
-	}
 	if err := attachImportProgress(ctx, q, entries); err != nil {
 		return err
 	}
@@ -553,35 +545,6 @@ func activityEntryIDs(entries []domain.ActivityEntry, keep func(domain.ActivityE
 	}
 	encoded, _ := json.Marshal(ids)
 	return index, string(encoded)
-}
-
-func attachActivityTags(ctx context.Context, q rowsQueryer, entries []domain.ActivityEntry) error {
-	index, encoded := activityEntryIDs(entries, func(entry domain.ActivityEntry) bool {
-		return entry.Kind == domain.ActivityAutoTag
-	})
-	if len(index) == 0 {
-		return nil
-	}
-	rows, err := q.QueryContext(ctx, `select entry_id, tag_id, tag_name, suggested, probability,
-		coalesce(undone_by, 0) from activity_entry_tags where entry_id in (select value from json_each(?))
-		order by entry_id, tag_name, tag_id`, encoded)
-	if err != nil {
-		return fmt.Errorf("cannot read the activity tags: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-	for rows.Next() {
-		var entryID int64
-		var tag domain.ActivityEntryTag
-		if err := rows.Scan(&entryID, &tag.TagID, &tag.Name, &tag.Suggested, &tag.Probability, &tag.UndoneBy); err != nil {
-			return fmt.Errorf("cannot read the activity tags: %w", err)
-		}
-		entry := &entries[index[entryID]]
-		entry.Tags = append(entry.Tags, tag)
-	}
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("cannot read the activity tags: %w", err)
-	}
-	return nil
 }
 
 // Missing or inaccessible videos retain ID zero.
@@ -630,4 +593,14 @@ func attachActivityVideos(ctx context.Context, q rowsQueryer, audience domain.Au
 		entries[i].VideoIDs = [2]int64{ids[subject.Key], ids[subject.KeyB]}
 	}
 	return nil
+}
+
+// contentLabelExpr is the label of the video keyExpr names: its override, then a virtual video's title, then its first
+// registered location's title, then the key.
+func contentLabelExpr(keyExpr string) string {
+	return `coalesce((select nullif(ov.display_name, '') from video_overrides ov where ov.content_key = ` + keyExpr + `),
+		(select vv.title from virtual_videos vv where vv.user_key = ` + keyExpr + `),
+		(select l.title from videos lv join video_locations l on l.video_id = lv.id
+			where lv.content_key = ` + keyExpr + ` and ` + registeredLocationCondition("l") + ` order by l.path limit 1),
+		` + keyExpr + `)`
 }

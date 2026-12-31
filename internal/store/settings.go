@@ -89,16 +89,3 @@ func (s *SettingsStore) BackgroundPaused(ctx context.Context) (bool, error) {
 func (s *SettingsStore) SaveBackgroundPaused(ctx context.Context, paused bool) error {
 	return writeSetting(ctx, s.db.sql, backgroundPausedKey, strconv.FormatBool(paused))
 }
-
-const workInfoPluginProxyURLKey = "work_info_plugins.proxy_url"
-
-// WorkInfoPluginProxyURL returns the raw value or empty; the domain validates it.
-func (s *SettingsStore) WorkInfoPluginProxyURL(ctx context.Context) (string, error) {
-	value, _, err := readSetting(ctx, s.db.sql, workInfoPluginProxyURLKey)
-	return value, err
-}
-
-// SaveWorkInfoPluginProxyURL uses an empty string to disable the proxy.
-func (s *SettingsStore) SaveWorkInfoPluginProxyURL(ctx context.Context, value string) error {
-	return writeSetting(ctx, s.db.sql, workInfoPluginProxyURLKey, value)
-}

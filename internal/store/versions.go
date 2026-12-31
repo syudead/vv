@@ -678,14 +678,14 @@ func videoIDsForContentKeys(ctx context.Context, tx *sql.Tx, keys []string) ([]i
 	return ids, nil
 }
 
-// Copy without overwriting destination rows and preserve auto-tag provenance for undo.
+// Copy without overwriting destination rows.
 func copyUserData(ctx context.Context, tx *sql.Tx, from, to string) error {
 	for _, t := range userDataTables {
 		if err := copyUserTable(ctx, tx, t.table, t.columns, from, to); err != nil {
 			return err
 		}
 	}
-	return copyAutoTagKeys(ctx, tx, from, to)
+	return nil
 }
 
 func copyUserTable(ctx context.Context, tx *sql.Tx, table, columns, from, to string) error {
@@ -702,9 +702,6 @@ func copyUserTable(ctx context.Context, tx *sql.Tx, table, columns, from, to str
 func mergeUserData(ctx context.Context, tx *sql.Tx, sources []string, to string) error {
 	workCopied := false
 	for _, from := range sources {
-		if err := copyNewAutoTagKeys(ctx, tx, from, to); err != nil {
-			return err
-		}
 		for _, t := range userDataTables {
 			var err error
 			switch {
@@ -756,15 +753,12 @@ func copyWorkInfo(ctx context.Context, tx *sql.Tx, from, to string) (bool, error
 	return true, nil
 }
 
-// Replace all destination user data and drop obsolete auto-tag provenance before copying.
+// Replace all destination user data.
 func replaceUserData(ctx context.Context, tx *sql.Tx, from, to string) error {
 	for _, t := range userDataTables {
 		if _, err := tx.ExecContext(ctx, `delete from `+t.table+` where content_key = ?`, to); err != nil {
 			return fmt.Errorf("cannot replace the %s values: %w", t.table, err)
 		}
-	}
-	if err := dropAutoTagKeys(ctx, tx, to); err != nil {
-		return err
 	}
 	return copyUserData(ctx, tx, from, to)
 }
@@ -799,4 +793,17 @@ func uniqueIDs(ids []int64) []int64 {
 		}
 	}
 	return out
+}
+
+func videoIDForContent(ctx context.Context, q rowQueryer, contentKey string) (int64, error) {
+	var id int64
+	err := q.QueryRowContext(ctx, `select v.id from videos v where v.content_key = ? and v.content_key <> '' and `+
+		registeredVideoCondition("v"), contentKey).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, domain.ErrNotFound
+	}
+	if err != nil {
+		return 0, fmt.Errorf("cannot read the video: %w", err)
+	}
+	return id, nil
 }

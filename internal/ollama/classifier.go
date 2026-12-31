@@ -66,17 +66,10 @@ func NewWithHTTPClient(settings SettingsSource, client *http.Client) *Classifier
 	return &Classifier{settings: defaulted{settings}, http: client}
 }
 
-// Clef takes at most 255 options in a choice question; one is the none option.
-const maxChoiceOptions = 254
-
-// noneKey is the option Choose adds for "none of these"; callers' option keys must differ from it.
-const noneKey = "_none"
-
-// DecisionQuestion is one question of a decision request: "noul" for yes/no, or "choice" over Criteria.
+// DecisionQuestion is one question of a decision request: "noul" for yes/no.
 type DecisionQuestion struct {
-	Type         string            `json:"type"`
-	Instructions string            `json:"instructions"`
-	Criteria     map[string]string `json:"criteria,omitempty"`
+	Type         string `json:"type"`
+	Instructions string `json:"instructions"`
 }
 
 // DecisionRequest is the body of POST /v1/systemone; scripts/clefrelay reads it too.
@@ -89,9 +82,8 @@ type DecisionRequest struct {
 }
 
 type answer struct {
-	Type          string             `json:"type"`
-	Noul          *float64           `json:"noul"`
-	Probabilities map[string]float64 `json:"probabilities"`
+	Type string   `json:"type"`
+	Noul *float64 `json:"noul"`
 }
 
 type responseBody struct {
@@ -124,39 +116,6 @@ func (c *Classifier) Classify(ctx context.Context, req domain.ClassifierRequest)
 		for key, a := range answers {
 			if a.Noul != nil {
 				probabilities[key] = *a.Noul
-			}
-		}
-	}
-	return probabilities, nil
-}
-
-// Choose asks one choice question per request, since a question with all its options costs about as many input
-// tokens as a batch of yes/no questions. More options than Clef takes are dealt round-robin into equal questions, so
-// options next to each other in the caller's order do not compete in the same question.
-func (c *Classifier) Choose(ctx context.Context, req domain.ClassifierChoiceRequest) (map[string]float64, error) {
-	probabilities := map[string]float64{}
-	if len(req.Options) == 0 {
-		return probabilities, nil
-	}
-	settings, err := c.settings.OllamaSettings(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("cannot read the Ollama settings: %w", err)
-	}
-	images := encodeBase64(req.Input.Images)
-	groups := (len(req.Options) + maxChoiceOptions - 1) / maxChoiceOptions
-	for g := range groups {
-		criteria := map[string]string{noneKey: req.None}
-		for i := g; i < len(req.Options); i += groups {
-			criteria[req.Options[i].Key] = req.Options[i].Text
-		}
-		questions := map[string]DecisionQuestion{"choice": {Type: "choice", Instructions: req.Instructions, Criteria: criteria}}
-		answers, err := c.post(ctx, settings, req.Input.Facts, images, questions)
-		if err != nil {
-			return nil, err
-		}
-		for key, p := range answers["choice"].Probabilities {
-			if key != noneKey {
-				probabilities[key] = p
 			}
 		}
 	}

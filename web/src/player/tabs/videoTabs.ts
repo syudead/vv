@@ -32,18 +32,12 @@ export function creditedPeopleCount(info: WorkInfo | undefined): number {
 }
 
 /**
- * The tabs a video has, in strip order. `workPlugin` is whether an approved work-info plugin
- * exists; callers pass false until the plugin list has been read. A virtual video has no file,
- * so it has no Versions or File & media tab.
+ * The tabs a video has, in strip order. A virtual video has no file, so it has no Versions or File & media tab.
  */
-export function availableTabs(
-  video: Video,
-  owner: boolean,
-  workPlugin: boolean,
-): VideoTab[] {
+export function availableTabs(video: Video, owner: boolean): VideoTab[] {
   const shown: Record<VideoTab, boolean> = {
     overview: true,
-    work: owner && (hasWorkItems(video.workInfo) || workPlugin),
+    work: owner && hasWorkItems(video.workInfo),
     people: owner && creditedPeopleCount(video.workInfo) > 0,
     versions: !video.virtual && (video.versions?.count ?? 0) >= 2,
     thumbnail: owner,

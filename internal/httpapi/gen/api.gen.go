@@ -38,17 +38,15 @@ func (e ActivityDecider) Valid() bool {
 
 // Defines values for ActivityFeature.
 const (
-	ActivityFeatureAssistant       ActivityFeature = "assistant"
-	ActivityFeatureAutoTagging     ActivityFeature = "auto_tagging"
-	ActivityFeatureDuplicateCheck  ActivityFeature = "duplicate_check"
-	ActivityFeatureFaceRecognition ActivityFeature = "face_recognition"
-	ActivityFeatureImport          ActivityFeature = "import"
-	ActivityFeatureMediaFolders    ActivityFeature = "media_folders"
-	ActivityFeatureOrganize        ActivityFeature = "organize"
-	ActivityFeatureScan            ActivityFeature = "scan"
-	ActivityFeatureTags            ActivityFeature = "tags"
-	ActivityFeatureVersions        ActivityFeature = "versions"
-	ActivityFeatureWorkInfo        ActivityFeature = "work_info"
+	ActivityFeatureAssistant      ActivityFeature = "assistant"
+	ActivityFeatureDuplicateCheck ActivityFeature = "duplicate_check"
+	ActivityFeatureImport         ActivityFeature = "import"
+	ActivityFeatureMediaFolders   ActivityFeature = "media_folders"
+	ActivityFeatureOrganize       ActivityFeature = "organize"
+	ActivityFeatureScan           ActivityFeature = "scan"
+	ActivityFeatureTags           ActivityFeature = "tags"
+	ActivityFeatureVersions       ActivityFeature = "versions"
+	ActivityFeatureWorkInfo       ActivityFeature = "work_info"
 )
 
 // Valid indicates whether the value is a known member of the ActivityFeature enum.
@@ -56,11 +54,7 @@ func (e ActivityFeature) Valid() bool {
 	switch e {
 	case ActivityFeatureAssistant:
 		return true
-	case ActivityFeatureAutoTagging:
-		return true
 	case ActivityFeatureDuplicateCheck:
-		return true
-	case ActivityFeatureFaceRecognition:
 		return true
 	case ActivityFeatureImport:
 		return true
@@ -398,17 +392,13 @@ func (e AssistantDestinationKind) Valid() bool {
 
 // Defines values for AssistantDestinationSettingsPage.
 const (
-	AssistantDestinationSettingsPageAccount         AssistantDestinationSettingsPage = "account"
-	AssistantDestinationSettingsPageApi             AssistantDestinationSettingsPage = "api"
-	AssistantDestinationSettingsPageAutoTagging     AssistantDestinationSettingsPage = "auto-tagging"
-	AssistantDestinationSettingsPageConnections     AssistantDestinationSettingsPage = "connections"
-	AssistantDestinationSettingsPageConversion      AssistantDestinationSettingsPage = "conversion"
-	AssistantDestinationSettingsPageDangerZone      AssistantDestinationSettingsPage = "danger-zone"
-	AssistantDestinationSettingsPageFaceRecognition AssistantDestinationSettingsPage = "face-recognition"
-	AssistantDestinationSettingsPageLibrary         AssistantDestinationSettingsPage = "library"
-	AssistantDestinationSettingsPageNetwork         AssistantDestinationSettingsPage = "network"
-	AssistantDestinationSettingsPagePlugins         AssistantDestinationSettingsPage = "plugins"
-	AssistantDestinationSettingsPageScan            AssistantDestinationSettingsPage = "scan"
+	AssistantDestinationSettingsPageAccount     AssistantDestinationSettingsPage = "account"
+	AssistantDestinationSettingsPageApi         AssistantDestinationSettingsPage = "api"
+	AssistantDestinationSettingsPageConnections AssistantDestinationSettingsPage = "connections"
+	AssistantDestinationSettingsPageConversion  AssistantDestinationSettingsPage = "conversion"
+	AssistantDestinationSettingsPageLibrary     AssistantDestinationSettingsPage = "library"
+	AssistantDestinationSettingsPageNetwork     AssistantDestinationSettingsPage = "network"
+	AssistantDestinationSettingsPageScan        AssistantDestinationSettingsPage = "scan"
 )
 
 // Valid indicates whether the value is a known member of the AssistantDestinationSettingsPage enum.
@@ -418,21 +408,13 @@ func (e AssistantDestinationSettingsPage) Valid() bool {
 		return true
 	case AssistantDestinationSettingsPageApi:
 		return true
-	case AssistantDestinationSettingsPageAutoTagging:
-		return true
 	case AssistantDestinationSettingsPageConnections:
 		return true
 	case AssistantDestinationSettingsPageConversion:
 		return true
-	case AssistantDestinationSettingsPageDangerZone:
-		return true
-	case AssistantDestinationSettingsPageFaceRecognition:
-		return true
 	case AssistantDestinationSettingsPageLibrary:
 		return true
 	case AssistantDestinationSettingsPageNetwork:
-		return true
-	case AssistantDestinationSettingsPagePlugins:
 		return true
 	case AssistantDestinationSettingsPageScan:
 		return true
@@ -461,25 +443,22 @@ func (e AssistantDirectiveKind) Valid() bool {
 
 // Defines values for AssistantLabelKind.
 const (
-	AssistantLabelKindActivity       AssistantLabelKind = "activity"
-	AssistantLabelKindFaceAppearance AssistantLabelKind = "faceAppearance"
-	AssistantLabelKindFolderRoot     AssistantLabelKind = "folderRoot"
-	AssistantLabelKindGroup          AssistantLabelKind = "group"
-	AssistantLabelKindOrganization   AssistantLabelKind = "organization"
-	AssistantLabelKindPerson         AssistantLabelKind = "person"
-	AssistantLabelKindPlaylist       AssistantLabelKind = "playlist"
-	AssistantLabelKindSmartFolder    AssistantLabelKind = "smartFolder"
-	AssistantLabelKindTag            AssistantLabelKind = "tag"
-	AssistantLabelKindTagKind        AssistantLabelKind = "tagKind"
-	AssistantLabelKindVideo          AssistantLabelKind = "video"
+	AssistantLabelKindActivity     AssistantLabelKind = "activity"
+	AssistantLabelKindFolderRoot   AssistantLabelKind = "folderRoot"
+	AssistantLabelKindGroup        AssistantLabelKind = "group"
+	AssistantLabelKindOrganization AssistantLabelKind = "organization"
+	AssistantLabelKindPerson       AssistantLabelKind = "person"
+	AssistantLabelKindPlaylist     AssistantLabelKind = "playlist"
+	AssistantLabelKindSmartFolder  AssistantLabelKind = "smartFolder"
+	AssistantLabelKindTag          AssistantLabelKind = "tag"
+	AssistantLabelKindTagKind      AssistantLabelKind = "tagKind"
+	AssistantLabelKindVideo        AssistantLabelKind = "video"
 )
 
 // Valid indicates whether the value is a known member of the AssistantLabelKind enum.
 func (e AssistantLabelKind) Valid() bool {
 	switch e {
 	case AssistantLabelKindActivity:
-		return true
-	case AssistantLabelKindFaceAppearance:
 		return true
 	case AssistantLabelKindFolderRoot:
 		return true
@@ -590,19 +569,19 @@ func (e AssistantReadinessReason) Valid() bool {
 
 // Defines values for AssistantReviewCandidateState.
 const (
-	AssistantReviewCandidateStateAdopted  AssistantReviewCandidateState = "adopted"
-	AssistantReviewCandidateStateListed   AssistantReviewCandidateState = "listed"
-	AssistantReviewCandidateStateRejected AssistantReviewCandidateState = "rejected"
+	Adopted  AssistantReviewCandidateState = "adopted"
+	Listed   AssistantReviewCandidateState = "listed"
+	Rejected AssistantReviewCandidateState = "rejected"
 )
 
 // Valid indicates whether the value is a known member of the AssistantReviewCandidateState enum.
 func (e AssistantReviewCandidateState) Valid() bool {
 	switch e {
-	case AssistantReviewCandidateStateAdopted:
+	case Adopted:
 		return true
-	case AssistantReviewCandidateStateListed:
+	case Listed:
 		return true
-	case AssistantReviewCandidateStateRejected:
+	case Rejected:
 		return true
 	default:
 		return false
@@ -611,16 +590,13 @@ func (e AssistantReviewCandidateState) Valid() bool {
 
 // Defines values for AssistantReviewRunKind.
 const (
-	AssistantReviewRunKindPeople AssistantReviewRunKind = "people"
-	AssistantReviewRunKindTags   AssistantReviewRunKind = "tags"
-	AssistantReviewRunKindWorks  AssistantReviewRunKind = "works"
+	AssistantReviewRunKindTags  AssistantReviewRunKind = "tags"
+	AssistantReviewRunKindWorks AssistantReviewRunKind = "works"
 )
 
 // Valid indicates whether the value is a known member of the AssistantReviewRunKind enum.
 func (e AssistantReviewRunKind) Valid() bool {
 	switch e {
-	case AssistantReviewRunKindPeople:
-		return true
 	case AssistantReviewRunKindTags:
 		return true
 	case AssistantReviewRunKindWorks:
@@ -830,9 +806,7 @@ func (e AuthSessionState) Valid() bool {
 
 // Defines values for BackgroundGroupName.
 const (
-	BackgroundGroupNameAutoTag      BackgroundGroupName = "auto_tag"
 	BackgroundGroupNameBackfill     BackgroundGroupName = "backfill"
-	BackgroundGroupNameFace         BackgroundGroupName = "face"
 	BackgroundGroupNameImport       BackgroundGroupName = "import"
 	BackgroundGroupNameScan         BackgroundGroupName = "scan"
 	BackgroundGroupNameVersionJudge BackgroundGroupName = "version_judge"
@@ -841,11 +815,7 @@ const (
 // Valid indicates whether the value is a known member of the BackgroundGroupName enum.
 func (e BackgroundGroupName) Valid() bool {
 	switch e {
-	case BackgroundGroupNameAutoTag:
-		return true
 	case BackgroundGroupNameBackfill:
-		return true
-	case BackgroundGroupNameFace:
 		return true
 	case BackgroundGroupNameImport:
 		return true
@@ -870,60 +840,6 @@ func (e CheckResultReason) Valid() bool {
 	case CheckResultReasonGenerationModelMissing:
 		return true
 	case CheckResultReasonGenerationModelWithoutTools:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ComfyUIMissingItemKind.
-const (
-	ComfyUIMissingItemKindModel ComfyUIMissingItemKind = "model"
-	ComfyUIMissingItemKindNode  ComfyUIMissingItemKind = "node"
-)
-
-// Valid indicates whether the value is a known member of the ComfyUIMissingItemKind enum.
-func (e ComfyUIMissingItemKind) Valid() bool {
-	switch e {
-	case ComfyUIMissingItemKindModel:
-		return true
-	case ComfyUIMissingItemKindNode:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ComfyUIModel.
-const (
-	Flux2Klein4b      ComfyUIModel = "flux2_klein_4b"
-	QwenImageEdit2511 ComfyUIModel = "qwen_image_edit_2511"
-)
-
-// Valid indicates whether the value is a known member of the ComfyUIModel enum.
-func (e ComfyUIModel) Valid() bool {
-	switch e {
-	case Flux2Klein4b:
-		return true
-	case QwenImageEdit2511:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ComfyUIProvider.
-const (
-	Cloud      ComfyUIProvider = "cloud"
-	SelfHosted ComfyUIProvider = "self_hosted"
-)
-
-// Valid indicates whether the value is a known member of the ComfyUIProvider enum.
-func (e ComfyUIProvider) Valid() bool {
-	switch e {
-	case Cloud:
-		return true
-	case SelfHosted:
 		return true
 	default:
 		return false
@@ -1019,22 +935,22 @@ func (e EncoderFallbackReason) Valid() bool {
 
 // Defines values for EncoderUnavailableReason.
 const (
-	EncoderUnavailableReasonCheckFailed    EncoderUnavailableReason = "check_failed"
-	EncoderUnavailableReasonEncoderMissing EncoderUnavailableReason = "encoder_missing"
-	EncoderUnavailableReasonTimedOut       EncoderUnavailableReason = "timed_out"
-	EncoderUnavailableReasonUnsupportedOs  EncoderUnavailableReason = "unsupported_os"
+	CheckFailed    EncoderUnavailableReason = "check_failed"
+	EncoderMissing EncoderUnavailableReason = "encoder_missing"
+	TimedOut       EncoderUnavailableReason = "timed_out"
+	UnsupportedOs  EncoderUnavailableReason = "unsupported_os"
 )
 
 // Valid indicates whether the value is a known member of the EncoderUnavailableReason enum.
 func (e EncoderUnavailableReason) Valid() bool {
 	switch e {
-	case EncoderUnavailableReasonCheckFailed:
+	case CheckFailed:
 		return true
-	case EncoderUnavailableReasonEncoderMissing:
+	case EncoderMissing:
 		return true
-	case EncoderUnavailableReasonTimedOut:
+	case TimedOut:
 		return true
-	case EncoderUnavailableReasonUnsupportedOs:
+	case UnsupportedOs:
 		return true
 	default:
 		return false
@@ -1058,32 +974,15 @@ const (
 	ErrorCodeInvalidMediaDirectory       ErrorCode = "invalid_media_directory"
 	ErrorCodeInvalidRequest              ErrorCode = "invalid_request"
 	ErrorCodeInvalidSmartRule            ErrorCode = "invalid_smart_rule"
-	ErrorCodeLinkOrderChanged            ErrorCode = "link_order_changed"
 	ErrorCodeLoginThrottled              ErrorCode = "login_throttled"
 	ErrorCodeMediaFolderNotFound         ErrorCode = "media_folder_not_found"
 	ErrorCodeMediaFoldersNotConfigured   ErrorCode = "media_folders_not_configured"
 	ErrorCodeNotFound                    ErrorCode = "not_found"
 	ErrorCodeOllamaUnreachable           ErrorCode = "ollama_unreachable"
 	ErrorCodeOpenUnavailable             ErrorCode = "open_unavailable"
-	ErrorCodeOperationUnsupported        ErrorCode = "operation_unsupported"
 	ErrorCodeOverlappingMediaDirectories ErrorCode = "overlapping_media_directories"
-	ErrorCodePersonExternalIdMissing     ErrorCode = "person_external_id_missing"
-	ErrorCodePersonLinkAmbiguous         ErrorCode = "person_link_ambiguous"
-	ErrorCodePersonLinkUnsupported       ErrorCode = "person_link_unsupported"
-	ErrorCodePluginBuiltin               ErrorCode = "plugin_builtin"
-	ErrorCodePluginBusy                  ErrorCode = "plugin_busy"
-	ErrorCodePluginChanged               ErrorCode = "plugin_changed"
-	ErrorCodePluginDisabled              ErrorCode = "plugin_disabled"
-	ErrorCodePluginFailed                ErrorCode = "plugin_failed"
-	ErrorCodePluginKindMismatch          ErrorCode = "plugin_kind_mismatch"
-	ErrorCodePluginNotApproved           ErrorCode = "plugin_not_approved"
-	ErrorCodePluginSettingsMissing       ErrorCode = "plugin_settings_missing"
-	ErrorCodePluginTimedOut              ErrorCode = "plugin_timed_out"
-	ErrorCodePluginTooLarge              ErrorCode = "plugin_too_large"
-	ErrorCodePluginUnusable              ErrorCode = "plugin_unusable"
 	ErrorCodeProbeNotFailed              ErrorCode = "probe_not_failed"
 	ErrorCodeProposalNotPending          ErrorCode = "proposal_not_pending"
-	ErrorCodeProviderFailed              ErrorCode = "provider_failed"
 	ErrorCodeScanInProgress              ErrorCode = "scan_in_progress"
 	ErrorCodeServiceUnavailable          ErrorCode = "service_unavailable"
 	ErrorCodeSmartFolderCycle            ErrorCode = "smart_folder_cycle"
@@ -1096,8 +995,6 @@ const (
 	ErrorCodeTagSynonymNotFound          ErrorCode = "tag_synonym_not_found"
 	ErrorCodeUnauthenticated             ErrorCode = "unauthenticated"
 	ErrorCodeUnsupportedMediaDirectory   ErrorCode = "unsupported_media_directory"
-	ErrorCodeWorkInfoFetchStale          ErrorCode = "work_info_fetch_stale"
-	ErrorCodeWorkInfoLinkUnsupported     ErrorCode = "work_info_link_unsupported"
 )
 
 // Valid indicates whether the value is a known member of the ErrorCode enum.
@@ -1133,8 +1030,6 @@ func (e ErrorCode) Valid() bool {
 		return true
 	case ErrorCodeInvalidSmartRule:
 		return true
-	case ErrorCodeLinkOrderChanged:
-		return true
 	case ErrorCodeLoginThrottled:
 		return true
 	case ErrorCodeMediaFolderNotFound:
@@ -1147,43 +1042,11 @@ func (e ErrorCode) Valid() bool {
 		return true
 	case ErrorCodeOpenUnavailable:
 		return true
-	case ErrorCodeOperationUnsupported:
-		return true
 	case ErrorCodeOverlappingMediaDirectories:
-		return true
-	case ErrorCodePersonExternalIdMissing:
-		return true
-	case ErrorCodePersonLinkAmbiguous:
-		return true
-	case ErrorCodePersonLinkUnsupported:
-		return true
-	case ErrorCodePluginBuiltin:
-		return true
-	case ErrorCodePluginBusy:
-		return true
-	case ErrorCodePluginChanged:
-		return true
-	case ErrorCodePluginDisabled:
-		return true
-	case ErrorCodePluginFailed:
-		return true
-	case ErrorCodePluginKindMismatch:
-		return true
-	case ErrorCodePluginNotApproved:
-		return true
-	case ErrorCodePluginSettingsMissing:
-		return true
-	case ErrorCodePluginTimedOut:
-		return true
-	case ErrorCodePluginTooLarge:
-		return true
-	case ErrorCodePluginUnusable:
 		return true
 	case ErrorCodeProbeNotFailed:
 		return true
 	case ErrorCodeProposalNotPending:
-		return true
-	case ErrorCodeProviderFailed:
 		return true
 	case ErrorCodeScanInProgress:
 		return true
@@ -1209,10 +1072,6 @@ func (e ErrorCode) Valid() bool {
 		return true
 	case ErrorCodeUnsupportedMediaDirectory:
 		return true
-	case ErrorCodeWorkInfoFetchStale:
-		return true
-	case ErrorCodeWorkInfoLinkUnsupported:
-		return true
 	default:
 		return false
 	}
@@ -1224,11 +1083,7 @@ const (
 	ErrorReasonApiTokenNameControlCharacters ErrorReason = "api_token_name_control_characters"
 	ErrorReasonApiTokenNameEmpty             ErrorReason = "api_token_name_empty"
 	ErrorReasonApiTokenNameTooLong           ErrorReason = "api_token_name_too_long"
-	ErrorReasonAutoTaggingOff                ErrorReason = "auto_tagging_off"
-	ErrorReasonBlockedAddress                ErrorReason = "blocked_address"
 	ErrorReasonCertificateUntrusted          ErrorReason = "certificate_untrusted"
-	ErrorReasonComfyuiApiKeyMissing          ErrorReason = "comfyui_api_key_missing"
-	ErrorReasonComfyuiUrlInvalid             ErrorReason = "comfyui_url_invalid"
 	ErrorReasonConnection                    ErrorReason = "connection"
 	ErrorReasonContentChanged                ErrorReason = "content_changed"
 	ErrorReasonCrossOrigin                   ErrorReason = "cross_origin"
@@ -1239,10 +1094,6 @@ const (
 	ErrorReasonDurationUnknown               ErrorReason = "duration_unknown"
 	ErrorReasonEncoderUnavailable            ErrorReason = "encoder_unavailable"
 	ErrorReasonExternalIdTaken               ErrorReason = "external_id_taken"
-	ErrorReasonFaceAppearanceNotFound        ErrorReason = "face_appearance_not_found"
-	ErrorReasonFaceCandidateNotFound         ErrorReason = "face_candidate_not_found"
-	ErrorReasonFaceRecognitionOff            ErrorReason = "face_recognition_off"
-	ErrorReasonFaceRecognitionUnsupported    ErrorReason = "face_recognition_unsupported"
 	ErrorReasonFileUnavailable               ErrorReason = "file_unavailable"
 	ErrorReasonFingerprintChanged            ErrorReason = "fingerprint_changed"
 	ErrorReasonFolderNotFound                ErrorReason = "folder_not_found"
@@ -1255,7 +1106,6 @@ const (
 	ErrorReasonImageSearchTooLong            ErrorReason = "image_search_too_long"
 	ErrorReasonImageSearchUninformative      ErrorReason = "image_search_uninformative"
 	ErrorReasonImageSearchUnreadable         ErrorReason = "image_search_unreadable"
-	ErrorReasonInsufficientCredits           ErrorReason = "insufficient_credits"
 	ErrorReasonInvalidAddress                ErrorReason = "invalid_address"
 	ErrorReasonInvalidCode                   ErrorReason = "invalid_code"
 	ErrorReasonInvalidCursor                 ErrorReason = "invalid_cursor"
@@ -1263,18 +1113,14 @@ const (
 	ErrorReasonInvalidTitle                  ErrorReason = "invalid_title"
 	ErrorReasonListenFailed                  ErrorReason = "listen_failed"
 	ErrorReasonMediaFoldersChanged           ErrorReason = "media_folders_changed"
-	ErrorReasonMemoryExceeded                ErrorReason = "memory_exceeded"
 	ErrorReasonMergeSameOrganization         ErrorReason = "merge_same_organization"
 	ErrorReasonMergeSamePerson               ErrorReason = "merge_same_person"
 	ErrorReasonMergeSameTag                  ErrorReason = "merge_same_tag"
-	ErrorReasonMissingModels                 ErrorReason = "missing_models"
 	ErrorReasonMixedNodes                    ErrorReason = "mixed_nodes"
 	ErrorReasonModel                         ErrorReason = "model"
 	ErrorReasonMoveSameTag                   ErrorReason = "move_same_tag"
 	ErrorReasonNameIsSynonym                 ErrorReason = "name_is_synonym"
 	ErrorReasonNameIsTag                     ErrorReason = "name_is_tag"
-	ErrorReasonNetworkError                  ErrorReason = "network_error"
-	ErrorReasonNoOutput                      ErrorReason = "no_output"
 	ErrorReasonNoScan                        ErrorReason = "no_scan"
 	ErrorReasonNotBundled                    ErrorReason = "not_bundled"
 	ErrorReasonNotOllama                     ErrorReason = "not_ollama"
@@ -1284,7 +1130,6 @@ const (
 	ErrorReasonOrganizationNameTaken         ErrorReason = "organization_name_taken"
 	ErrorReasonOrganizationNotFound          ErrorReason = "organization_not_found"
 	ErrorReasonOrganizationParentCycle       ErrorReason = "organization_parent_cycle"
-	ErrorReasonOutputTooLarge                ErrorReason = "output_too_large"
 	ErrorReasonPasswordLength                ErrorReason = "password_length"
 	ErrorReasonPeerLimit                     ErrorReason = "peer_limit"
 	ErrorReasonPeerNotAllowed                ErrorReason = "peer_not_allowed"
@@ -1299,7 +1144,6 @@ const (
 	ErrorReasonProvisionalPersonRemote       ErrorReason = "provisional_person_remote"
 	ErrorReasonRelativeDirectoryPath         ErrorReason = "relative_directory_path"
 	ErrorReasonRepresentativeNotSelected     ErrorReason = "representative_not_selected"
-	ErrorReasonRunFailed                     ErrorReason = "run_failed"
 	ErrorReasonSearchTooLong                 ErrorReason = "search_too_long"
 	ErrorReasonSeekPreviewGenerating         ErrorReason = "seek_preview_generating"
 	ErrorReasonSubtitleUnavailable           ErrorReason = "subtitle_unavailable"
@@ -1309,17 +1153,11 @@ const (
 	ErrorReasonTagNameEmpty                  ErrorReason = "tag_name_empty"
 	ErrorReasonTagNameTaken                  ErrorReason = "tag_name_taken"
 	ErrorReasonTagNameTooLong                ErrorReason = "tag_name_too_long"
-	ErrorReasonThumbnailEditMaskInvalid      ErrorReason = "thumbnail_edit_mask_invalid"
-	ErrorReasonThumbnailEditNoResult         ErrorReason = "thumbnail_edit_no_result"
-	ErrorReasonThumbnailEditNotFound         ErrorReason = "thumbnail_edit_not_found"
-	ErrorReasonThumbnailEditNotReady         ErrorReason = "thumbnail_edit_not_ready"
-	ErrorReasonThumbnailEditReferenceInvalid ErrorReason = "thumbnail_edit_reference_invalid"
 	ErrorReasonThumbnailFrameUnavailable     ErrorReason = "thumbnail_frame_unavailable"
 	ErrorReasonThumbnailImageInvalid         ErrorReason = "thumbnail_image_invalid"
 	ErrorReasonThumbnailPositionOutOfRange   ErrorReason = "thumbnail_position_out_of_range"
 	ErrorReasonThumbnailUploadInvalid        ErrorReason = "thumbnail_upload_invalid"
 	ErrorReasonThumbnailUploadTooLarge       ErrorReason = "thumbnail_upload_too_large"
-	ErrorReasonTimedOut                      ErrorReason = "timed_out"
 	ErrorReasonTimeout                       ErrorReason = "timeout"
 	ErrorReasonTooFewVideos                  ErrorReason = "too_few_videos"
 	ErrorReasonTooManyTagFilters             ErrorReason = "too_many_tag_filters"
@@ -1327,15 +1165,16 @@ const (
 	ErrorReasonTooManyUrls                   ErrorReason = "too_many_urls"
 	ErrorReasonTooManyVideos                 ErrorReason = "too_many_videos"
 	ErrorReasonTranscodeUnavailable          ErrorReason = "transcode_unavailable"
-	ErrorReasonUnauthorized                  ErrorReason = "unauthorized"
 	ErrorReasonUndoConflict                  ErrorReason = "undo_conflict"
 	ErrorReasonUndoExpired                   ErrorReason = "undo_expired"
-	ErrorReasonUnreachable                   ErrorReason = "unreachable"
 	ErrorReasonUsernameLength                ErrorReason = "username_length"
 	ErrorReasonVersionJudgingOff             ErrorReason = "version_judging_off"
 	ErrorReasonVersionNotRejudgeable         ErrorReason = "version_not_rejudgeable"
 	ErrorReasonVideoNotFound                 ErrorReason = "video_not_found"
 	ErrorReasonVirtualVideo                  ErrorReason = "virtual_video"
+	ErrorReasonWebhookEventsInvalid          ErrorReason = "webhook_events_invalid"
+	ErrorReasonWebhookSecretInvalid          ErrorReason = "webhook_secret_invalid"
+	ErrorReasonWebhookUrlInvalid             ErrorReason = "webhook_url_invalid"
 	ErrorReasonWorkInfoControlCharacters     ErrorReason = "work_info_control_characters"
 	ErrorReasonWorkInfoDuplicate             ErrorReason = "work_info_duplicate"
 	ErrorReasonWorkInfoEmpty                 ErrorReason = "work_info_empty"
@@ -1345,7 +1184,6 @@ const (
 	ErrorReasonWorkInfoOutOfRange            ErrorReason = "work_info_out_of_range"
 	ErrorReasonWorkInfoTooLong               ErrorReason = "work_info_too_long"
 	ErrorReasonWorkInfoTooMany               ErrorReason = "work_info_too_many"
-	ErrorReasonWorkflowRejected              ErrorReason = "workflow_rejected"
 )
 
 // Valid indicates whether the value is a known member of the ErrorReason enum.
@@ -1359,15 +1197,7 @@ func (e ErrorReason) Valid() bool {
 		return true
 	case ErrorReasonApiTokenNameTooLong:
 		return true
-	case ErrorReasonAutoTaggingOff:
-		return true
-	case ErrorReasonBlockedAddress:
-		return true
 	case ErrorReasonCertificateUntrusted:
-		return true
-	case ErrorReasonComfyuiApiKeyMissing:
-		return true
-	case ErrorReasonComfyuiUrlInvalid:
 		return true
 	case ErrorReasonConnection:
 		return true
@@ -1388,14 +1218,6 @@ func (e ErrorReason) Valid() bool {
 	case ErrorReasonEncoderUnavailable:
 		return true
 	case ErrorReasonExternalIdTaken:
-		return true
-	case ErrorReasonFaceAppearanceNotFound:
-		return true
-	case ErrorReasonFaceCandidateNotFound:
-		return true
-	case ErrorReasonFaceRecognitionOff:
-		return true
-	case ErrorReasonFaceRecognitionUnsupported:
 		return true
 	case ErrorReasonFileUnavailable:
 		return true
@@ -1421,8 +1243,6 @@ func (e ErrorReason) Valid() bool {
 		return true
 	case ErrorReasonImageSearchUnreadable:
 		return true
-	case ErrorReasonInsufficientCredits:
-		return true
 	case ErrorReasonInvalidAddress:
 		return true
 	case ErrorReasonInvalidCode:
@@ -1437,15 +1257,11 @@ func (e ErrorReason) Valid() bool {
 		return true
 	case ErrorReasonMediaFoldersChanged:
 		return true
-	case ErrorReasonMemoryExceeded:
-		return true
 	case ErrorReasonMergeSameOrganization:
 		return true
 	case ErrorReasonMergeSamePerson:
 		return true
 	case ErrorReasonMergeSameTag:
-		return true
-	case ErrorReasonMissingModels:
 		return true
 	case ErrorReasonMixedNodes:
 		return true
@@ -1456,10 +1272,6 @@ func (e ErrorReason) Valid() bool {
 	case ErrorReasonNameIsSynonym:
 		return true
 	case ErrorReasonNameIsTag:
-		return true
-	case ErrorReasonNetworkError:
-		return true
-	case ErrorReasonNoOutput:
 		return true
 	case ErrorReasonNoScan:
 		return true
@@ -1478,8 +1290,6 @@ func (e ErrorReason) Valid() bool {
 	case ErrorReasonOrganizationNotFound:
 		return true
 	case ErrorReasonOrganizationParentCycle:
-		return true
-	case ErrorReasonOutputTooLarge:
 		return true
 	case ErrorReasonPasswordLength:
 		return true
@@ -1509,8 +1319,6 @@ func (e ErrorReason) Valid() bool {
 		return true
 	case ErrorReasonRepresentativeNotSelected:
 		return true
-	case ErrorReasonRunFailed:
-		return true
 	case ErrorReasonSearchTooLong:
 		return true
 	case ErrorReasonSeekPreviewGenerating:
@@ -1529,16 +1337,6 @@ func (e ErrorReason) Valid() bool {
 		return true
 	case ErrorReasonTagNameTooLong:
 		return true
-	case ErrorReasonThumbnailEditMaskInvalid:
-		return true
-	case ErrorReasonThumbnailEditNoResult:
-		return true
-	case ErrorReasonThumbnailEditNotFound:
-		return true
-	case ErrorReasonThumbnailEditNotReady:
-		return true
-	case ErrorReasonThumbnailEditReferenceInvalid:
-		return true
 	case ErrorReasonThumbnailFrameUnavailable:
 		return true
 	case ErrorReasonThumbnailImageInvalid:
@@ -1548,8 +1346,6 @@ func (e ErrorReason) Valid() bool {
 	case ErrorReasonThumbnailUploadInvalid:
 		return true
 	case ErrorReasonThumbnailUploadTooLarge:
-		return true
-	case ErrorReasonTimedOut:
 		return true
 	case ErrorReasonTimeout:
 		return true
@@ -1565,13 +1361,9 @@ func (e ErrorReason) Valid() bool {
 		return true
 	case ErrorReasonTranscodeUnavailable:
 		return true
-	case ErrorReasonUnauthorized:
-		return true
 	case ErrorReasonUndoConflict:
 		return true
 	case ErrorReasonUndoExpired:
-		return true
-	case ErrorReasonUnreachable:
 		return true
 	case ErrorReasonUsernameLength:
 		return true
@@ -1582,6 +1374,12 @@ func (e ErrorReason) Valid() bool {
 	case ErrorReasonVideoNotFound:
 		return true
 	case ErrorReasonVirtualVideo:
+		return true
+	case ErrorReasonWebhookEventsInvalid:
+		return true
+	case ErrorReasonWebhookSecretInvalid:
+		return true
+	case ErrorReasonWebhookUrlInvalid:
 		return true
 	case ErrorReasonWorkInfoControlCharacters:
 		return true
@@ -1600,77 +1398,6 @@ func (e ErrorReason) Valid() bool {
 	case ErrorReasonWorkInfoTooLong:
 		return true
 	case ErrorReasonWorkInfoTooMany:
-		return true
-	case ErrorReasonWorkflowRejected:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for FaceRecognizer.
-const (
-	ArcfaceR50 FaceRecognizer = "arcface_r50"
-	SfaceInt8  FaceRecognizer = "sface_int8"
-)
-
-// Valid indicates whether the value is a known member of the FaceRecognizer enum.
-func (e FaceRecognizer) Valid() bool {
-	switch e {
-	case ArcfaceR50:
-		return true
-	case SfaceInt8:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for FaceRuntimeReason.
-const (
-	FaceRuntimeReasonDisk         FaceRuntimeReason = "disk"
-	FaceRuntimeReasonHashMismatch FaceRuntimeReason = "hash_mismatch"
-	FaceRuntimeReasonHelperStart  FaceRuntimeReason = "helper_start"
-	FaceRuntimeReasonNetwork      FaceRuntimeReason = "network"
-)
-
-// Valid indicates whether the value is a known member of the FaceRuntimeReason enum.
-func (e FaceRuntimeReason) Valid() bool {
-	switch e {
-	case FaceRuntimeReasonDisk:
-		return true
-	case FaceRuntimeReasonHashMismatch:
-		return true
-	case FaceRuntimeReasonHelperStart:
-		return true
-	case FaceRuntimeReasonNetwork:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for FaceRuntimeState.
-const (
-	FaceRuntimeStateAbsent      FaceRuntimeState = "absent"
-	FaceRuntimeStateDownloading FaceRuntimeState = "downloading"
-	FaceRuntimeStateFailed      FaceRuntimeState = "failed"
-	FaceRuntimeStateReady       FaceRuntimeState = "ready"
-	FaceRuntimeStateUnsupported FaceRuntimeState = "unsupported"
-)
-
-// Valid indicates whether the value is a known member of the FaceRuntimeState enum.
-func (e FaceRuntimeState) Valid() bool {
-	switch e {
-	case FaceRuntimeStateAbsent:
-		return true
-	case FaceRuntimeStateDownloading:
-		return true
-	case FaceRuntimeStateFailed:
-		return true
-	case FaceRuntimeStateReady:
-		return true
-	case FaceRuntimeStateUnsupported:
 		return true
 	default:
 		return false
@@ -2043,24 +1770,6 @@ func (e OrganizeRefKind) Valid() bool {
 	}
 }
 
-// Defines values for PeerCreditMatchRequestKind.
-const (
-	PeerCreditMatchRequestKindOrganization PeerCreditMatchRequestKind = "organization"
-	PeerCreditMatchRequestKindPerson       PeerCreditMatchRequestKind = "person"
-)
-
-// Valid indicates whether the value is a known member of the PeerCreditMatchRequestKind enum.
-func (e PeerCreditMatchRequestKind) Valid() bool {
-	switch e {
-	case PeerCreditMatchRequestKindOrganization:
-		return true
-	case PeerCreditMatchRequestKindPerson:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for PeerLinkMediaFoldersReason.
 const (
 	PeerLinkMediaFoldersReasonCertificate PeerLinkMediaFoldersReason = "certificate"
@@ -2181,69 +1890,6 @@ func (e PeerVocabularyRequestKind) Valid() bool {
 	case PeerVocabularyRequestKindPerson:
 		return true
 	case PeerVocabularyRequestKindTag:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for PersonPluginItem.
-const (
-	PersonPluginItemExternalIds            PersonPluginItem = "externalIds"
-	PersonPluginItemImage                  PersonPluginItem = "image"
-	PersonPluginItemNames                  PersonPluginItem = "names"
-	PersonPluginItemProfileBio             PersonPluginItem = "profile.bio"
-	PersonPluginItemProfileBirthDate       PersonPluginItem = "profile.birthDate"
-	PersonPluginItemProfileBirthplace      PersonPluginItem = "profile.birthplace"
-	PersonPluginItemProfileBloodType       PersonPluginItem = "profile.bloodType"
-	PersonPluginItemProfileBustCm          PersonPluginItem = "profile.bustCm"
-	PersonPluginItemProfileCareerEndYear   PersonPluginItem = "profile.careerEndYear"
-	PersonPluginItemProfileCareerStartYear PersonPluginItem = "profile.careerStartYear"
-	PersonPluginItemProfileCup             PersonPluginItem = "profile.cup"
-	PersonPluginItemProfileDeathDate       PersonPluginItem = "profile.deathDate"
-	PersonPluginItemProfileGender          PersonPluginItem = "profile.gender"
-	PersonPluginItemProfileHeightCm        PersonPluginItem = "profile.heightCm"
-	PersonPluginItemProfileHipsCm          PersonPluginItem = "profile.hipsCm"
-	PersonPluginItemProfileLinks           PersonPluginItem = "profile.links"
-	PersonPluginItemProfileWaistCm         PersonPluginItem = "profile.waistCm"
-)
-
-// Valid indicates whether the value is a known member of the PersonPluginItem enum.
-func (e PersonPluginItem) Valid() bool {
-	switch e {
-	case PersonPluginItemExternalIds:
-		return true
-	case PersonPluginItemImage:
-		return true
-	case PersonPluginItemNames:
-		return true
-	case PersonPluginItemProfileBio:
-		return true
-	case PersonPluginItemProfileBirthDate:
-		return true
-	case PersonPluginItemProfileBirthplace:
-		return true
-	case PersonPluginItemProfileBloodType:
-		return true
-	case PersonPluginItemProfileBustCm:
-		return true
-	case PersonPluginItemProfileCareerEndYear:
-		return true
-	case PersonPluginItemProfileCareerStartYear:
-		return true
-	case PersonPluginItemProfileCup:
-		return true
-	case PersonPluginItemProfileDeathDate:
-		return true
-	case PersonPluginItemProfileGender:
-		return true
-	case PersonPluginItemProfileHeightCm:
-		return true
-	case PersonPluginItemProfileHipsCm:
-		return true
-	case PersonPluginItemProfileLinks:
-		return true
-	case PersonPluginItemProfileWaistCm:
 		return true
 	default:
 		return false
@@ -2550,66 +2196,6 @@ func (e ScanStatus) Valid() bool {
 	}
 }
 
-// Defines values for SkippedPersonReason.
-const (
-	SkippedPersonReasonInvalid SkippedPersonReason = "invalid"
-	SkippedPersonReasonTaken   SkippedPersonReason = "taken"
-	SkippedPersonReasonTooMany SkippedPersonReason = "too_many"
-)
-
-// Valid indicates whether the value is a known member of the SkippedPersonReason enum.
-func (e SkippedPersonReason) Valid() bool {
-	switch e {
-	case SkippedPersonReasonInvalid:
-		return true
-	case SkippedPersonReasonTaken:
-		return true
-	case SkippedPersonReasonTooMany:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for SkippedTagReason.
-const (
-	SkippedTagReasonInvalid  SkippedTagReason = "invalid"
-	SkippedTagReasonRejected SkippedTagReason = "rejected"
-)
-
-// Valid indicates whether the value is a known member of the SkippedTagReason enum.
-func (e SkippedTagReason) Valid() bool {
-	switch e {
-	case SkippedTagReasonInvalid:
-		return true
-	case SkippedTagReasonRejected:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for SkippedWorkInfoReason.
-const (
-	SkippedWorkInfoReasonAmbiguous SkippedWorkInfoReason = "ambiguous"
-	SkippedWorkInfoReasonInvalid   SkippedWorkInfoReason = "invalid"
-	SkippedWorkInfoReasonTooMany   SkippedWorkInfoReason = "too_many"
-)
-
-// Valid indicates whether the value is a known member of the SkippedWorkInfoReason enum.
-func (e SkippedWorkInfoReason) Valid() bool {
-	switch e {
-	case SkippedWorkInfoReasonAmbiguous:
-		return true
-	case SkippedWorkInfoReasonInvalid:
-		return true
-	case SkippedWorkInfoReasonTooMany:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for SmartFolderItemKind.
 const (
 	SmartFolderItemKindGroup       SmartFolderItemKind = "group"
@@ -2673,39 +2259,6 @@ func (e SmartRuleRefNameKind) Valid() bool {
 	case SmartRuleRefNameKindTag:
 		return true
 	case SmartRuleRefNameKindTagKind:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for StartAutoTaggingRequestScope.
-const (
-	StartAutoTaggingRequestScopeAll     StartAutoTaggingRequestScope = "all"
-	StartAutoTaggingRequestScopeMissing StartAutoTaggingRequestScope = "missing"
-)
-
-// Valid indicates whether the value is a known member of the StartAutoTaggingRequestScope enum.
-func (e StartAutoTaggingRequestScope) Valid() bool {
-	switch e {
-	case StartAutoTaggingRequestScopeAll:
-		return true
-	case StartAutoTaggingRequestScopeMissing:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for StartFaceRecognitionRequestScope.
-const (
-	StartFaceRecognitionRequestScopeMissing StartFaceRecognitionRequestScope = "missing"
-)
-
-// Valid indicates whether the value is a known member of the StartFaceRecognitionRequestScope enum.
-func (e StartFaceRecognitionRequestScope) Valid() bool {
-	switch e {
-	case StartFaceRecognitionRequestScopeMissing:
 		return true
 	default:
 		return false
@@ -2799,96 +2352,6 @@ func (e TagSort) Valid() bool {
 	case TagSortCreatedDesc:
 		return true
 	case TagSortName:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ThumbnailEditFailure.
-const (
-	ThumbnailEditFailureInsufficientCredits ThumbnailEditFailure = "insufficient_credits"
-	ThumbnailEditFailureMissingModels       ThumbnailEditFailure = "missing_models"
-	ThumbnailEditFailureNoOutput            ThumbnailEditFailure = "no_output"
-	ThumbnailEditFailureRunFailed           ThumbnailEditFailure = "run_failed"
-	ThumbnailEditFailureTimedOut            ThumbnailEditFailure = "timed_out"
-	ThumbnailEditFailureUnauthorized        ThumbnailEditFailure = "unauthorized"
-	ThumbnailEditFailureUnreachable         ThumbnailEditFailure = "unreachable"
-	ThumbnailEditFailureWorkflowRejected    ThumbnailEditFailure = "workflow_rejected"
-)
-
-// Valid indicates whether the value is a known member of the ThumbnailEditFailure enum.
-func (e ThumbnailEditFailure) Valid() bool {
-	switch e {
-	case ThumbnailEditFailureInsufficientCredits:
-		return true
-	case ThumbnailEditFailureMissingModels:
-		return true
-	case ThumbnailEditFailureNoOutput:
-		return true
-	case ThumbnailEditFailureRunFailed:
-		return true
-	case ThumbnailEditFailureTimedOut:
-		return true
-	case ThumbnailEditFailureUnauthorized:
-		return true
-	case ThumbnailEditFailureUnreachable:
-		return true
-	case ThumbnailEditFailureWorkflowRejected:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ThumbnailEditSource.
-const (
-	ThumbnailEditSourceFrame     ThumbnailEditSource = "frame"
-	ThumbnailEditSourceImage     ThumbnailEditSource = "image"
-	ThumbnailEditSourceThumbnail ThumbnailEditSource = "thumbnail"
-)
-
-// Valid indicates whether the value is a known member of the ThumbnailEditSource enum.
-func (e ThumbnailEditSource) Valid() bool {
-	switch e {
-	case ThumbnailEditSourceFrame:
-		return true
-	case ThumbnailEditSourceImage:
-		return true
-	case ThumbnailEditSourceThumbnail:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ThumbnailEditState.
-const (
-	ThumbnailEditStateCancelled ThumbnailEditState = "cancelled"
-	ThumbnailEditStateFailed    ThumbnailEditState = "failed"
-	ThumbnailEditStatePreparing ThumbnailEditState = "preparing"
-	ThumbnailEditStateQueued    ThumbnailEditState = "queued"
-	ThumbnailEditStateReady     ThumbnailEditState = "ready"
-	ThumbnailEditStateRunning   ThumbnailEditState = "running"
-	ThumbnailEditStateSucceeded ThumbnailEditState = "succeeded"
-)
-
-// Valid indicates whether the value is a known member of the ThumbnailEditState enum.
-func (e ThumbnailEditState) Valid() bool {
-	switch e {
-	case ThumbnailEditStateCancelled:
-		return true
-	case ThumbnailEditStateFailed:
-		return true
-	case ThumbnailEditStatePreparing:
-		return true
-	case ThumbnailEditStateQueued:
-		return true
-	case ThumbnailEditStateReady:
-		return true
-	case ThumbnailEditStateRunning:
-		return true
-	case ThumbnailEditStateSucceeded:
 		return true
 	default:
 		return false
@@ -3279,27 +2742,6 @@ func (e VideoTagsAction) Valid() bool {
 	}
 }
 
-// Defines values for VirtualLinkFetchState.
-const (
-	VirtualLinkFetchStateDone    VirtualLinkFetchState = "done"
-	VirtualLinkFetchStateFailed  VirtualLinkFetchState = "failed"
-	VirtualLinkFetchStateRunning VirtualLinkFetchState = "running"
-)
-
-// Valid indicates whether the value is a known member of the VirtualLinkFetchState enum.
-func (e VirtualLinkFetchState) Valid() bool {
-	switch e {
-	case VirtualLinkFetchStateDone:
-		return true
-	case VirtualLinkFetchStateFailed:
-		return true
-	case VirtualLinkFetchStateRunning:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for WatchHistoryFilter.
 const (
 	WatchHistoryFilterAll        WatchHistoryFilter = "all"
@@ -3342,6 +2784,27 @@ func (e WatchState) Valid() bool {
 	}
 }
 
+// Defines values for WebhookEvent.
+const (
+	VideoAdded   WebhookEvent = "video.added"
+	VideoRemoved WebhookEvent = "video.removed"
+	VideoUpdated WebhookEvent = "video.updated"
+)
+
+// Valid indicates whether the value is a known member of the WebhookEvent enum.
+func (e WebhookEvent) Valid() bool {
+	switch e {
+	case VideoAdded:
+		return true
+	case VideoRemoved:
+		return true
+	case VideoUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkDateKind.
 const (
 	Published WorkDateKind = "published"
@@ -3357,207 +2820,6 @@ func (e WorkDateKind) Valid() bool {
 	case Recorded:
 		return true
 	case Release:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for WorkInfoField.
-const (
-	WorkInfoFieldCode               WorkInfoField = "code"
-	WorkInfoFieldCover              WorkInfoField = "cover"
-	WorkInfoFieldDatesPublished     WorkInfoField = "dates.published"
-	WorkInfoFieldDatesRecorded      WorkInfoField = "dates.recorded"
-	WorkInfoFieldDatesRelease       WorkInfoField = "dates.release"
-	WorkInfoFieldDescription        WorkInfoField = "description"
-	WorkInfoFieldExternalIds        WorkInfoField = "externalIds"
-	WorkInfoFieldOrganizationsLabel WorkInfoField = "organizations.label"
-	WorkInfoFieldOrganizationsMaker WorkInfoField = "organizations.maker"
-	WorkInfoFieldPeopleDirector     WorkInfoField = "people.director"
-	WorkInfoFieldPeoplePerformer    WorkInfoField = "people.performer"
-	WorkInfoFieldPeoplePhotographer WorkInfoField = "people.photographer"
-	WorkInfoFieldPeopleStreamer     WorkInfoField = "people.streamer"
-	WorkInfoFieldTags               WorkInfoField = "tags"
-	WorkInfoFieldTitle              WorkInfoField = "title"
-	WorkInfoFieldUrls               WorkInfoField = "urls"
-)
-
-// Valid indicates whether the value is a known member of the WorkInfoField enum.
-func (e WorkInfoField) Valid() bool {
-	switch e {
-	case WorkInfoFieldCode:
-		return true
-	case WorkInfoFieldCover:
-		return true
-	case WorkInfoFieldDatesPublished:
-		return true
-	case WorkInfoFieldDatesRecorded:
-		return true
-	case WorkInfoFieldDatesRelease:
-		return true
-	case WorkInfoFieldDescription:
-		return true
-	case WorkInfoFieldExternalIds:
-		return true
-	case WorkInfoFieldOrganizationsLabel:
-		return true
-	case WorkInfoFieldOrganizationsMaker:
-		return true
-	case WorkInfoFieldPeopleDirector:
-		return true
-	case WorkInfoFieldPeoplePerformer:
-		return true
-	case WorkInfoFieldPeoplePhotographer:
-		return true
-	case WorkInfoFieldPeopleStreamer:
-		return true
-	case WorkInfoFieldTags:
-		return true
-	case WorkInfoFieldTitle:
-		return true
-	case WorkInfoFieldUrls:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for WorkInfoMatchState.
-const (
-	WorkInfoMatchStateAmbiguous WorkInfoMatchState = "ambiguous"
-	WorkInfoMatchStateExisting  WorkInfoMatchState = "existing"
-	WorkInfoMatchStateNew       WorkInfoMatchState = "new"
-)
-
-// Valid indicates whether the value is a known member of the WorkInfoMatchState enum.
-func (e WorkInfoMatchState) Valid() bool {
-	switch e {
-	case WorkInfoMatchStateAmbiguous:
-		return true
-	case WorkInfoMatchStateExisting:
-		return true
-	case WorkInfoMatchStateNew:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for WorkInfoOperation.
-const (
-	Fetch  WorkInfoOperation = "fetch"
-	Search WorkInfoOperation = "search"
-)
-
-// Valid indicates whether the value is a known member of the WorkInfoOperation enum.
-func (e WorkInfoOperation) Valid() bool {
-	switch e {
-	case Fetch:
-		return true
-	case Search:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for WorkInfoPluginKind.
-const (
-	WorkInfoPluginKindPerson WorkInfoPluginKind = "person"
-	WorkInfoPluginKindWork   WorkInfoPluginKind = "work"
-)
-
-// Valid indicates whether the value is a known member of the WorkInfoPluginKind enum.
-func (e WorkInfoPluginKind) Valid() bool {
-	switch e {
-	case WorkInfoPluginKindPerson:
-		return true
-	case WorkInfoPluginKindWork:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for WorkInfoPluginProblem.
-const (
-	ContractUnsupported WorkInfoPluginProblem = "contract_unsupported"
-	ExportInvalid       WorkInfoPluginProblem = "export_invalid"
-	ImportUnsupported   WorkInfoPluginProblem = "import_unsupported"
-	ManifestInvalid     WorkInfoPluginProblem = "manifest_invalid"
-	ManifestMissing     WorkInfoPluginProblem = "manifest_missing"
-	NotWasm             WorkInfoPluginProblem = "not_wasm"
-	TableTooLarge       WorkInfoPluginProblem = "table_too_large"
-)
-
-// Valid indicates whether the value is a known member of the WorkInfoPluginProblem enum.
-func (e WorkInfoPluginProblem) Valid() bool {
-	switch e {
-	case ContractUnsupported:
-		return true
-	case ExportInvalid:
-		return true
-	case ImportUnsupported:
-		return true
-	case ManifestInvalid:
-		return true
-	case ManifestMissing:
-		return true
-	case NotWasm:
-		return true
-	case TableTooLarge:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for WorkInfoPluginRunFailure.
-const (
-	WorkInfoPluginRunFailureBlockedAddress WorkInfoPluginRunFailure = "blocked_address"
-	WorkInfoPluginRunFailureMemoryExceeded WorkInfoPluginRunFailure = "memory_exceeded"
-	WorkInfoPluginRunFailureNetworkError   WorkInfoPluginRunFailure = "network_error"
-	WorkInfoPluginRunFailureOutputTooLarge WorkInfoPluginRunFailure = "output_too_large"
-	WorkInfoPluginRunFailurePluginFailed   WorkInfoPluginRunFailure = "plugin_failed"
-	WorkInfoPluginRunFailureTimedOut       WorkInfoPluginRunFailure = "timed_out"
-)
-
-// Valid indicates whether the value is a known member of the WorkInfoPluginRunFailure enum.
-func (e WorkInfoPluginRunFailure) Valid() bool {
-	switch e {
-	case WorkInfoPluginRunFailureBlockedAddress:
-		return true
-	case WorkInfoPluginRunFailureMemoryExceeded:
-		return true
-	case WorkInfoPluginRunFailureNetworkError:
-		return true
-	case WorkInfoPluginRunFailureOutputTooLarge:
-		return true
-	case WorkInfoPluginRunFailurePluginFailed:
-		return true
-	case WorkInfoPluginRunFailureTimedOut:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for WorkInfoPluginState.
-const (
-	WorkInfoPluginStateApproved   WorkInfoPluginState = "approved"
-	WorkInfoPluginStateInvalid    WorkInfoPluginState = "invalid"
-	WorkInfoPluginStateUnapproved WorkInfoPluginState = "unapproved"
-)
-
-// Valid indicates whether the value is a known member of the WorkInfoPluginState enum.
-func (e WorkInfoPluginState) Valid() bool {
-	switch e {
-	case WorkInfoPluginStateApproved:
-		return true
-	case WorkInfoPluginStateInvalid:
-		return true
-	case WorkInfoPluginStateUnapproved:
 		return true
 	default:
 		return false
@@ -3618,27 +2880,6 @@ func (e ListGroupsParamsNode) Valid() bool {
 	case Local:
 		return true
 	case Peer:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ListPersonAppearancesParamsSort.
-const (
-	LeastSimilar ListPersonAppearancesParamsSort = "leastSimilar"
-	MostSimilar  ListPersonAppearancesParamsSort = "mostSimilar"
-	Newest       ListPersonAppearancesParamsSort = "newest"
-)
-
-// Valid indicates whether the value is a known member of the ListPersonAppearancesParamsSort enum.
-func (e ListPersonAppearancesParamsSort) Valid() bool {
-	switch e {
-	case LeastSimilar:
-		return true
-	case MostSimilar:
-		return true
-	case Newest:
 		return true
 	default:
 		return false
@@ -3751,14 +2992,11 @@ type ActivityDetail struct {
 	// Evidence Why the latest automatic judgement reached its result. See docs/design-docs/duplicate-judging.md.
 	Evidence *VersionJudgeEvidence `json:"evidence,omitempty"`
 
-	// FaceLinks People a face_analysis record linked to its video as performers.
-	FaceLinks *[]ActivityFaceLink `json:"faceLinks,omitempty"`
-
 	// Feature Kind grouping used for feature filters; undo belongs to the feature of the undone record.
 	Feature ActivityFeature `json:"feature"`
 	Id      int64           `json:"id"`
 
-	// Kind Activity record kind.
+	// Kind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now.
 	Kind ActivityKind `json:"kind"`
 
 	// Members Pipeline only: its members in join order, replaced members included.
@@ -3770,7 +3008,7 @@ type ActivityDetail struct {
 	// Pipelines A member only: the pipelines it belongs to, newest first.
 	Pipelines *[]ActivityPipelineRef `json:"pipelines,omitempty"`
 
-	// Probability Model answer for judged or inconclusive pairs and auto-tagging.
+	// Probability Model answer for judged or inconclusive pairs.
 	Probability *float64 `json:"probability,omitempty"`
 
 	// Progress Current stage and completed-stage count for a running import beyond waiting.
@@ -3803,13 +3041,10 @@ type ActivityDetail struct {
 	// Subject Record targets, one per key: two for pairs and one otherwise.
 	Subject ActivitySubject `json:"subject"`
 
-	// Tags Tags assigned by auto_tag.
-	Tags *[]ActivityTag `json:"tags,omitempty"`
-
-	// Undoable Show undo action; auto_tag requires at least one undoable tag, face_analysis at least one undoable link.
+	// Undoable Show undo action.
 	Undoable bool `json:"undoable"`
 
-	// Undoes Kind and outcome of the record undone by this undo record, plus the tag for per-tag undo.
+	// Undoes Kind and outcome of the record undone by this undo record.
 	Undoes *ActivityUndone `json:"undoes,omitempty"`
 
 	// Undone Undone by the owner.
@@ -3835,20 +3070,17 @@ type ActivityEntryFields struct {
 	// Evidence Why the latest automatic judgement reached its result. See docs/design-docs/duplicate-judging.md.
 	Evidence *VersionJudgeEvidence `json:"evidence,omitempty"`
 
-	// FaceLinks People a face_analysis record linked to its video as performers.
-	FaceLinks *[]ActivityFaceLink `json:"faceLinks,omitempty"`
-
 	// Feature Kind grouping used for feature filters; undo belongs to the feature of the undone record.
 	Feature ActivityFeature `json:"feature"`
 	Id      int64           `json:"id"`
 
-	// Kind Activity record kind.
+	// Kind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now.
 	Kind ActivityKind `json:"kind"`
 
 	// Outcome Outcome of done records.
 	Outcome *ActivityOutcome `json:"outcome,omitempty"`
 
-	// Probability Model answer for judged or inconclusive pairs and auto-tagging.
+	// Probability Model answer for judged or inconclusive pairs.
 	Probability *float64 `json:"probability,omitempty"`
 
 	// Progress Current stage and completed-stage count for a running import beyond waiting.
@@ -3875,13 +3107,10 @@ type ActivityEntryFields struct {
 	// Subject Record targets, one per key: two for pairs and one otherwise.
 	Subject ActivitySubject `json:"subject"`
 
-	// Tags Tags assigned by auto_tag.
-	Tags *[]ActivityTag `json:"tags,omitempty"`
-
-	// Undoable Show undo action; auto_tag requires at least one undoable tag, face_analysis at least one undoable link.
+	// Undoable Show undo action.
 	Undoable bool `json:"undoable"`
 
-	// Undoes Kind and outcome of the record undone by this undo record, plus the tag for per-tag undo.
+	// Undoes Kind and outcome of the record undone by this undo record.
 	Undoes *ActivityUndone `json:"undoes,omitempty"`
 
 	// Undone Undone by the owner.
@@ -3889,39 +3118,23 @@ type ActivityEntryFields struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
-// ActivityFaceLink defines model for ActivityFaceLink.
-type ActivityFaceLink struct {
-	AppearanceId int64 `json:"appearanceId"`
-
-	// CreatedPerson The analysis created this provisional person.
-	CreatedPerson bool `json:"createdPerson"`
-
-	// Person The linked person as now named; omitted once the person is deleted.
-	Person *CreditRef `json:"person,omitempty"`
-
-	// Undone Undone by the owner.
-	Undone bool `json:"undone"`
-}
-
 // ActivityFeature Kind grouping used for feature filters; undo belongs to the feature of the undone record.
 type ActivityFeature string
 
 // ActivityFeatureCounts Counts for all features among top-level records matching every filter except feature; a pipeline counts once under each feature that it or a matching member has.
 type ActivityFeatureCounts struct {
-	Assistant       int `json:"assistant"`
-	AutoTagging     int `json:"auto_tagging"`
-	DuplicateCheck  int `json:"duplicate_check"`
-	FaceRecognition int `json:"face_recognition"`
-	Import          int `json:"import"`
-	MediaFolders    int `json:"media_folders"`
-	Organize        int `json:"organize"`
-	Scan            int `json:"scan"`
-	Tags            int `json:"tags"`
-	Versions        int `json:"versions"`
-	WorkInfo        int `json:"work_info"`
+	Assistant      int `json:"assistant"`
+	DuplicateCheck int `json:"duplicate_check"`
+	Import         int `json:"import"`
+	MediaFolders   int `json:"media_folders"`
+	Organize       int `json:"organize"`
+	Scan           int `json:"scan"`
+	Tags           int `json:"tags"`
+	Versions       int `json:"versions"`
+	WorkInfo       int `json:"work_info"`
 }
 
-// ActivityKind Activity record kind.
+// ActivityKind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now.
 type ActivityKind string
 
 // ActivityListItem One top-level record of the list.
@@ -3939,14 +3152,11 @@ type ActivityListItem struct {
 	// Evidence Why the latest automatic judgement reached its result. See docs/design-docs/duplicate-judging.md.
 	Evidence *VersionJudgeEvidence `json:"evidence,omitempty"`
 
-	// FaceLinks People a face_analysis record linked to its video as performers.
-	FaceLinks *[]ActivityFaceLink `json:"faceLinks,omitempty"`
-
 	// Feature Kind grouping used for feature filters; undo belongs to the feature of the undone record.
 	Feature ActivityFeature `json:"feature"`
 	Id      int64           `json:"id"`
 
-	// Kind Activity record kind.
+	// Kind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now.
 	Kind ActivityKind `json:"kind"`
 
 	// Members Pipeline only: member summaries in join order, replaced members included.
@@ -3955,7 +3165,7 @@ type ActivityListItem struct {
 	// Outcome Outcome of done records.
 	Outcome *ActivityOutcome `json:"outcome,omitempty"`
 
-	// Probability Model answer for judged or inconclusive pairs and auto-tagging.
+	// Probability Model answer for judged or inconclusive pairs.
 	Probability *float64 `json:"probability,omitempty"`
 
 	// Progress Current stage and completed-stage count for a running import beyond waiting.
@@ -3982,13 +3192,10 @@ type ActivityListItem struct {
 	// Subject Record targets, one per key: two for pairs and one otherwise.
 	Subject ActivitySubject `json:"subject"`
 
-	// Tags Tags assigned by auto_tag.
-	Tags *[]ActivityTag `json:"tags,omitempty"`
-
-	// Undoable Show undo action; auto_tag requires at least one undoable tag, face_analysis at least one undoable link.
+	// Undoable Show undo action.
 	Undoable bool `json:"undoable"`
 
-	// Undoes Kind and outcome of the record undone by this undo record, plus the tag for per-tag undo.
+	// Undoes Kind and outcome of the record undone by this undo record.
 	Undoes *ActivityUndone `json:"undoes,omitempty"`
 
 	// Undone Undone by the owner.
@@ -3996,19 +3203,16 @@ type ActivityListItem struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
-// ActivityMemberSummary A pipeline member as the list shows it, without detail and tags.
+// ActivityMemberSummary A pipeline member as the list shows it, without detail.
 type ActivityMemberSummary struct {
 	// Decider Actor responsible for the recorded decision, otherwise the actor that started processing.
 	Decider ActivityDecider `json:"decider"`
-
-	// FaceLinks face_analysis only: the people the run linked, as in ActivityEntry.
-	FaceLinks *[]ActivityFaceLink `json:"faceLinks,omitempty"`
 
 	// Feature Kind grouping used for feature filters; undo belongs to the feature of the undone record.
 	Feature ActivityFeature `json:"feature"`
 	Id      int64           `json:"id"`
 
-	// Kind Activity record kind.
+	// Kind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now.
 	Kind ActivityKind `json:"kind"`
 
 	// Matched Omitted without filters. With status only, whether the member has that status; with feature, decider, since or q, whether it satisfies all of those given (status is not applied).
@@ -4039,12 +3243,9 @@ type ActivityMemberSummary struct {
 	Status ActivityStatus `json:"status"`
 
 	// Subject Record targets, one per key: two for pairs and one otherwise.
-	Subject ActivitySubject `json:"subject"`
-
-	// TagCount auto_tag only: the number of tags the run added.
-	TagCount *int `json:"tagCount,omitempty"`
-	Undoable bool `json:"undoable"`
-	Undone   bool `json:"undone"`
+	Subject  ActivitySubject `json:"subject"`
+	Undoable bool            `json:"undoable"`
+	Undone   bool            `json:"undone"`
 }
 
 // ActivityOutcome Outcome of done records.
@@ -4139,38 +3340,13 @@ type ActivitySubjectItem struct {
 	VideoId *int64 `json:"videoId,omitempty"`
 }
 
-// ActivityTag defines model for ActivityTag.
-type ActivityTag struct {
-	Id int64 `json:"id"`
-
-	// Name Tag-name snapshot at recording time.
-	Name        string  `json:"name"`
-	Probability float64 `json:"probability"`
-
-	// Suggested Assigned as a suggested tag.
-	Suggested bool `json:"suggested"`
-
-	// Undone Undone by the owner.
-	Undone bool `json:"undone"`
-}
-
-// ActivityUndoRequest defines model for ActivityUndoRequest.
-type ActivityUndoRequest struct {
-	// AppearanceId Link to undo on a face_analysis record; omitted, every link not yet undone. Unused for other kinds.
-	AppearanceId *int64 `json:"appearanceId,omitempty"`
-
-	// TagId Tag to undo on an auto_tag record; unused for other kinds.
-	TagId *int64 `json:"tagId,omitempty"`
-}
-
-// ActivityUndone Kind and outcome of the record undone by this undo record, plus the tag for per-tag undo.
+// ActivityUndone Kind and outcome of the record undone by this undo record.
 type ActivityUndone struct {
-	// Kind Activity record kind.
+	// Kind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now.
 	Kind ActivityKind `json:"kind"`
 
 	// Outcome Outcome of done records.
 	Outcome *ActivityOutcome `json:"outcome,omitempty"`
-	TagName *string          `json:"tagName,omitempty"`
 }
 
 // AddTagSynonymRequest defines model for AddTagSynonymRequest.
@@ -4180,67 +3356,13 @@ type AddTagSynonymRequest struct {
 	Name       string `json:"name"`
 }
 
-// ApplyPersonPluginFetchRequest defines model for ApplyPersonPluginFetchRequest.
-type ApplyPersonPluginFetchRequest struct {
-	// ExternalIds Fetched external IDs to append.
-	ExternalIds *[]ExternalId `json:"externalIds,omitempty"`
-
-	// ImageIndex The kept image that image applies; required with image.
-	ImageIndex *int `json:"imageIndex,omitempty"`
-
-	// Items Profile fields other than links, and image, each with a value in the result; names, external IDs and links are chosen one by one below.
-	Items []PersonPluginItem `json:"items"`
-
-	// Links Fetched profile links to append.
-	Links *[]string `json:"links,omitempty"`
-
-	// Names Spellings to append, each the name of one of the result's names.
-	Names *[]string `json:"names,omitempty"`
-}
-
-// ApplyWorkInfoFetchRequest defines model for ApplyWorkInfoFetchRequest.
-type ApplyWorkInfoFetchRequest struct {
-	// CoverByPage With cover in fields, validate and consume the result for the cover but leave the thumbnail to the page, which uploads its own framing of the cover through uploadThumbnailImage after this call succeeds. Ignored without cover in fields.
-	CoverByPage *bool `json:"coverByPage,omitempty"`
-
-	// CoverIndex The cover that cover applies, a position in the result's covers; required with cover.
-	CoverIndex *int `json:"coverIndex,omitempty"`
-
-	// ExternalIds Fetched external IDs to append.
-	ExternalIds *[]ExternalId `json:"externalIds,omitempty"`
-
-	// Fields Whole fields to apply: title, tags, code, description, dates and cover, each with a result value. People and organization roles, urls and externalIds are chosen value by value below.
-	Fields []WorkInfoField `json:"fields"`
-
-	// Organizations Positions in the result's organizations to link in their roles, each once.
-	Organizations *[]int `json:"organizations,omitempty"`
-
-	// People Positions in the result's people to link in their roles, each once.
-	People *[]int `json:"people,omitempty"`
-
-	// SamePeople Unnamed performers of the video matched with chosen fetched performers. Each is merged into the person its entry links, in the same transaction, as confirming a face candidate does. An entry not in people or not a performer, or an entry or person named twice, returns 400 invalid_request. A person who is no longer an unnamed performer of the video, or whose entry is skipped, is left as it is; a merge the people's limits refuse is reported in skipped under the entry.
-	SamePeople *[]WorkInfoSamePerson `json:"samePeople,omitempty"`
-
-	// Tags Fetched tag names to attach when fields includes tags: a nonempty subset of result tags using their exact spelling. Omission attaches all fetched tags; an empty subset, unknown name or presence without tags in fields returns 400.
-	Tags *[]string `json:"tags,omitempty"`
-
-	// Urls Fetched URLs to append.
-	Urls *[]string `json:"urls,omitempty"`
-}
-
-// ApproveWorkInfoPluginRequest defines model for ApproveWorkInfoPluginRequest.
-type ApproveWorkInfoPluginRequest struct {
-	// Digest Digest observed in the list response.
-	Digest string `json:"digest"`
-}
-
 // AssistantCandidate defines model for AssistantCandidate.
 type AssistantCandidate struct {
 	// Count Videos the tag is on or the person or organization is credited on; 0 for other kinds.
 	Count int   `json:"count"`
 	Id    int64 `json:"id"`
 
-	// Kind activity is an activity entry, named by its subject; faceAppearance is a face appearance, named by its video's title.
+	// Kind activity is an activity entry, named by its subject.
 	Kind AssistantLabelKind `json:"kind"`
 
 	// Name The entity's name, as untranslated user data.
@@ -4328,21 +3450,21 @@ type AssistantLabel struct {
 	// Id The entity's id when the card showed it; absent when unknown.
 	Id *int64 `json:"id,omitempty"`
 
-	// Kind activity is an activity entry, named by its subject; faceAppearance is a face appearance, named by its video's title.
+	// Kind activity is an activity entry, named by its subject.
 	Kind AssistantLabelKind `json:"kind"`
 
 	// Name The name the card showed, as untranslated user data.
 	Name string `json:"name"`
 }
 
-// AssistantLabelKind activity is an activity entry, named by its subject; faceAppearance is a face appearance, named by its video's title.
+// AssistantLabelKind activity is an activity entry, named by its subject.
 type AssistantLabelKind string
 
 // AssistantPin defines model for AssistantPin.
 type AssistantPin struct {
 	Id int64 `json:"id"`
 
-	// Kind activity is an activity entry, named by its subject; faceAppearance is a face appearance, named by its video's title.
+	// Kind activity is an activity entry, named by its subject.
 	Kind AssistantLabelKind `json:"kind"`
 
 	// Name The name the clarification asked about, as untranslated user data.
@@ -4491,7 +3613,7 @@ type AssistantReviewAdoption struct {
 type AssistantReviewCandidate struct {
 	Id int64 `json:"id"`
 
-	// Members Two tags or two people, or two or more videos.
+	// Members Two tags, or two or more videos.
 	Members []AssistantReviewMember `json:"members"`
 
 	// Probability The classifier's probability that the set is one entity or one work, 0.5 or more.
@@ -4509,13 +3631,13 @@ type AssistantReviewCandidateIds struct {
 
 // AssistantReviewMember defines model for AssistantReviewMember.
 type AssistantReviewMember struct {
-	// Count Videos the tag is on or the person is credited on; 0 for a video.
+	// Count Videos the tag is on; 0 for a video.
 	Count int `json:"count"`
 
-	// Id The tag or person, or a current library video of the member.
+	// Id The tag, or a current library video of the member.
 	Id int64 `json:"id"`
 
-	// Kind activity is an activity entry, named by its subject; faceAppearance is a face appearance, named by its video's title.
+	// Kind activity is an activity entry, named by its subject.
 	Kind AssistantLabelKind `json:"kind"`
 
 	// Name The current name, or the video's title when the set was judged, as untranslated user data.
@@ -4626,7 +3748,7 @@ type AssistantTurnStatus string
 type AssistantTurnClarification struct {
 	Candidates []AssistantCandidate `json:"candidates"`
 
-	// Kind activity is an activity entry, named by its subject; faceAppearance is a face appearance, named by its video's title.
+	// Kind activity is an activity entry, named by its subject.
 	Kind AssistantLabelKind `json:"kind"`
 
 	// Name As untranslated user data.
@@ -4718,45 +3840,6 @@ type AutoImportSettings struct {
 	Watch   FolderWatch `json:"watch"`
 }
 
-// AutoTagVideoResult defines model for AutoTagVideoResult.
-type AutoTagVideoResult struct {
-	// Queued Whether queued; false if already being judged.
-	Queued bool `json:"queued"`
-}
-
-// AutoTaggingQueue defines model for AutoTaggingQueue.
-type AutoTaggingQueue struct {
-	Done   int `json:"done"`
-	Failed int `json:"failed"`
-
-	// LastError Latest judging failure reason in English, possibly including the Ollama response; omitted if none.
-	LastError *string `json:"lastError,omitempty"`
-	Queued    int     `json:"queued"`
-	Running   int     `json:"running"`
-}
-
-// AutoTaggingQueued defines model for AutoTaggingQueued.
-type AutoTaggingQueued struct {
-	// Queued Number of queued videos.
-	Queued int `json:"queued"`
-}
-
-// AutoTaggingSettings Auto-tagging settings and queue counts; see docs/design-docs/auto-tagging.md
-type AutoTaggingSettings struct {
-	// AfterImport Classify automatically after import when enabled; defaults to false
-	AfterImport bool `json:"afterImport"`
-
-	// Enabled Enable classification; when off, no judgement starts and Ollama is not contacted. Defaults to false.
-	Enabled bool             `json:"enabled"`
-	Queue   AutoTaggingQueue `json:"queue"`
-
-	// TentativeThreshold Minimum probability for tentative assignment, at most threshold; defaults to 0.5
-	TentativeThreshold float64 `json:"tentativeThreshold"`
-
-	// Threshold Minimum probability for confirmed assignment; defaults to 0.8
-	Threshold float64 `json:"threshold"`
-}
-
 // BackgroundActivity One piece of background work running now
 type BackgroundActivity struct {
 	// FileName The file being registered or read, when the work has a location
@@ -4798,7 +3881,7 @@ type BackgroundVideo struct {
 
 // BackgroundWork State of background work: scans and scheduled jobs
 type BackgroundWork struct {
-	// Groups One entry per group, always in the order scan, import, auto_tag, face, version_judge, backfill
+	// Groups One entry per group, always in the order scan, import, version_judge, backfill
 	Groups []BackgroundGroup `json:"groups"`
 
 	// Paused The saved pause switch; false when it was never saved
@@ -4815,14 +3898,11 @@ type CheckResult struct {
 	// Message Unavailability reason in English, possibly including the provider's JSON error message.
 	Message *string `json:"message,omitempty"`
 
-	// Missing ComfyUI checks only: missing nodes and model files when the endpoint responds but cannot run vv workflows.
-	Missing *[]ComfyUIMissingItem `json:"missing,omitempty"`
-
-	// Reason Ollama checks only: generation_model_missing when the decision model is listed but the saved generation model is not; generation_model_without_tools when the saved generation model is listed but cannot call tools.
+	// Reason generation_model_missing when the decision model is listed but the saved generation model is not; generation_model_without_tools when the saved generation model is listed but cannot call tools.
 	Reason *CheckResultReason `json:"reason,omitempty"`
 }
 
-// CheckResultReason Ollama checks only: generation_model_missing when the decision model is listed but the saved generation model is not; generation_model_without_tools when the saved generation model is listed but cannot call tools.
+// CheckResultReason generation_model_missing when the decision model is listed but the saved generation model is not; generation_model_without_tools when the saved generation model is listed but cannot call tools.
 type CheckResultReason string
 
 // CollectionsDeleteRequest defines model for CollectionsDeleteRequest.
@@ -4846,43 +3926,6 @@ type CollectionsDeleteResponse struct {
 	Remote *RemoteSelectionResult `json:"remote,omitempty"`
 }
 
-// ComfyUIMissingItem Missing ComfyUI node type or model file.
-type ComfyUIMissingItem struct {
-	// Folder Model files only: directory under ComfyUI models.
-	Folder *string                `json:"folder,omitempty"`
-	Kind   ComfyUIMissingItemKind `json:"kind"`
-
-	// Name Node class_type or filename.
-	Name string `json:"name"`
-
-	// Source Model files only: download page URL.
-	Source *string `json:"source,omitempty"`
-}
-
-// ComfyUIMissingItemKind defines model for ComfyUIMissingItem.Kind.
-type ComfyUIMissingItemKind string
-
-// ComfyUIModel Thumbnail editing model, selecting a bundled workflow set: flux2_klein_4b is FLUX.2 [klein] 4B (default); qwen_image_edit_2511 uses Qwen-Image-Edit-2511 with the four-step Lightning LoRA.
-type ComfyUIModel string
-
-// ComfyUIProvider ComfyUI provider: self_hosted for the owner's instance, cloud for Comfy Cloud.
-type ComfyUIProvider string
-
-// ComfyUISettings ComfyUI connection settings; never returns the API key. See docs/design-docs/ai-layer.md.
-type ComfyUISettings struct {
-	// ApiKeySet Whether a Comfy Cloud API key is stored.
-	ApiKeySet bool `json:"apiKeySet"`
-
-	// Model Thumbnail editing model, selecting a bundled workflow set: flux2_klein_4b is FLUX.2 [klein] 4B (default); qwen_image_edit_2511 uses Qwen-Image-Edit-2511 with the four-step Lightning LoRA.
-	Model ComfyUIModel `json:"model"`
-
-	// Provider ComfyUI provider: self_hosted for the owner's instance, cloud for Comfy Cloud.
-	Provider *ComfyUIProvider `json:"provider,omitempty"`
-
-	// Url Self-hosted ComfyUI HTTP or HTTPS base URL; omitted when unset.
-	Url *string `json:"url,omitempty"`
-}
-
 // CreateAPITokenRequest defines model for CreateAPITokenRequest.
 type CreateAPITokenRequest struct {
 	// Name Purpose name: 1-100 characters after trimming, without control characters; duplicates allowed.
@@ -4899,6 +3942,17 @@ type CreateTagRequest struct {
 	Name string `json:"name"`
 }
 
+// CreateWebhookRequest defines model for CreateWebhookRequest.
+type CreateWebhookRequest struct {
+	Events []WebhookEvent `json:"events"`
+
+	// Secret Signing key: whsec_ followed by 24 to 64 bytes in base64. Generated when absent or empty.
+	Secret *string `json:"secret,omitempty"`
+
+	// Url An http or https URL of at most 2048 characters without user information or a fragment; a LAN address is allowed.
+	Url string `json:"url"`
+}
+
 // CreatedAPIToken defines model for CreatedAPIToken.
 type CreatedAPIToken struct {
 	// Secret Plaintext token: 47 characters beginning with vvt_. Returned only here and cannot be retrieved again.
@@ -4906,6 +3960,15 @@ type CreatedAPIToken struct {
 
 	// Token One issued API token, without plaintext or hash.
 	Token APIToken `json:"token"`
+}
+
+// CreatedWebhook defines model for CreatedWebhook.
+type CreatedWebhook struct {
+	// Secret Signing key, returned only here.
+	Secret string `json:"secret"`
+
+	// Webhook One webhook receiver, without its signing key.
+	Webhook Webhook `json:"webhook"`
 }
 
 // CreditIdRef Write reference to one person or organization: id, or name alone in work information saved for the peer's video (an id at or above 2^40), which the peer resolves by name and creates when it lacks it. A name in any other save, or both or neither, returns 400 invalid_request.
@@ -5042,14 +4105,8 @@ type Error struct {
 	// Fingerprint Base64 SHA-256 of the certificate's SPKI; for certificate_untrusted and fingerprint_changed.
 	Fingerprint *string `json:"fingerprint,omitempty"`
 
-	// Host Host that rejected or could not receive a plugin request; only for blocked_address or network_error reasons.
-	Host *string `json:"host,omitempty"`
-
 	// Limit Reason limit, included only for reasons whose contract specifies a limit.
 	Limit *int `json:"limit,omitempty"`
-
-	// Links The person's links the plugin handles, with links that differ only in scheme, host case or a trailing slash kept once, in stored order; only for person_link_ambiguous.
-	Links *[]string `json:"links,omitempty"`
 
 	// Message English explanation for API clients and unknown-code fallback; the UI derives text from code and reason.
 	Message string `json:"message"`
@@ -5057,17 +4114,11 @@ type Error struct {
 	// Peer The name of the read VVMDM that caused the error; for peer_unreachable and a read VVMDM's refusal of a rename, merge or deletion of a tag, person or organization.
 	Peer *string `json:"peer,omitempty"`
 
-	// PluginMessage First 300 characters of the plugin's untranslated error message; may appear only for plugin_failed.
-	PluginMessage *string `json:"pluginMessage,omitempty"`
-
 	// Proposal The writes the assistant proposed for one request, as ordered steps with what the confirmation card shows and each step's progress.
 	Proposal *AssistantProposal `json:"proposal,omitempty"`
 
 	// Reason Specific reason within an error code, included only for cases listed in the contract. This schema is authoritative; task generate produces Go constants.
 	Reason *ErrorReason `json:"reason,omitempty"`
-
-	// SettingKeys Required setting keys without values, in declaration order; only for plugin_settings_missing.
-	SettingKeys *[]string `json:"settingKeys,omitempty"`
 
 	// Step The index of the kept step that uses what an unticked step creates; only for step_needs_skipped.
 	Step *int `json:"step,omitempty"`
@@ -5090,197 +4141,6 @@ type ExternalId struct {
 	Source string `json:"source"`
 	Value  string `json:"value"`
 }
-
-// FaceAppearance One main person of one video, linked to the listed person.
-type FaceAppearance struct {
-	AppearanceId int64 `json:"appearanceId"`
-
-	// Focus Where the face is in its longest track: the track's middle in seconds, and its mean centre and width as fractions of the frame side.
-	Focus *FaceFocus `json:"focus,omitempty"`
-
-	// HasCrop True when getFaceAppearanceCrop has a face to return.
-	HasCrop bool `json:"hasCrop"`
-
-	// Similarity Cosine similarity, from -1 to 1, to the mean of the person's appearances of the same recognizer; absent when the appearance cannot be compared.
-	Similarity *float64 `json:"similarity,omitempty"`
-
-	// Spans When the person is on screen, in seconds, in order and without overlaps.
-	Spans []FaceAppearanceSpan `json:"spans"`
-
-	// Title The video's title: its override, else its first registered location's title, else the content key.
-	Title string `json:"title"`
-
-	// Unlike True when similarity is below its recognizer's face-candidate threshold, as unlike the person as a stranger usually is; absent otherwise.
-	Unlike *bool `json:"unlike,omitempty"`
-
-	// VideoId The video with the appearance's content key; absent when no video has it any more.
-	VideoId *int64 `json:"videoId,omitempty"`
-}
-
-// FaceAppearanceList defines model for FaceAppearanceList.
-type FaceAppearanceList struct {
-	Items []FaceAppearance `json:"items"`
-
-	// NextCursor Next-page cursor, included only when limit is supplied and more results remain.
-	NextCursor *string `json:"nextCursor,omitempty"`
-
-	// Total Every appearance of the person that is not dropped, across all pages.
-	Total int `json:"total"`
-}
-
-// FaceAppearanceMove defines model for FaceAppearanceMove.
-type FaceAppearanceMove struct {
-	// Person One person.
-	Person Person `json:"person"`
-
-	// RestoreCredits Works whose performer credit of the moved-from person was removed because the target already held one.
-	RestoreCredits []FaceMoveCredit `json:"restoreCredits"`
-
-	// UndoActivityId Present when the move left the moved-from person provisional, with no credit and no face, so it was merged into the target: the face_merge entry whose undo brings that person back, before the reverse move.
-	UndoActivityId *int64 `json:"undoActivityId,omitempty"`
-}
-
-// FaceAppearanceMoveRequest defines model for FaceAppearanceMoveRequest.
-type FaceAppearanceMoveRequest struct {
-	AppearanceIds []int64 `json:"appearanceIds"`
-
-	// RestoreCredits The restoreCredits of the move this request undoes.
-	RestoreCredits *[]FaceMoveCredit `json:"restoreCredits,omitempty"`
-	TargetId       int64             `json:"targetId"`
-}
-
-// FaceAppearanceSpan defines model for FaceAppearanceSpan.
-type FaceAppearanceSpan struct {
-	End   float64 `json:"end"`
-	Start float64 `json:"start"`
-}
-
-// FaceAppearanceSplitRequest defines model for FaceAppearanceSplitRequest.
-type FaceAppearanceSplitRequest struct {
-	AppearanceIds []int64 `json:"appearanceIds"`
-}
-
-// FaceCandidate One open pair, as the other person of it.
-type FaceCandidate struct {
-	// Person CreditRef of the other person, with its face.
-	Person FaceCandidatePerson `json:"person"`
-
-	// Similarity The pair's highest face similarity when last computed, from 0 to 1.
-	Similarity float64 `json:"similarity"`
-}
-
-// FaceCandidateConfirmation defines model for FaceCandidateConfirmation.
-type FaceCandidateConfirmation struct {
-	// Person One person.
-	Person Person `json:"person"`
-
-	// UndoActivityId The face_merge entry that undoes the merge; absent when the merged person had a name or an external ID.
-	UndoActivityId *int64 `json:"undoActivityId,omitempty"`
-}
-
-// FaceCandidateList defines model for FaceCandidateList.
-type FaceCandidateList struct {
-	Items []FaceCandidate `json:"items"`
-}
-
-// FaceCandidatePerson CreditRef of the other person, with its face.
-type FaceCandidatePerson struct {
-	Id int64 `json:"id"`
-
-	// ImageRevision Present only when the person has a face; changes with every change of the face and is never reused. Load the face from /api/people/{id}/image?v={imageRevision}.
-	ImageRevision *PersonImageRevision `json:"imageRevision,omitempty"`
-	Name          string               `json:"name"`
-
-	// Provisional True for a person without a canonical name, whose name is then "".
-	Provisional bool `json:"provisional"`
-}
-
-// FaceFocus Where the face is in its longest track: the track's middle in seconds, and its mean centre and width as fractions of the frame side.
-type FaceFocus struct {
-	Time float64 `json:"time"`
-	W    float64 `json:"w"`
-	X    float64 `json:"x"`
-	Y    float64 `json:"y"`
-}
-
-// FaceMoveCredit defines model for FaceMoveCredit.
-type FaceMoveCredit struct {
-	// Position The position the credit had among the work's performers.
-	Position int `json:"position"`
-
-	// WorkKey An opaque key of the work.
-	WorkKey string `json:"workKey"`
-}
-
-// FaceRecognitionCounts Face analysis queue rows (content keys) by state.
-type FaceRecognitionCounts struct {
-	Done    int `json:"done"`
-	Failed  int `json:"failed"`
-	Queued  int `json:"queued"`
-	Running int `json:"running"`
-}
-
-// FaceRecognitionQueued defines model for FaceRecognitionQueued.
-type FaceRecognitionQueued struct {
-	// Queued Number of queued videos.
-	Queued int `json:"queued"`
-}
-
-// FaceRecognitionSettings Face recognition settings, the runtime state and the analysis queue counts; see docs/design-docs/face-recognition.md.
-type FaceRecognitionSettings struct {
-	// Counts Face analysis queue rows (content keys) by state.
-	Counts FaceRecognitionCounts `json:"counts"`
-
-	// Enabled Off by default; while off nothing is downloaded and no video is analysed.
-	Enabled bool `json:"enabled"`
-
-	// LastFailure The latest failed analysis's message in English; omitted if none.
-	LastFailure *string `json:"lastFailure,omitempty"`
-
-	// Recognizer Recognizer that turns a face into a vector: sface_int8 (SFace 2021dec int8, the default) or arcface_r50 (InsightFace buffalo_l, non-commercial use only).
-	Recognizer  FaceRecognizer         `json:"recognizer"`
-	Recognizers []FaceRecognizerOption `json:"recognizers"`
-
-	// Runtime The runtime and model files the chosen recognizer needs.
-	Runtime FaceRuntime `json:"runtime"`
-}
-
-// FaceRecognizer Recognizer that turns a face into a vector: sface_int8 (SFace 2021dec int8, the default) or arcface_r50 (InsightFace buffalo_l, non-commercial use only).
-type FaceRecognizer string
-
-// FaceRecognizerOption defines model for FaceRecognizerOption.
-type FaceRecognizerOption struct {
-	// DownloadBytes Size of the recognizer's model.
-	DownloadBytes int64 `json:"downloadBytes"`
-
-	// Id Recognizer that turns a face into a vector: sface_int8 (SFace 2021dec int8, the default) or arcface_r50 (InsightFace buffalo_l, non-commercial use only).
-	Id FaceRecognizer `json:"id"`
-
-	// License SPDX license id, or non-commercial.
-	License       string `json:"license"`
-	NonCommercial bool   `json:"nonCommercial"`
-}
-
-// FaceRuntime The runtime and model files the chosen recognizer needs.
-type FaceRuntime struct {
-	// BytesDone Present while downloading.
-	BytesDone *int64 `json:"bytesDone,omitempty"`
-
-	// BytesTotal Present while downloading.
-	BytesTotal *int64 `json:"bytesTotal,omitempty"`
-
-	// Reason Present when failed.
-	Reason *FaceRuntimeReason `json:"reason,omitempty"`
-
-	// State unsupported: no runtime is published for this platform.
-	State FaceRuntimeState `json:"state"`
-}
-
-// FaceRuntimeReason Present when failed.
-type FaceRuntimeReason string
-
-// FaceRuntimeState unsupported: no runtime is published for this platform.
-type FaceRuntimeState string
 
 // FavoritesRequest defines model for FavoritesRequest.
 type FavoritesRequest struct {
@@ -5673,9 +4533,6 @@ type InterestPick struct {
 type InterestPickResult struct {
 	// Folders New smart folders; excludes interests whose matching root folder already existed.
 	Folders []SmartFolderSummary `json:"folders"`
-
-	// Queued 自動タグ付けに回した動画の件数。自動タグ付けが切なら 0
-	Queued int `json:"queued"`
 }
 
 // LibraryGroup Group values aggregate visible descendant videos in playback order: depth-first through subgroups, deduplicating by first occurrence. Address groups by id; guest responses omit watchedCount, watchState, lastPlayedAt and favorite, and return empty tags.
@@ -6513,97 +5370,6 @@ type PeerCertificateRequest struct {
 	Fingerprint string `json:"fingerprint"`
 }
 
-// PeerCreditMatchEntry defines model for PeerCreditMatchEntry.
-type PeerCreditMatchEntry struct {
-	ExternalIds []ExternalId `json:"externalIds"`
-	Name        string       `json:"name"`
-}
-
-// PeerCreditMatchRequest defines model for PeerCreditMatchRequest.
-type PeerCreditMatchRequest struct {
-	Entries []PeerCreditMatchEntry     `json:"entries"`
-	Kind    PeerCreditMatchRequestKind `json:"kind"`
-}
-
-// PeerCreditMatchRequestKind defines model for PeerCreditMatchRequest.Kind.
-type PeerCreditMatchRequestKind string
-
-// PeerCreditMatches defines model for PeerCreditMatches.
-type PeerCreditMatches struct {
-	// Matches One match per entry, in entry order, with this node's ids.
-	Matches []WorkInfoMatch `json:"matches"`
-}
-
-// PeerFetchedOrganization defines model for PeerFetchedOrganization.
-type PeerFetchedOrganization struct {
-	ExternalIds []ExternalId `json:"externalIds"`
-	Name        string       `json:"name"`
-
-	// Profile An organization's profile; each property is omitted when unknown. Values out of range or format return 400 with a work_info_* reason and field organizationProfile.<name>.
-	Profile *OrganizationProfile `json:"profile,omitempty"`
-
-	// Role Organization role in a video.
-	Role WorkOrganizationRole `json:"role"`
-}
-
-// PeerFetchedPerson defines model for PeerFetchedPerson.
-type PeerFetchedPerson struct {
-	ExternalIds []ExternalId `json:"externalIds"`
-	Name        string       `json:"name"`
-
-	// Profile A person's profile; each property is omitted when unknown. Values out of range or format return 400 with a work_info_* reason and field profile.<name>.
-	Profile *PersonProfile `json:"profile,omitempty"`
-
-	// Role Person role in a video.
-	Role WorkPersonRole `json:"role"`
-}
-
-// PeerFetchedPluginPerson The person the peer's owner chose from a fetch, narrowed to the chosen names, external IDs and links.
-type PeerFetchedPluginPerson struct {
-	ExternalIds []ExternalId `json:"externalIds"`
-
-	// Items The items to write, each with a value above; names, externalIds and profile.links write all the values sent.
-	Items []PersonPluginItem `json:"items"`
-	Name  string             `json:"name"`
-	Names []CreditName       `json:"names"`
-
-	// Profile A person's profile; each property is omitted when unknown. Values out of range or format return 400 with a work_info_* reason and field profile.<name>.
-	Profile *PersonProfile `json:"profile,omitempty"`
-}
-
-// PeerFetchedWorkInfo The values the peer's owner chose from a fetch, narrowed to the chosen entries and values.
-type PeerFetchedWorkInfo struct {
-	Code *string `json:"code,omitempty"`
-
-	// ContentVersion The video's contentVersion when the peer fetched for it.
-	ContentVersion string                `json:"contentVersion"`
-	Dates          []WorkInfoFetchedDate `json:"dates"`
-	Description    *string               `json:"description,omitempty"`
-
-	// DetailFields The detail fields to write; [] keeps the work information.
-	DetailFields  []WorkInfoField           `json:"detailFields"`
-	ExternalIds   []ExternalId              `json:"externalIds"`
-	Organizations []PeerFetchedOrganization `json:"organizations"`
-	People        []PeerFetchedPerson       `json:"people"`
-
-	// SamePeople Pairs of a position in people and a provisional performer of the video, with this node's person id.
-	SamePeople []WorkInfoSamePerson `json:"samePeople"`
-
-	// Tags Normalized tag names to attach as tentative; [] keeps the tags.
-	Tags []string `json:"tags"`
-
-	// Title Present only when the title was chosen.
-	Title *string  `json:"title,omitempty"`
-	Urls  []string `json:"urls"`
-}
-
-// PeerFetchedWorkInfoApplied defines model for PeerFetchedWorkInfoApplied.
-type PeerFetchedWorkInfoApplied struct {
-	// RejectedTags Normalized tag names the video's rejections kept off, deduplicated in tags order.
-	RejectedTags []string               `json:"rejectedTags"`
-	Skipped      []SkippedWorkInfoValue `json:"skipped"`
-}
-
 // PeerFolder One media folder of the read node as it answers its reader
 type PeerFolder struct {
 	Id      int64  `json:"id"`
@@ -6824,15 +5590,6 @@ type PeerVocabularyResult struct {
 	Skipped []string `json:"skipped"`
 }
 
-// PeopleCleared defines model for PeopleCleared.
-type PeopleCleared struct {
-	// Deleted People deleted
-	Deleted int `json:"deleted"`
-
-	// Queued Videos queued for face analysis
-	Queued int `json:"queued"`
-}
-
 // Person One person.
 type Person struct {
 	CreatedAt time.Time `json:"createdAt"`
@@ -6873,7 +5630,7 @@ type PersonList struct {
 	// NextCursor Next-page cursor, included only when limit is supplied and more results remain.
 	NextCursor *string `json:"nextCursor,omitempty"`
 
-	// Total Person count matching q, favorite and provisional, independent of pagination.
+	// Total Person count matching q and favorite, independent of pagination.
 	Total int `json:"total"`
 
 	// TotalAll Total person count.
@@ -6887,86 +5644,6 @@ type PersonMergeResponse struct {
 
 	// Person One person.
 	Person Person `json:"person"`
-}
-
-// PersonPluginCandidate One text-only person search candidate; source and id together are the fetch's external ID.
-type PersonPluginCandidate struct {
-	// Detail One-line description distinguishing the candidate.
-	Detail *string `json:"detail,omitempty"`
-
-	// Id External ID within source: 1-200 characters after trimming.
-	Id   string `json:"id"`
-	Name string `json:"name"`
-
-	// Source One of the plugin's sources.
-	Source string `json:"source"`
-
-	// Url HTTP or HTTPS person-page URL, displayed as a link only.
-	Url string `json:"url"`
-}
-
-// PersonPluginFetch Person fetch result held in memory.
-type PersonPluginFetch struct {
-	// ExpiresAt Result expiration timestamp in Unix seconds.
-	ExpiresAt int64 `json:"expiresAt"`
-
-	// FetchId Result identifier used when applying it.
-	FetchId string `json:"fetchId"`
-
-	// Link The link the fetch ran with; absent for a fetch by external ID.
-	Link *string `json:"link,omitempty"`
-
-	// Person A person as the plugin returned it, after VV's limits.
-	Person PersonPluginFetchedPerson `json:"person"`
-}
-
-// PersonPluginFetchApplied defines model for PersonPluginFetchApplied.
-type PersonPluginFetchApplied struct {
-	// Person One person.
-	Person Person `json:"person"`
-
-	// Skipped Skipped values: profile items in property order, then names, then external IDs, each in fetched order.
-	Skipped []SkippedPersonValue `json:"skipped"`
-}
-
-// PersonPluginFetchRequest defines model for PersonPluginFetchRequest.
-type PersonPluginFetchRequest struct {
-	// Id A search candidate's id; requires source and excludes link.
-	Id *string `json:"id,omitempty"`
-
-	// Link An http or https link to fetch by, the person's or one the owner typed; excludes source and id. Its host must be one of the plugin's domains or end with a dot and one of them.
-	Link     *string `json:"link,omitempty"`
-	PluginId int64   `json:"pluginId"`
-
-	// Source A search candidate's source; requires id and excludes link.
-	Source *string `json:"source,omitempty"`
-}
-
-// PersonPluginFetchedPerson A person as the plugin returned it, after VV's limits.
-type PersonPluginFetchedPerson struct {
-	// ExternalIds The fetched ID first, then the plugin's other distinct IDs, up to 20; a fetch by link has only the plugin's IDs.
-	ExternalIds []ExternalId `json:"externalIds"`
-
-	// ImageCount How many images VV kept, in the plugin's order; served by index.
-	ImageCount *int `json:"imageCount,omitempty"`
-
-	// Name The fetched display name.
-	Name string `json:"name"`
-
-	// Names The fetched name first, then the plugin's aliases, each spelling once, 50 in all; languages are checked by the apply.
-	Names []CreditName `json:"names"`
-
-	// Profile Plugin-provided profile values that pass validation; omitted when none.
-	Profile *PersonProfile `json:"profile,omitempty"`
-}
-
-// PersonPluginItem One applicable part of a fetched person; a profile item is one profile property.
-type PersonPluginItem string
-
-// PersonPluginSearchResult defines model for PersonPluginSearchResult.
-type PersonPluginSearchResult struct {
-	// Candidates First 50 candidates in plugin order.
-	Candidates []PersonPluginCandidate `json:"candidates"`
 }
 
 // PersonProfile A person's profile; each property is omitted when unknown. Values out of range or format return 400 with a work_info_* reason and field profile.<name>.
@@ -7203,12 +5880,6 @@ type PlaylistSummary struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
-// PluginProxySettings Proxy for work-info plugin requests
-type PluginProxySettings struct {
-	// Url Saved URL with http, https or socks5 scheme, host, optional port/userinfo, and no path/query. Empty string disables the proxy.
-	Url string `json:"url"`
-}
-
 // ProbeErrorCode Probe failure code, returned only for probeState=failed with a stored code and never to guests. This schema is authoritative; task generate produces Go constants.
 type ProbeErrorCode string
 
@@ -7224,36 +5895,6 @@ type ProgressUpdate struct {
 	// PlaybackId Client playback identifier in RFC 4122 string form. Its first save adds one history entry; later saves with the same ID add none. Send only after playback starts; invalid format returns 400 invalid_request.
 	PlaybackId *string `json:"playbackId,omitempty"`
 	PositionMs int64   `json:"positionMs"`
-}
-
-// ProvisionalMatch defines model for ProvisionalMatch.
-type ProvisionalMatch struct {
-	// Alone The person is the only provisional performer of at least one resolved video.
-	Alone bool `json:"alone"`
-
-	// CoPerformers Other provisional performers sharing a resolved video with the person, in ID order.
-	CoPerformers []int64 `json:"coPerformers"`
-	PersonId     int64   `json:"personId"`
-
-	// SimilarTo personIds whose faces reach the merge threshold, most similar first.
-	SimilarTo []int64 `json:"similarTo"`
-}
-
-// ProvisionalMatchRequest defines model for ProvisionalMatchRequest.
-type ProvisionalMatchRequest struct {
-	// PersonIds The people being added, whose faces similarTo compares.
-	PersonIds []int64 `json:"personIds"`
-
-	// SmartFolderIds Smart-folder IDs resolved to their current member videos, as in VideoEditRequest.
-	SmartFolderIds *[]int64 `json:"smartFolderIds,omitempty"`
-
-	// VideoIds Video IDs to read. May be empty when smartFolderIds is not.
-	VideoIds []int64 `json:"videoIds"`
-}
-
-// ProvisionalMatches defines model for ProvisionalMatches.
-type ProvisionalMatches struct {
-	Items []ProvisionalMatch `json:"items"`
 }
 
 // RejectedTagNameList defines model for RejectedTagNameList.
@@ -7361,18 +6002,6 @@ type RootFolder struct {
 type RootFolderListing struct {
 	// Folders Registered media folders in natural-name order.
 	Folders []RootFolder `json:"folders"`
-}
-
-// RunThumbnailEditRequest defines model for RunThumbnailEditRequest.
-type RunThumbnailEditRequest struct {
-	// Mask PNG matching the frame dimensions, with painted pixels opaque white and all others opaque black; omission selects the whole frame.
-	Mask *openapi_types.File `json:"mask,omitempty"`
-
-	// Prompt Owner's instruction; when omitted with a painted mask, use vv's default instruction.
-	Prompt *string `json:"prompt,omitempty"`
-
-	// Reference Reference image: PNG, JPEG or WebP up to 20 MiB; omission selects a workflow without a reference image.
-	Reference *openapi_types.File `json:"reference,omitempty"`
 }
 
 // Scan Latest import status, shared by the bottom-right indicator and Settings.
@@ -7559,17 +6188,6 @@ type SetMediaFolderEnabledRequest struct {
 	Enabled bool `json:"enabled"`
 }
 
-// SetWorkInfoPluginEnabledRequest defines model for SetWorkInfoPluginEnabledRequest.
-type SetWorkInfoPluginEnabledRequest struct {
-	Enabled bool `json:"enabled"`
-}
-
-// SetWorkInfoPluginSettingsRequest defines model for SetWorkInfoPluginSettingsRequest.
-type SetWorkInfoPluginSettingsRequest struct {
-	// Values Map of keys to new values; null deletes a value, omitted keys remain unchanged.
-	Values map[string]*string `json:"values"`
-}
-
 // SetupRequest defines model for SetupRequest.
 type SetupRequest struct {
 	// Password 1–1024 bytes
@@ -7577,73 +6195,6 @@ type SetupRequest struct {
 
 	// Username 1–128 characters, without control characters or surrounding whitespace
 	Username string `json:"username"`
-}
-
-// SimilarPerson defines model for SimilarPerson.
-type SimilarPerson struct {
-	// FaceCount The person's appearances that are not dropped.
-	FaceCount int `json:"faceCount"`
-
-	// FirstSeenTitle The title of the video of the person's first appearance; absent without appearances.
-	FirstSeenTitle *string `json:"firstSeenTitle,omitempty"`
-
-	// Person One person.
-	Person Person `json:"person"`
-
-	// SampleAppearanceIds Up to four of the person's appearances with a crop, latest first.
-	SampleAppearanceIds []int64 `json:"sampleAppearanceIds"`
-
-	// Similarity Cosine similarity, from -1 to 1, of the compared faces to the person.
-	Similarity float64 `json:"similarity"`
-}
-
-// SimilarPersonList defines model for SimilarPersonList.
-type SimilarPersonList struct {
-	Items []SimilarPerson `json:"items"`
-}
-
-// SkippedPersonReason Apply skip reason: invalid values fail validation; too_many entries exceed the limits after existing entries; taken external IDs are held by another person.
-type SkippedPersonReason string
-
-// SkippedPersonValue defines model for SkippedPersonValue.
-type SkippedPersonValue struct {
-	// HolderName Name of the person holding the external ID; only for taken.
-	HolderName *string `json:"holderName,omitempty"`
-
-	// Item One applicable part of a fetched person; a profile item is one profile property.
-	Item PersonPluginItem `json:"item"`
-
-	// Reason Apply skip reason: invalid values fail validation; too_many entries exceed the limits after existing entries; taken external IDs are held by another person.
-	Reason SkippedPersonReason `json:"reason"`
-
-	// Value Value shown in the comparison: the profile value, the name, or source: value.
-	Value string `json:"value"`
-}
-
-// SkippedTag defines model for SkippedTag.
-type SkippedTag struct {
-	Name string `json:"name"`
-
-	// Reason Tag skip reason: rejected names were previously rejected; invalid names fail tag-name validation.
-	Reason SkippedTagReason `json:"reason"`
-}
-
-// SkippedTagReason Tag skip reason: rejected names were previously rejected; invalid names fail tag-name validation.
-type SkippedTagReason string
-
-// SkippedWorkInfoReason Apply skip reason: invalid values fail field validation; too_many entries exceed limits after existing entries; ambiguous people/organizations match multiple entities.
-type SkippedWorkInfoReason string
-
-// SkippedWorkInfoValue defines model for SkippedWorkInfoValue.
-type SkippedWorkInfoValue struct {
-	// Field Fetched fields applicable to the video, in comparison-row order.
-	Field WorkInfoField `json:"field"`
-
-	// Reason Apply skip reason: invalid values fail field validation; too_many entries exceed limits after existing entries; ambiguous people/organizations match multiple entities.
-	Reason SkippedWorkInfoReason `json:"reason"`
-
-	// Value Value shown in the comparison: date, URL, name, source: value, or the first 100 description characters. A profile value is name: property value, such as Hanako: heightCm 1000.
-	Value string `json:"value"`
 }
 
 // SmartFolderCards GET /api/smart-folders/cards response.
@@ -7849,22 +6400,6 @@ type SmartRuleRefName struct {
 // SmartRuleRefNameKind defines model for SmartRuleRefName.Kind.
 type SmartRuleRefNameKind string
 
-// StartAutoTaggingRequest defines model for StartAutoTaggingRequest.
-type StartAutoTaggingRequest struct {
-	Scope StartAutoTaggingRequestScope `json:"scope"`
-}
-
-// StartAutoTaggingRequestScope defines model for StartAutoTaggingRequest.Scope.
-type StartAutoTaggingRequestScope string
-
-// StartFaceRecognitionRequest defines model for StartFaceRecognitionRequest.
-type StartFaceRecognitionRequest struct {
-	Scope StartFaceRecognitionRequestScope `json:"scope"`
-}
-
-// StartFaceRecognitionRequestScope defines model for StartFaceRecognitionRequest.Scope.
-type StartFaceRecognitionRequestScope string
-
 // StartRescanRequest defines model for StartRescanRequest.
 type StartRescanRequest struct {
 	// FolderId Required with scope folder and refused otherwise: a media folder's id.
@@ -7875,21 +6410,6 @@ type StartRescanRequest struct {
 
 	// VideoId Required with scope video and refused otherwise: a video's id.
 	VideoId *int64 `json:"videoId,omitempty"`
-}
-
-// StartThumbnailEditFromImageRequest defines model for StartThumbnailEditFromImageRequest.
-type StartThumbnailEditFromImageRequest struct {
-	// Image Starting image: PNG, JPEG or WebP, at most 20 MiB and 8192 × 8192 pixels.
-	Image openapi_types.File `json:"image"`
-}
-
-// StartThumbnailEditRequest defines model for StartThumbnailEditRequest.
-type StartThumbnailEditRequest struct {
-	// PositionMs Required only for frame: frame position in milliseconds, nonnegative and below duration. Ignored for thumbnail.
-	PositionMs *int64 `json:"positionMs,omitempty"`
-
-	// Source Editing source: frame uses the selected video frame; thumbnail uses the current thumbnail; image uses an image sent to startThumbnailEditFromImage and is refused by startThumbnailEdit.
-	Source ThumbnailEditSource `json:"source"`
 }
 
 // SubtitleTrack defines model for SubtitleTrack.
@@ -8095,73 +6615,6 @@ type TagTallies struct {
 	Unused int `json:"unused"`
 }
 
-// ThumbnailEdit defines model for ThumbnailEdit.
-type ThumbnailEdit struct {
-	// ElapsedMs Milliseconds since submission, frozen at completion for finished runs; omitted in ready state.
-	ElapsedMs *int64 `json:"elapsedMs,omitempty"`
-
-	// Error Failure reason and provider message; failed only.
-	Error *ThumbnailEditError `json:"error,omitempty"`
-
-	// FrameHeight Frame height in pixels.
-	FrameHeight int `json:"frameHeight"`
-
-	// FrameUrl Frame PNG at GET /api/thumbnail-edits/{editId}/frame.
-	FrameUrl string `json:"frameUrl"`
-
-	// FrameWidth Frame width in pixels; draw the mask at these dimensions.
-	FrameWidth int `json:"frameWidth"`
-
-	// Id Session identifier.
-	Id string `json:"id"`
-
-	// PositionMs Source frame position in milliseconds: selected, specified, automatic, or zero when falling back to the start. Omitted when starting from a saved original image.
-	PositionMs *int64 `json:"positionMs,omitempty"`
-
-	// Progress Provider-reported step progress; omitted if unreported.
-	Progress *ThumbnailEditProgress `json:"progress,omitempty"`
-
-	// ResultUrl Output image at GET /api/thumbnail-edits/{editId}/result; succeeded only.
-	ResultUrl *string `json:"resultUrl,omitempty"`
-
-	// Source Editing source: frame uses the selected video frame; thumbnail uses the current thumbnail; image uses an image sent to startThumbnailEditFromImage and is refused by startThumbnailEdit.
-	Source ThumbnailEditSource `json:"source"`
-
-	// State Editing session state.
-	State   ThumbnailEditState `json:"state"`
-	VideoId int64              `json:"videoId"`
-}
-
-// ThumbnailEditError Failure reason and provider message; failed only.
-type ThumbnailEditError struct {
-	// Message Provider message for node/run errors or missing resources; omitted when absent.
-	Message *string `json:"message,omitempty"`
-
-	// Reason Run failure reason.
-	Reason ThumbnailEditFailure `json:"reason"`
-}
-
-// ThumbnailEditFailure Run failure reason.
-type ThumbnailEditFailure string
-
-// ThumbnailEditProgress Provider-reported step progress; omitted if unreported.
-type ThumbnailEditProgress struct {
-	Max   int `json:"max"`
-	Value int `json:"value"`
-}
-
-// ThumbnailEditReadiness defines model for ThumbnailEditReadiness.
-type ThumbnailEditReadiness struct {
-	// Connection Whether ComfyUI settings are saved, regardless of connection test success.
-	Connection bool `json:"connection"`
-}
-
-// ThumbnailEditSource Editing source: frame uses the selected video frame; thumbnail uses the current thumbnail; image uses an image sent to startThumbnailEditFromImage and is refused by startThumbnailEdit.
-type ThumbnailEditSource string
-
-// ThumbnailEditState Editing session state.
-type ThumbnailEditState string
-
 // ThumbnailPositionUpdate defines model for ThumbnailPositionUpdate.
 type ThumbnailPositionUpdate struct {
 	// PositionMs Thumbnail frame position in milliseconds; null clears it and restores the automatic position.
@@ -8208,41 +6661,6 @@ type UpdateAutoImportSettingsRequest struct {
 	Enabled bool `json:"enabled"`
 }
 
-// UpdateAutoTaggingSettingsRequest defines model for UpdateAutoTaggingSettingsRequest.
-type UpdateAutoTaggingSettingsRequest struct {
-	AfterImport bool `json:"afterImport"`
-	Enabled     bool `json:"enabled"`
-
-	// TentativeThreshold Greater than zero and at most threshold; equal values disable tentative assignment.
-	TentativeThreshold float64 `json:"tentativeThreshold"`
-
-	// Threshold Greater than zero and at most one.
-	Threshold float64 `json:"threshold"`
-}
-
-// UpdateComfyUISettingsRequest defines model for UpdateComfyUISettingsRequest.
-type UpdateComfyUISettingsRequest struct {
-	// ApiKey Comfy Cloud API key; omission preserves the stored key, an empty string deletes it.
-	ApiKey *string `json:"apiKey,omitempty"`
-
-	// Model Thumbnail editing model, selecting a bundled workflow set: flux2_klein_4b is FLUX.2 [klein] 4B (default); qwen_image_edit_2511 uses Qwen-Image-Edit-2511 with the four-step Lightning LoRA.
-	Model *ComfyUIModel `json:"model,omitempty"`
-
-	// Provider ComfyUI provider: self_hosted for the owner's instance, cloud for Comfy Cloud.
-	Provider ComfyUIProvider `json:"provider"`
-
-	// Url Required for self_hosted: HTTP or HTTPS base URL.
-	Url *string `json:"url,omitempty"`
-}
-
-// UpdateFaceRecognitionSettingsRequest defines model for UpdateFaceRecognitionSettingsRequest.
-type UpdateFaceRecognitionSettingsRequest struct {
-	Enabled bool `json:"enabled"`
-
-	// Recognizer sface_int8 or arcface_r50; another value returns 400 invalid_request.
-	Recognizer string `json:"recognizer"`
-}
-
 // UpdateMediaFolderRequest defines model for UpdateMediaFolderRequest.
 type UpdateMediaFolderRequest struct {
 	Path    string `json:"path"`
@@ -8271,12 +6689,6 @@ type UpdatePeerAddressRequest struct {
 	Address string `json:"address"`
 }
 
-// UpdatePluginProxySettingsRequest defines model for UpdatePluginProxySettingsRequest.
-type UpdatePluginProxySettingsRequest struct {
-	// Url URL to save, following PluginProxySettings.url; empty string disables the proxy
-	Url string `json:"url"`
-}
-
 // UpdateTranscodingSettingsRequest defines model for UpdateTranscodingSettingsRequest.
 type UpdateTranscodingSettingsRequest struct {
 	// VideoEncoder Owner-selected live encoder. auto tries available hardware in nvenc, qsv, vaapi, videotoolbox order, falling back to software.
@@ -8286,6 +6698,13 @@ type UpdateTranscodingSettingsRequest struct {
 // UpdateVersionJudgingSettingsRequest defines model for UpdateVersionJudgingSettingsRequest.
 type UpdateVersionJudgingSettingsRequest struct {
 	Enabled bool `json:"enabled"`
+}
+
+// UpdateWebhookRequest defines model for UpdateWebhookRequest.
+type UpdateWebhookRequest struct {
+	Enabled bool           `json:"enabled"`
+	Events  []WebhookEvent `json:"events"`
+	Url     string         `json:"url"`
 }
 
 // UploadPersonImageRequest defines model for UploadPersonImageRequest.
@@ -8301,12 +6720,6 @@ type UploadThumbnailImageRequest struct {
 
 	// Image Thumbnail image: PNG, JPEG or static WebP, at most 64 MiB and 120 million pixels.
 	Image openapi_types.File `json:"image"`
-}
-
-// UploadWorkInfoPluginRequest defines model for UploadWorkInfoPluginRequest.
-type UploadWorkInfoPluginRequest struct {
-	// Module Work-info plugin WebAssembly module, up to 16 MiB; retain the uploaded filename.
-	Module openapi_types.File `json:"module"`
 }
 
 // VersionCandidate Pair of potentially identical videos.
@@ -8508,9 +6921,6 @@ type Video struct {
 	Height *int  `json:"height,omitempty"`
 	Id     int64 `json:"id"`
 
-	// LinkFetch The fetch started when a virtual video was created from a link; owner-only.
-	LinkFetch *VirtualLinkFetch `json:"linkFetch,omitempty"`
-
 	// Location Representative location, only in GET /api/videos/{id}.
 	Location *VideoLocation `json:"location,omitempty"`
 
@@ -8548,7 +6958,7 @@ type Video struct {
 	// Tags Assigned tags in natural-name order (domain.CompareNatural), then ID, including folder-derived assignments. Empty when none, and always empty for guests.
 	Tags []VideoTag `json:"tags"`
 
-	// ThumbnailImage Applied thumbnail image source: generated for ComfyUI output, uploaded for an uploaded image. Included only while applied and for owners.
+	// ThumbnailImage Applied thumbnail image source: generated for one made by an earlier version, uploaded for an uploaded image. Included only while applied and for owners.
 	ThumbnailImage *VideoThumbnailImage `json:"thumbnailImage,omitempty"`
 
 	// ThumbnailPositionMs Thumbnail frame position in milliseconds; included only when set and for owners.
@@ -8592,7 +7002,7 @@ type VideoProbeState string
 // VideoSeekThumbnailState Seek-thumbnail state, only in GET /api/videos/{id} under the same conditions as seekThumbnailUrl. done means a complete sprite; pending means queued or generating, including missing done assets queued for regeneration; failed means retries exhausted.
 type VideoSeekThumbnailState string
 
-// VideoThumbnailImage Applied thumbnail image source: generated for ComfyUI output, uploaded for an uploaded image. Included only while applied and for owners.
+// VideoThumbnailImage Applied thumbnail image source: generated for one made by an earlier version, uploaded for an uploaded image. Included only while applied and for owners.
 type VideoThumbnailImage string
 
 // VideoThumbnailState defines model for Video.ThumbnailState.
@@ -8626,48 +7036,6 @@ type VideoCardCredits struct {
 type VideoChanged struct {
 	// Id Identifier of the video whose state changed.
 	Id int64 `json:"id"`
-}
-
-// VideoCodeEditItem defines model for VideoCodeEditItem.
-type VideoCodeEditItem struct {
-	// Code The new code, with WorkInfo.code's rules: trimmed, 1–100 code points, no control characters.
-	Code string `json:"code"`
-
-	// ContentVersion The row's video.contentVersion from summarizeVideoCodeEdits; another value returns 409 content_changed, as when SQLite reused a deleted video's ID.
-	ContentVersion string `json:"contentVersion"`
-
-	// VideoId The row's shown video; a bundle member writes its bundle's key.
-	VideoId int64 `json:"videoId"`
-}
-
-// VideoCodeEditRequest defines model for VideoCodeEditRequest.
-type VideoCodeEditRequest struct {
-	// Items One item per row to write. A videoId listed twice, or two items on one user-data key, returns 400 invalid_request.
-	Items []VideoCodeEditItem `json:"items"`
-}
-
-// VideoCodeEditResponse defines model for VideoCodeEditResponse.
-type VideoCodeEditResponse struct {
-	// Applied Number of user-data keys whose code changed; a key that already had the item's code is not counted.
-	Applied int `json:"applied"`
-
-	// Remote The read VVMDMs' part of an operation over a selection, present when the operation had a part there: ids at or above 2^40, or videos of a read VVMDM matching a smart folder. The local part is applied first, then each link's part in slot order; a part that is applied stays applied when a later one fails.
-	Remote *RemoteSelectionResult `json:"remote,omitempty"`
-}
-
-// VideoCodeEditRow defines model for VideoCodeEditRow.
-type VideoCodeEditRow struct {
-	// Code The key's current code; absent when it has none.
-	Code *string `json:"code,omitempty"`
-
-	// Video Guest responses omit location, progress, probeError, fileTitle, displayName, thumbnailPositionMs, thumbnailImage, cardCredits and every workInfo field but description and urls, and return empty tags. A virtual video omits location, folder, fileTitle, durationMs, media fields, previewUrl, seekThumbnailUrl, versions and mediaInfo.
-	Video Video `json:"video"`
-}
-
-// VideoCodeEditSummary defines model for VideoCodeEditSummary.
-type VideoCodeEditSummary struct {
-	// Rows One row per user-data key, in the order the resolved videos were first listed.
-	Rows []VideoCodeEditRow `json:"rows"`
 }
 
 // VideoCreditEdit Changes one role on every target: remove drops the IDs, then add appends the IDs a video lacks after its own credits of the role. Together they hold at least one ID, each ID once.
@@ -8717,26 +7085,6 @@ type VideoEditDateCount struct {
 	Kind WorkDateKind `json:"kind"`
 }
 
-// VideoEditMerge defines model for VideoEditMerge.
-type VideoEditMerge struct {
-	// Into The person the sources are merged into.
-	Into int64 `json:"into"`
-
-	// SourceIds Provisional people to merge into into.
-	SourceIds []int64 `json:"sourceIds"`
-}
-
-// VideoEditMerged defines model for VideoEditMerged.
-type VideoEditMerged struct {
-	Into int64 `json:"into"`
-
-	// PersonId The merged provisional person, which no longer exists.
-	PersonId int64 `json:"personId"`
-
-	// UndoActivityId The face_merge entry undoActivity takes back; absent when the person held an external ID, which the undo cannot restore.
-	UndoActivityId *int64 `json:"undoActivityId,omitempty"`
-}
-
 // VideoEditOrganizationCount defines model for VideoEditOrganizationCount.
 type VideoEditOrganizationCount struct {
 	Count int `json:"count"`
@@ -8770,9 +7118,6 @@ type VideoEditRequest struct {
 	// Dates At most one entry per kind.
 	Dates *[]VideoDateEdit `json:"dates,omitempty"`
 
-	// Merges Provisional people to merge into a person, at most one entry per into person; a source listed twice, or equal to an into, returns 400 work_info_duplicate at its field.
-	Merges *[]VideoEditMerge `json:"merges,omitempty"`
-
 	// Public True makes the videos public, false private; omit to keep each video's visibility.
 	Public *bool `json:"public,omitempty"`
 
@@ -8789,14 +7134,8 @@ type VideoEditResponse struct {
 	// Applied Number of resolved videos currently in the library that any part changed.
 	Applied int `json:"applied"`
 
-	// Merged The merges applied, in request order; absent without merges.
-	Merged *[]VideoEditMerged `json:"merged,omitempty"`
-
 	// Remote The read VVMDMs' part of an operation over a selection, present when the operation had a part there: ids at or above 2^40, or videos of a read VVMDM matching a smart folder. The local part is applied first, then each link's part in slot order; a part that is applied stays applied when a later one fails.
 	Remote *RemoteSelectionResult `json:"remote,omitempty"`
-
-	// SkippedPersonIds Merge sources that no longer existed or had been named, in request order; absent when none.
-	SkippedPersonIds *[]int64 `json:"skippedPersonIds,omitempty"`
 
 	// Tags The tags of tags.add as resolved, in request order without repeats.
 	Tags []TagRef `json:"tags"`
@@ -8820,32 +7159,6 @@ type VideoEncoder string
 
 // VideoEncoderChoice Owner-selected live encoder. auto tries available hardware in nvenc, qsv, vaapi, videotoolbox order, falling back to software.
 type VideoEncoderChoice string
-
-// VideoFaceAppearance One main person of the video.
-type VideoFaceAppearance struct {
-	AppearanceId int64 `json:"appearanceId"`
-
-	// HasCrop True when getFaceAppearanceCrop has a face to return.
-	HasCrop bool `json:"hasCrop"`
-
-	// ImageRevision Present only when the person has a face; changes with every change of the face and is never reused. Load the face from /api/people/{id}/image?v={imageRevision}.
-	ImageRevision *PersonImageRevision `json:"imageRevision,omitempty"`
-
-	// Person Reference to one person or organization; name is its current name, "" for a provisional person.
-	Person CreditRef `json:"person"`
-
-	// Spans When the person is on screen, in seconds, in order and without overlaps.
-	Spans []FaceAppearanceSpan `json:"spans"`
-}
-
-// VideoFaceAppearanceList defines model for VideoFaceAppearanceList.
-type VideoFaceAppearanceList struct {
-	// Analysed True when the face analysis of the video's content key is done.
-	Analysed bool `json:"analysed"`
-
-	// Items Empty while analysed is false.
-	Items []VideoFaceAppearance `json:"items"`
-}
 
 // VideoFolder Containing folder for the displayed location in video lists, representative location in GET /api/videos/{id}, problem location in ScanIssue, or active file in ScanActivity; omitted outside registered folders. For automatic LibraryGroup.folder and Video.group.folder, identifies the group folder itself.
 type VideoFolder struct {
@@ -8938,9 +7251,6 @@ type VideoTag struct {
 
 	// Tentative Whether the tag is tentative, even when assigned only through a folder.
 	Tentative bool `json:"tentative"`
-
-	// Unconfirmed Unconfirmed assignment suggested by the intermediate auto-tagging confidence band; returned only when true and not also folder-derived. See docs/design-docs/auto-tagging.md.
-	Unconfirmed *bool `json:"unconfirmed,omitempty"`
 }
 
 // VideoTagEdit defines model for VideoTagEdit.
@@ -9048,25 +7358,12 @@ type VideoVisibilityResponse struct {
 	Remote *RemoteSelectionResult `json:"remote,omitempty"`
 }
 
-// VirtualLinkFetch The fetch started when a virtual video was created from a link; owner-only.
-type VirtualLinkFetch struct {
-	// Failure Why a failed fetch failed, for the owner to read.
-	Failure *string `json:"failure,omitempty"`
-
-	// Plugin Name of the plugin that ran last; absent when no plugin handled the link.
-	Plugin *string               `json:"plugin,omitempty"`
-	State  VirtualLinkFetchState `json:"state"`
-}
-
-// VirtualLinkFetchState defines model for VirtualLinkFetch.State.
-type VirtualLinkFetchState string
-
 // VirtualVideoCreate A title, a url or both; the title is required without a url.
 type VirtualVideoCreate struct {
 	// Title Title; follows the display-name rules and must not be empty after trimming unless url is set.
 	Title *string `json:"title,omitempty"`
 
-	// Url The video's link, http or https, at most 2048 characters; its fetch fills the empty fields.
+	// Url The video's link, http or https, at most 2048 characters.
 	Url *string `json:"url,omitempty"`
 }
 
@@ -9120,6 +7417,39 @@ type WatchHistoryPage struct {
 // WatchState unwatched without a started position, watched when complete, otherwise inProgress.
 type WatchState string
 
+// Webhook One webhook receiver, without its signing key.
+type Webhook struct {
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Enabled False after the owner switched it off or the receiver answered 410 Gone.
+	Enabled bool           `json:"enabled"`
+	Events  []WebhookEvent `json:"events"`
+	Id      int64          `json:"id"`
+
+	// LastDelivery The latest attempt since VVMDM started; null without one.
+	LastDelivery *WebhookDelivery `json:"lastDelivery"`
+	Url          string           `json:"url"`
+}
+
+// WebhookDelivery defines model for WebhookDelivery.
+type WebhookDelivery struct {
+	At time.Time `json:"at"`
+
+	// Delivered Whether the receiver answered 2xx.
+	Delivered bool `json:"delivered"`
+
+	// Status HTTP status of the answer; null when none arrived.
+	Status *int `json:"status"`
+}
+
+// WebhookEvent A video entered the external API's video list, changed there or left it. An update is an edit of the display name, tags, visibility, thumbnail or work information, or new content of the same video.
+type WebhookEvent string
+
+// WebhookList defines model for WebhookList.
+type WebhookList struct {
+	Items []Webhook `json:"items"`
+}
+
 // WorkDate defines model for WorkDate.
 type WorkDate struct {
 	// Date YYYY, YYYY-MM or YYYY-MM-DD; a full date must be calendar-valid.
@@ -9158,160 +7488,6 @@ type WorkInfo struct {
 	Urls []string `json:"urls"`
 }
 
-// WorkInfoCandidate One text-only search candidate without images.
-type WorkInfoCandidate struct {
-	// Detail One-line description distinguishing the candidate.
-	Detail *string `json:"detail,omitempty"`
-
-	// Id Work ID: 1-200 characters after trimming; selecting the candidate passes it unchanged as the fetch id.
-	Id    string `json:"id"`
-	Title string `json:"title"`
-
-	// Url HTTP or HTTPS work-page URL, displayed as a link only and not passed to fetch.
-	Url string `json:"url"`
-}
-
-// WorkInfoFetch Fetch result held in memory.
-type WorkInfoFetch struct {
-	// Code Trimmed product code; absent if omitted by the plugin. Invalid values remain in the result but are skipped when applying.
-	Code *string `json:"code,omitempty"`
-
-	// Covers Readable fetched covers in the plugin's order, at most 5; read each through getWorkInfoFetchCover at its index. [] when none.
-	Covers []WorkInfoFetchedCover `json:"covers"`
-
-	// Dates Kind order: release, recorded, published; [] when empty.
-	Dates []WorkInfoFetchedDate `json:"dates"`
-
-	// Description Trimmed description; absent if omitted by the plugin.
-	Description *string `json:"description,omitempty"`
-
-	// ExpiresAt Result expiration timestamp in Unix seconds.
-	ExpiresAt int64 `json:"expiresAt"`
-
-	// ExternalIds Video external IDs in fetched order; [] when empty.
-	ExternalIds []ExternalId `json:"externalIds"`
-
-	// FetchId Result identifier used when applying it.
-	FetchId string `json:"fetchId"`
-
-	// Organizations Role order, then fetched order within each role; [] when empty.
-	Organizations []WorkInfoFetchedOrganization `json:"organizations"`
-
-	// People Role order, then fetched order within each role; [] when empty.
-	People []WorkInfoFetchedPerson `json:"people"`
-
-	// Tags Fetched tag names; may be empty.
-	Tags []string `json:"tags"`
-
-	// Title Title passing display-name validation; absent if omitted by the plugin or invalid.
-	Title *string `json:"title,omitempty"`
-
-	// Urls Fetched order; [] when empty.
-	Urls []string `json:"urls"`
-}
-
-// WorkInfoFetchApplied defines model for WorkInfoFetchApplied.
-type WorkInfoFetchApplied struct {
-	// LinkedPeople Distinct ids of the people the chosen entries were linked to, in fetched order; [] when none.
-	LinkedPeople []int64 `json:"linkedPeople"`
-
-	// Skipped Skipped values for selected fields other than title and tags, in field order then fetched order.
-	Skipped []SkippedWorkInfoValue `json:"skipped"`
-
-	// SkippedTags Unattached tag names in fetched-result order.
-	SkippedTags []SkippedTag `json:"skippedTags"`
-
-	// Video Guest responses omit location, progress, probeError, fileTitle, displayName, thumbnailPositionMs, thumbnailImage, cardCredits and every workInfo field but description and urls, and return empty tags. A virtual video omits location, folder, fileTitle, durationMs, media fields, previewUrl, seekThumbnailUrl, versions and mediaInfo.
-	Video Video `json:"video"`
-}
-
-// WorkInfoFetchRequest Exactly one of id and link.
-type WorkInfoFetchRequest struct {
-	// Id Work ID, such as a product code: 1-200 characters after trimming. Even URL-shaped values pass unchanged as IDs; the plugin builds request URLs.
-	Id *string `json:"id,omitempty"`
-
-	// Link An http or https link one of the plugin's domains matches; the plugin fetches by url.
-	Link *string `json:"link,omitempty"`
-
-	// PluginId Approved plugin.
-	PluginId int64 `json:"pluginId"`
-}
-
-// WorkInfoFetchedCover A fetched cover's dimensions; covers omitted, unavailable or not PNG, JPEG or static WebP are left out.
-type WorkInfoFetchedCover struct {
-	Height int `json:"height"`
-	Width  int `json:"width"`
-}
-
-// WorkInfoFetchedDate defines model for WorkInfoFetchedDate.
-type WorkInfoFetchedDate struct {
-	// Date Plugin-provided date; invalid formats remain in the result but are skipped when applying.
-	Date string `json:"date"`
-
-	// Kind Date kind.
-	Kind WorkDateKind `json:"kind"`
-}
-
-// WorkInfoFetchedOrganization defines model for WorkInfoFetchedOrganization.
-type WorkInfoFetchedOrganization struct {
-	ExternalIds []ExternalId  `json:"externalIds"`
-	Match       WorkInfoMatch `json:"match"`
-
-	// Name Plugin-provided name.
-	Name string `json:"name"`
-
-	// Profile Plugin-provided profile values that pass validation; omitted when none. Applying the organization's role fills only the linked organization's empty fields.
-	Profile *OrganizationProfile `json:"profile,omitempty"`
-
-	// Role Organization role in a video.
-	Role WorkOrganizationRole `json:"role"`
-}
-
-// WorkInfoFetchedPerson defines model for WorkInfoFetchedPerson.
-type WorkInfoFetchedPerson struct {
-	ExternalIds []ExternalId `json:"externalIds"`
-
-	// HasImage Present and true when VV kept an image for this person, served by getWorkInfoFetchPersonImage at its index.
-	HasImage *bool         `json:"hasImage,omitempty"`
-	Match    WorkInfoMatch `json:"match"`
-
-	// Name Plugin-provided name.
-	Name string `json:"name"`
-
-	// Profile Plugin-provided profile values that pass validation; omitted when none. Applying the person's role fills only the linked person's empty fields.
-	Profile *PersonProfile `json:"profile,omitempty"`
-
-	// Role Person role in a video.
-	Role WorkPersonRole `json:"role"`
-}
-
-// WorkInfoField Fetched fields applicable to the video, in comparison-row order.
-type WorkInfoField string
-
-// WorkInfoFillTarget defines model for WorkInfoFillTarget.
-type WorkInfoFillTarget struct {
-	// Query The work code, or the title without one; it may exceed searchWorkInfo's 200 characters.
-	Query string `json:"query"`
-
-	// Title The video's title as the owner sees it.
-	Title   string `json:"title"`
-	VideoId int64  `json:"videoId"`
-}
-
-// WorkInfoFillTargetList defines model for WorkInfoFillTargetList.
-type WorkInfoFillTargetList struct {
-	Targets []WorkInfoFillTarget `json:"targets"`
-}
-
-// WorkInfoFillTargetsRequest defines model for WorkInfoFillTargetsRequest.
-type WorkInfoFillTargetsRequest struct {
-	// SmartFolderIds Smart-folder IDs resolved at request time to their current member videos and added to videoIds, as in VideoTagsSummaryRequest. Missing folders are ignored.
-	SmartFolderIds *[]int64 `json:"smartFolderIds,omitempty"`
-
-	// VideoIds Video IDs to fill. May be empty when smartFolderIds is not.
-	VideoIds []int64 `json:"videoIds"`
-}
-
 // WorkInfoInput Full work-info replacement with the seven WorkInfo properties; each may be omitted or null, either of which clears it.
 type WorkInfoInput struct {
 	Code          *string                  `json:"code,omitempty"`
@@ -9321,171 +7497,6 @@ type WorkInfoInput struct {
 	Organizations *[]WorkOrganizationInput `json:"organizations,omitempty"`
 	People        *[]WorkPersonInput       `json:"people,omitempty"`
 	Urls          *[]string                `json:"urls,omitempty"`
-}
-
-// WorkInfoMatch defines model for WorkInfoMatch.
-type WorkInfoMatch struct {
-	// Id Matched entity, only when state is existing.
-	Id *int64 `json:"id,omitempty"`
-
-	// Name Matched entity's current name, only when state is existing.
-	Name *string `json:"name,omitempty"`
-
-	// State Fetched person/organization match: existing identifies one entity, new creates an unmatched entity on apply, ambiguous matches multiple entities and is skipped.
-	State WorkInfoMatchState `json:"state"`
-}
-
-// WorkInfoMatchState Fetched person/organization match: existing identifies one entity, new creates an unmatched entity on apply, ambiguous matches multiple entities and is skipped.
-type WorkInfoMatchState string
-
-// WorkInfoOperation Plugin operation.
-type WorkInfoOperation string
-
-// WorkInfoPlugin One work-info or person plugin.
-type WorkInfoPlugin struct {
-	// Builtin True for the plugin VVMDM bundles, which cannot be replaced or deleted.
-	Builtin     bool    `json:"builtin"`
-	Description *string `json:"description,omitempty"`
-
-	// Digest Module SHA-256 in lowercase hexadecimal; send it back when approving.
-	Digest string `json:"digest"`
-
-	// Domains The link hosts the plugin fetches by url, in manifest order; empty when it declares none. The bundled plugin's only domain is *, which stands for every link.
-	Domains []string `json:"domains"`
-
-	// Enabled The owner's switch. A plugin that is off never runs, whatever its state; new plugins start on.
-	Enabled bool `json:"enabled"`
-
-	// FileName Uploaded filename.
-	FileName string `json:"fileName"`
-	Id       int64  `json:"id"`
-
-	// Kind work fetches a video's work information; person searches and fetches people by external ID.
-	Kind WorkInfoPluginKind `json:"kind"`
-
-	// LastRunAt Completion timestamp of the latest run whose output remains, in Unix seconds; absent when none remains.
-	LastRunAt *int64 `json:"lastRunAt,omitempty"`
-
-	// LinkRank 1-based place of a work-info plugin that declares domains in the order plugins are tried for a link; absent otherwise.
-	LinkRank *int `json:"linkRank,omitempty"`
-
-	// Name Manifest name; absent when the manifest could not be read.
-	Name *string `json:"name,omitempty"`
-
-	// Network Always true in protocol v1: plugins can access internet sites.
-	Network bool `json:"network"`
-
-	// Operations Manifest operations; empty for invalid plugins.
-	Operations []WorkInfoOperation `json:"operations"`
-
-	// Problem Reason the plugin cannot be approved.
-	Problem *WorkInfoPluginProblem `json:"problem,omitempty"`
-
-	// Settings Settings in declaration order; empty for invalid plugins.
-	Settings []WorkInfoPluginSetting `json:"settings"`
-
-	// Sources A person plugin's accepted external-ID sources in manifest order; empty for a work-info plugin.
-	Sources []string `json:"sources"`
-
-	// State Plugin state.
-	State WorkInfoPluginState `json:"state"`
-
-	// UpdatedAt Timestamp of the latest upload or approval change, in Unix seconds.
-	UpdatedAt int64   `json:"updatedAt"`
-	Version   *string `json:"version,omitempty"`
-}
-
-// WorkInfoPluginKind work fetches a video's work information; person searches and fetches people by external ID.
-type WorkInfoPluginKind string
-
-// WorkInfoPluginLastRun defines model for WorkInfoPluginLastRun.
-type WorkInfoPluginLastRun struct {
-	// Run Latest run's standard error.
-	Run *WorkInfoPluginRun `json:"run,omitempty"`
-}
-
-// WorkInfoPluginLinkOrder defines model for WorkInfoPluginLinkOrder.
-type WorkInfoPluginLinkOrder struct {
-	PluginIds []int64 `json:"pluginIds"`
-}
-
-// WorkInfoPluginList defines model for WorkInfoPluginList.
-type WorkInfoPluginList struct {
-	// Plugins Ordered by name, then filename.
-	Plugins []WorkInfoPlugin `json:"plugins"`
-}
-
-// WorkInfoPluginProblem Reason the plugin cannot be approved.
-type WorkInfoPluginProblem string
-
-// WorkInfoPluginRun Latest run's standard error.
-type WorkInfoPluginRun struct {
-	// Failure Run failure kind; busy is not retained because runs without an execution slot never start the module.
-	Failure *WorkInfoPluginRunFailure `json:"failure,omitempty"`
-
-	// Operation Plugin operation.
-	Operation WorkInfoOperation `json:"operation"`
-
-	// RanAt Run completion timestamp in Unix seconds.
-	RanAt int64 `json:"ranAt"`
-
-	// Stderr First 64 KiB of standard error, with secret setting values replaced by [secret]; empty if nothing was written.
-	Stderr string `json:"stderr"`
-
-	// Truncated Whether output beyond 64 KiB was discarded.
-	Truncated bool `json:"truncated"`
-}
-
-// WorkInfoPluginRunFailure Run failure kind; busy is not retained because runs without an execution slot never start the module.
-type WorkInfoPluginRunFailure string
-
-// WorkInfoPluginSetting One manifest setting and its availability; value appears only for nonsecret settings with a stored value.
-type WorkInfoPluginSetting struct {
-	// Default Manifest default used at runtime when no value is stored or the stored value is outside the current choices.
-	Default *string `json:"default,omitempty"`
-	Key     string  `json:"key"`
-	Label   string  `json:"label"`
-
-	// Options Manifest choices in declaration order; absent means free-text input.
-	Options  *[]string `json:"options,omitempty"`
-	Required bool      `json:"required"`
-	Secret   bool      `json:"secret"`
-
-	// Set Whether a value is stored.
-	Set bool `json:"set"`
-
-	// StaleValue Stored value outside the current choices, included only in that case. set remains true and value matches, but execution receives the default instead.
-	StaleValue *string `json:"staleValue,omitempty"`
-
-	// Value Stored value; never included for secret settings.
-	Value *string `json:"value,omitempty"`
-}
-
-// WorkInfoPluginState Plugin state.
-type WorkInfoPluginState string
-
-// WorkInfoSamePerson defines model for WorkInfoSamePerson.
-type WorkInfoSamePerson struct {
-	// At Position of a fetched performer in the result's people; it must also be in people.
-	At int `json:"at"`
-
-	// PersonId The unnamed performer of the video who is that fetched performer.
-	PersonId int64 `json:"personId"`
-}
-
-// WorkInfoSearchRequest defines model for WorkInfoSearchRequest.
-type WorkInfoSearchRequest struct {
-	// Query Search query: 1-200 characters after trimming.
-	Query string `json:"query"`
-}
-
-// WorkInfoSearchResult defines model for WorkInfoSearchResult.
-type WorkInfoSearchResult struct {
-	// Candidates First 50 candidates in plugin order.
-	Candidates []WorkInfoCandidate `json:"candidates"`
-
-	// Match Index in candidates of the one a selection fill takes by default: the first whose title or id equals the query ignoring case, width, spaces and punctuation, or the only candidate. Absent when none matches.
-	Match *int `json:"match,omitempty"`
 }
 
 // WorkOrganization defines model for WorkOrganization.
@@ -9566,17 +7577,8 @@ type CreditFavorite = bool
 // CreditLimit defines model for CreditLimit.
 type CreditLimit = int
 
-// CreditProvisional defines model for CreditProvisional.
-type CreditProvisional = bool
-
 // CreditQuery defines model for CreditQuery.
 type CreditQuery = string
-
-// FaceAppearanceId defines model for FaceAppearanceId.
-type FaceAppearanceId = int64
-
-// FaceCandidateOtherId defines model for FaceCandidateOtherId.
-type FaceCandidateOtherId = int64
 
 // FolderPath defines model for FolderPath.
 type FolderPath = string
@@ -9653,9 +7655,6 @@ type TagKindNameFilter = string
 // TagNameFilter defines model for TagNameFilter.
 type TagNameFilter = []string
 
-// ThumbnailEditId defines model for ThumbnailEditId.
-type ThumbnailEditId = string
-
 // VideoGroupContext defines model for VideoGroupContext.
 type VideoGroupContext = int64
 
@@ -9665,20 +7664,14 @@ type VideoId = int64
 // VideoSmartFolderContext defines model for VideoSmartFolderContext.
 type VideoSmartFolderContext = int64
 
-// VideoTagId defines model for VideoTagId.
-type VideoTagId = int64
-
 // WatchHistoryEntryId defines model for WatchHistoryEntryId.
 type WatchHistoryEntryId = int64
 
 // WatchStateFilter unwatched without a started position, watched when complete, otherwise inProgress.
 type WatchStateFilter = WatchState
 
-// WorkInfoFetchId defines model for WorkInfoFetchId.
-type WorkInfoFetchId = string
-
-// WorkInfoPluginId defines model for WorkInfoPluginId.
-type WorkInfoPluginId = int64
+// WebhookId defines model for WebhookId.
+type WebhookId = int64
 
 // Conflict defines model for Conflict.
 type Conflict = Error
@@ -9700,21 +7693,6 @@ type PeerUnreachable = Error
 
 // PersonImageTooLarge defines model for PersonImageTooLarge.
 type PersonImageTooLarge = Error
-
-// PluginBusy defines model for PluginBusy.
-type PluginBusy = Error
-
-// PluginFailed defines model for PluginFailed.
-type PluginFailed = Error
-
-// PluginTimedOut defines model for PluginTimedOut.
-type PluginTimedOut = Error
-
-// PluginTooLarge defines model for PluginTooLarge.
-type PluginTooLarge = Error
-
-// ProviderFailed defines model for ProviderFailed.
-type ProviderFailed = Error
 
 // ListActivityParams defines parameters for ListActivity.
 type ListActivityParams struct {
@@ -9976,9 +7954,6 @@ type ListOrganizationsParams struct {
 
 	// Favorite True keeps favorites, combined with q by AND, and total counts them.
 	Favorite *CreditFavorite `form:"favorite,omitempty" json:"favorite,omitempty"`
-
-	// Provisional People only: true keeps provisional people (no canonical name), false keeps named people; omit for both. Combined with q and favorite by AND, and total counts the matches. Any value on an organization list returns 400 invalid_request.
-	Provisional *CreditProvisional `form:"provisional,omitempty" json:"provisional,omitempty"`
 }
 
 // GetOrganizationImageParams defines parameters for GetOrganizationImage.
@@ -10003,39 +7978,12 @@ type ListPeopleParams struct {
 
 	// Favorite True keeps favorites, combined with q by AND, and total counts them.
 	Favorite *CreditFavorite `form:"favorite,omitempty" json:"favorite,omitempty"`
-
-	// Provisional People only: true keeps provisional people (no canonical name), false keeps named people; omit for both. Combined with q and favorite by AND, and total counts the matches. Any value on an organization list returns 400 invalid_request.
-	Provisional *CreditProvisional `form:"provisional,omitempty" json:"provisional,omitempty"`
 }
-
-// ListPersonAppearancesParams defines parameters for ListPersonAppearances.
-type ListPersonAppearancesParams struct {
-	// Sort newest (default), leastSimilar or mostSimilar
-	Sort *ListPersonAppearancesParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
-
-	// Cursor Opaque nextCursor from the previous response; ignored without limit
-	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
-
-	// Limit Page size; omit for all appearances without nextCursor
-	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
-}
-
-// ListPersonAppearancesParamsSort defines parameters for ListPersonAppearances.
-type ListPersonAppearancesParamsSort string
 
 // GetPersonImageParams defines parameters for GetPersonImage.
 type GetPersonImageParams struct {
 	// V imageRevision from Person or WorkPerson; ignored by the server
 	V *string `form:"v,omitempty" json:"v,omitempty"`
-}
-
-// ListSimilarPeopleParams defines parameters for ListSimilarPeople.
-type ListSimilarPeopleParams struct {
-	// AppearanceId Appearances of the person to compare; repeat for several
-	AppearanceId *[]int64 `form:"appearanceId,omitempty" json:"appearanceId,omitempty"`
-
-	// Limit At most this many people; default 8
-	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // ListPlaylistsParams defines parameters for ListPlaylists.
@@ -10375,9 +8323,6 @@ type ListWatchHistoryDatesParams struct {
 // UpdateAccountJSONRequestBody defines body for UpdateAccount for application/json ContentType.
 type UpdateAccountJSONRequestBody = UpdateAccountRequest
 
-// UndoActivityJSONRequestBody defines body for UndoActivity for application/json ContentType.
-type UndoActivityJSONRequestBody = ActivityUndoRequest
-
 // CreateApiTokenJSONRequestBody defines body for CreateApiToken for application/json ContentType.
 type CreateApiTokenJSONRequestBody = CreateAPITokenRequest
 
@@ -10399,17 +8344,11 @@ type LoginJSONRequestBody = LoginRequest
 // SetupAccountJSONRequestBody defines body for SetupAccount for application/json ContentType.
 type SetupAccountJSONRequestBody = SetupRequest
 
-// StartAutoTaggingJSONRequestBody defines body for StartAutoTagging for application/json ContentType.
-type StartAutoTaggingJSONRequestBody = StartAutoTaggingRequest
-
 // SetBackgroundPauseJSONRequestBody defines body for SetBackgroundPause for application/json ContentType.
 type SetBackgroundPauseJSONRequestBody = SetBackgroundPauseRequest
 
 // DeleteCollectionsJSONRequestBody defines body for DeleteCollections for application/json ContentType.
 type DeleteCollectionsJSONRequestBody = CollectionsDeleteRequest
-
-// StartFaceRecognitionJSONRequestBody defines body for StartFaceRecognition for application/json ContentType.
-type StartFaceRecognitionJSONRequestBody = StartFaceRecognitionRequest
 
 // UpdateFavoritesJSONRequestBody defines body for UpdateFavorites for application/json ContentType.
 type UpdateFavoritesJSONRequestBody = FavoritesRequest
@@ -10480,9 +8419,6 @@ type OrganizeReorderJSONRequestBody = OrganizeReorder
 // OrganizeUndoJSONRequestBody defines body for OrganizeUndo for application/json ContentType.
 type OrganizeUndoJSONRequestBody = OrganizeUndo
 
-// MatchPeerCreditsJSONRequestBody defines body for MatchPeerCredits for application/json ContentType.
-type MatchPeerCreditsJSONRequestBody = PeerCreditMatchRequest
-
 // UpdatePeerAddressJSONRequestBody defines body for UpdatePeerAddress for application/json ContentType.
 type UpdatePeerAddressJSONRequestBody = UpdatePeerAddressRequest
 
@@ -10498,17 +8434,11 @@ type PairPeerJSONRequestBody = PairPeerRequest
 // AcceptPairingJSONRequestBody defines body for AcceptPairing for application/json ContentType.
 type AcceptPairingJSONRequestBody = PairingRequest
 
-// ApplyPeerFetchedPersonJSONRequestBody defines body for ApplyPeerFetchedPerson for application/json ContentType.
-type ApplyPeerFetchedPersonJSONRequestBody = PeerFetchedPluginPerson
-
 // RankPeerRelatedJSONRequestBody defines body for RankPeerRelated for application/json ContentType.
 type RankPeerRelatedJSONRequestBody = PeerRelatedRequest
 
 // CountPeerRuleMatchesJSONRequestBody defines body for CountPeerRuleMatches for application/json ContentType.
 type CountPeerRuleMatchesJSONRequestBody = PeerRuleCountsRequest
-
-// ApplyPeerFetchedWorkInfoJSONRequestBody defines body for ApplyPeerFetchedWorkInfo for application/json ContentType.
-type ApplyPeerFetchedWorkInfoJSONRequestBody = PeerFetchedWorkInfo
 
 // ApplyPeerVocabularyJSONRequestBody defines body for ApplyPeerVocabulary for application/json ContentType.
 type ApplyPeerVocabularyJSONRequestBody = PeerVocabularyRequest
@@ -10519,23 +8449,11 @@ type CreatePersonJSONRequestBody = CreditInput
 // UpdatePersonJSONRequestBody defines body for UpdatePerson for application/json ContentType.
 type UpdatePersonJSONRequestBody = CreditPatch
 
-// MoveFaceAppearancesJSONRequestBody defines body for MoveFaceAppearances for application/json ContentType.
-type MoveFaceAppearancesJSONRequestBody = FaceAppearanceMoveRequest
-
-// SplitFaceAppearancesJSONRequestBody defines body for SplitFaceAppearances for application/json ContentType.
-type SplitFaceAppearancesJSONRequestBody = FaceAppearanceSplitRequest
-
 // UploadPersonImageMultipartRequestBody defines body for UploadPersonImage for multipart/form-data ContentType.
 type UploadPersonImageMultipartRequestBody = UploadPersonImageRequest
 
 // MergePeopleJSONRequestBody defines body for MergePeople for application/json ContentType.
 type MergePeopleJSONRequestBody = CreditMergeRequest
-
-// FetchPersonWithPluginJSONRequestBody defines body for FetchPersonWithPlugin for application/json ContentType.
-type FetchPersonWithPluginJSONRequestBody = PersonPluginFetchRequest
-
-// ApplyPersonPluginFetchJSONRequestBody defines body for ApplyPersonPluginFetch for application/json ContentType.
-type ApplyPersonPluginFetchJSONRequestBody = ApplyPersonPluginFetchRequest
 
 // CreatePlaylistJSONRequestBody defines body for CreatePlaylist for application/json ContentType.
 type CreatePlaylistJSONRequestBody = PlaylistName
@@ -10558,23 +8476,11 @@ type StartRescanJSONRequestBody = StartRescanRequest
 // UpdateAutoImportSettingsJSONRequestBody defines body for UpdateAutoImportSettings for application/json ContentType.
 type UpdateAutoImportSettingsJSONRequestBody = UpdateAutoImportSettingsRequest
 
-// UpdateAutoTaggingSettingsJSONRequestBody defines body for UpdateAutoTaggingSettings for application/json ContentType.
-type UpdateAutoTaggingSettingsJSONRequestBody = UpdateAutoTaggingSettingsRequest
-
-// UpdateComfyUISettingsJSONRequestBody defines body for UpdateComfyUISettings for application/json ContentType.
-type UpdateComfyUISettingsJSONRequestBody = UpdateComfyUISettingsRequest
-
-// UpdateFaceRecognitionSettingsJSONRequestBody defines body for UpdateFaceRecognitionSettings for application/json ContentType.
-type UpdateFaceRecognitionSettingsJSONRequestBody = UpdateFaceRecognitionSettingsRequest
-
 // UpdateNetworkSettingsJSONRequestBody defines body for UpdateNetworkSettings for application/json ContentType.
 type UpdateNetworkSettingsJSONRequestBody = UpdateNetworkSettingsRequest
 
 // UpdateOllamaSettingsJSONRequestBody defines body for UpdateOllamaSettings for application/json ContentType.
 type UpdateOllamaSettingsJSONRequestBody = UpdateOllamaSettingsRequest
-
-// UpdatePluginProxySettingsJSONRequestBody defines body for UpdatePluginProxySettings for application/json ContentType.
-type UpdatePluginProxySettingsJSONRequestBody = UpdatePluginProxySettingsRequest
 
 // UpdateTranscodingSettingsJSONRequestBody defines body for UpdateTranscodingSettings for application/json ContentType.
 type UpdateTranscodingSettingsJSONRequestBody = UpdateTranscodingSettingsRequest
@@ -10624,9 +8530,6 @@ type MoveTagSynonymJSONRequestBody = MoveTagSynonymRequest
 // PromoteTagSynonymJSONRequestBody defines body for PromoteTagSynonym for application/json ContentType.
 type PromoteTagSynonymJSONRequestBody = TagSynonymRequest
 
-// RunThumbnailEditMultipartRequestBody defines body for RunThumbnailEdit for multipart/form-data ContentType.
-type RunThumbnailEditMultipartRequestBody = RunThumbnailEditRequest
-
 // DismissVersionCandidateJSONRequestBody defines body for DismissVersionCandidate for application/json ContentType.
 type DismissVersionCandidateJSONRequestBody = VersionCandidateDismissRequest
 
@@ -10636,17 +8539,8 @@ type RejudgeVersionCandidateJSONRequestBody = VersionCandidateDismissRequest
 // BundleVideosJSONRequestBody defines body for BundleVideos for application/json ContentType.
 type BundleVideosJSONRequestBody = VideoBundleRequest
 
-// ApplyVideoCodeEditsJSONRequestBody defines body for ApplyVideoCodeEdits for application/json ContentType.
-type ApplyVideoCodeEditsJSONRequestBody = VideoCodeEditRequest
-
-// SummarizeVideoCodeEditsJSONRequestBody defines body for SummarizeVideoCodeEdits for application/json ContentType.
-type SummarizeVideoCodeEditsJSONRequestBody = VideoTagsSummaryRequest
-
 // ApplyVideoEditsJSONRequestBody defines body for ApplyVideoEdits for application/json ContentType.
 type ApplyVideoEditsJSONRequestBody = VideoEditRequest
-
-// MatchProvisionalPeopleJSONRequestBody defines body for MatchProvisionalPeople for application/json ContentType.
-type MatchProvisionalPeopleJSONRequestBody = ProvisionalMatchRequest
 
 // SummarizeVideoEditsJSONRequestBody defines body for SummarizeVideoEdits for application/json ContentType.
 type SummarizeVideoEditsJSONRequestBody = VideoTagsSummaryRequest
@@ -10669,12 +8563,6 @@ type SetVideoDisplayNameJSONRequestBody = DisplayNameUpdate
 // PutVideoProgressJSONRequestBody defines body for PutVideoProgress for application/json ContentType.
 type PutVideoProgressJSONRequestBody = ProgressUpdate
 
-// StartThumbnailEditJSONRequestBody defines body for StartThumbnailEdit for application/json ContentType.
-type StartThumbnailEditJSONRequestBody = StartThumbnailEditRequest
-
-// StartThumbnailEditFromImageMultipartRequestBody defines body for StartThumbnailEditFromImage for multipart/form-data ContentType.
-type StartThumbnailEditFromImageMultipartRequestBody = StartThumbnailEditFromImageRequest
-
 // UploadThumbnailImageMultipartRequestBody defines body for UploadThumbnailImage for multipart/form-data ContentType.
 type UploadThumbnailImageMultipartRequestBody = UploadThumbnailImageRequest
 
@@ -10684,41 +8572,17 @@ type SetVideoThumbnailPositionJSONRequestBody = ThumbnailPositionUpdate
 // SetVideoWorkInfoJSONRequestBody defines body for SetVideoWorkInfo for application/json ContentType.
 type SetVideoWorkInfoJSONRequestBody = WorkInfoInput
 
-// FetchWorkInfoJSONRequestBody defines body for FetchWorkInfo for application/json ContentType.
-type FetchWorkInfoJSONRequestBody = WorkInfoFetchRequest
-
-// ApplyWorkInfoFetchJSONRequestBody defines body for ApplyWorkInfoFetch for application/json ContentType.
-type ApplyWorkInfoFetchJSONRequestBody = ApplyWorkInfoFetchRequest
-
 // CreateVirtualVideoJSONRequestBody defines body for CreateVirtualVideo for application/json ContentType.
 type CreateVirtualVideoJSONRequestBody = VirtualVideoCreate
 
 // MergeVirtualVideoJSONRequestBody defines body for MergeVirtualVideo for application/json ContentType.
 type MergeVirtualVideoJSONRequestBody = VirtualVideoMerge
 
-// ListWorkInfoFillTargetsJSONRequestBody defines body for ListWorkInfoFillTargets for application/json ContentType.
-type ListWorkInfoFillTargetsJSONRequestBody = WorkInfoFillTargetsRequest
+// CreateWebhookJSONRequestBody defines body for CreateWebhook for application/json ContentType.
+type CreateWebhookJSONRequestBody = CreateWebhookRequest
 
-// UploadWorkInfoPluginMultipartRequestBody defines body for UploadWorkInfoPlugin for multipart/form-data ContentType.
-type UploadWorkInfoPluginMultipartRequestBody = UploadWorkInfoPluginRequest
-
-// SetWorkInfoPluginLinkOrderJSONRequestBody defines body for SetWorkInfoPluginLinkOrder for application/json ContentType.
-type SetWorkInfoPluginLinkOrderJSONRequestBody = WorkInfoPluginLinkOrder
-
-// ApproveWorkInfoPluginJSONRequestBody defines body for ApproveWorkInfoPlugin for application/json ContentType.
-type ApproveWorkInfoPluginJSONRequestBody = ApproveWorkInfoPluginRequest
-
-// SetWorkInfoPluginEnabledJSONRequestBody defines body for SetWorkInfoPluginEnabled for application/json ContentType.
-type SetWorkInfoPluginEnabledJSONRequestBody = SetWorkInfoPluginEnabledRequest
-
-// SearchPeopleWithPluginJSONRequestBody defines body for SearchPeopleWithPlugin for application/json ContentType.
-type SearchPeopleWithPluginJSONRequestBody = WorkInfoSearchRequest
-
-// SearchWorkInfoJSONRequestBody defines body for SearchWorkInfo for application/json ContentType.
-type SearchWorkInfoJSONRequestBody = WorkInfoSearchRequest
-
-// SetWorkInfoPluginSettingsJSONRequestBody defines body for SetWorkInfoPluginSettings for application/json ContentType.
-type SetWorkInfoPluginSettingsJSONRequestBody = SetWorkInfoPluginSettingsRequest
+// UpdateWebhookJSONRequestBody defines body for UpdateWebhook for application/json ContentType.
+type UpdateWebhookJSONRequestBody = UpdateWebhookRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -10797,12 +8661,6 @@ type ServerInterface interface {
 	// SetupAccount Create the first account and sign in
 	// (POST /api/auth/setup)
 	SetupAccount(w http.ResponseWriter, r *http.Request)
-	// CheckAutoTaggingClassifier Test the classifier with one question for auto-tagging
-	// (POST /api/auto-tagging/check)
-	CheckAutoTaggingClassifier(w http.ResponseWriter, r *http.Request)
-	// StartAutoTagging Queue library videos for classification
-	// (POST /api/auto-tagging/runs)
-	StartAutoTagging(w http.ResponseWriter, r *http.Request)
 	// GetBackgroundWork Return the background work pause switch, the running work and the work left
 	// (GET /api/background)
 	GetBackgroundWork(w http.ResponseWriter, r *http.Request)
@@ -10818,15 +8676,6 @@ type ServerInterface interface {
 	// StreamEvents Stream import and video changes through Server-Sent Events
 	// (GET /api/events)
 	StreamEvents(w http.ResponseWriter, r *http.Request)
-	// GetFaceAppearanceCrop Return a face appearance's crop
-	// (GET /api/face-appearances/{id}/crop)
-	GetFaceAppearanceCrop(w http.ResponseWriter, r *http.Request, id int64)
-	// DownloadFaceRuntime Download the face runtime and the recognizer's model again
-	// (POST /api/face-recognition/download)
-	DownloadFaceRuntime(w http.ResponseWriter, r *http.Request)
-	// StartFaceRecognition Queue library videos for face analysis
-	// (POST /api/face-recognition/runs)
-	StartFaceRecognition(w http.ResponseWriter, r *http.Request)
 	// UpdateFavorites Set or clear favorites on videos and groups
 	// (PUT /api/favorites)
 	UpdateFavorites(w http.ResponseWriter, r *http.Request)
@@ -10965,9 +8814,6 @@ type ServerInterface interface {
 	// IssuePairingCode Issue this node's pairing code
 	// (POST /api/peer/code)
 	IssuePairingCode(w http.ResponseWriter, r *http.Request)
-	// MatchPeerCredits Match fetched people or organizations against this node's
-	// (POST /api/peer/credit-matches)
-	MatchPeerCredits(w http.ResponseWriter, r *http.Request)
 	// RevokePeerGrant Withdraw the reading VVMDM's access
 	// (DELETE /api/peer/grant)
 	RevokePeerGrant(w http.ResponseWriter, r *http.Request)
@@ -11001,9 +8847,6 @@ type ServerInterface interface {
 	// ForgetPeer Delete the grant of a reading node that unpaired
 	// (DELETE /api/peer/pairings/{nodeId})
 	ForgetPeer(w http.ResponseWriter, r *http.Request, nodeId string)
-	// ApplyPeerFetchedPerson Apply a person the peer fetched for a person of this node
-	// (POST /api/peer/people/{id}/fetched-person)
-	ApplyPeerFetchedPerson(w http.ResponseWriter, r *http.Request, id PersonId)
 	// RankPeerRelated Score this node's videos against a video of the other node
 	// (POST /api/peer/related)
 	RankPeerRelated(w http.ResponseWriter, r *http.Request)
@@ -11013,15 +8856,9 @@ type ServerInterface interface {
 	// GetPeerRelatedClues Return the related-video clues of one video
 	// (GET /api/peer/videos/{id}/clues)
 	GetPeerRelatedClues(w http.ResponseWriter, r *http.Request, id VideoId)
-	// ApplyPeerFetchedWorkInfo Apply work information the peer fetched for a video of this node
-	// (POST /api/peer/videos/{id}/fetched-work-info)
-	ApplyPeerFetchedWorkInfo(w http.ResponseWriter, r *http.Request, id VideoId)
 	// ApplyPeerVocabulary Rename, merge or delete a tag, person or organization, promote a tag's synonym, or unname a person, by name
 	// (POST /api/peer/vocabulary)
 	ApplyPeerVocabulary(w http.ResponseWriter, r *http.Request)
-	// ClearPeople Delete every person and all face data
-	// (DELETE /api/people)
-	ClearPeople(w http.ResponseWriter, r *http.Request)
 	// ListPeople List people
 	// (GET /api/people)
 	ListPeople(w http.ResponseWriter, r *http.Request, params ListPeopleParams)
@@ -11037,30 +8874,6 @@ type ServerInterface interface {
 	// UpdatePerson Update a person's names and external IDs
 	// (PATCH /api/people/{id})
 	UpdatePerson(w http.ResponseWriter, r *http.Request, id PersonId)
-	// ListPersonAppearances List a person's face appearances
-	// (GET /api/people/{id}/appearances)
-	ListPersonAppearances(w http.ResponseWriter, r *http.Request, id PersonId, params ListPersonAppearancesParams)
-	// MoveFaceAppearances Move face appearances to another person
-	// (POST /api/people/{id}/appearances/move)
-	MoveFaceAppearances(w http.ResponseWriter, r *http.Request, id PersonId)
-	// SplitFaceAppearances Split several face appearances into one new person
-	// (POST /api/people/{id}/appearances/split)
-	SplitFaceAppearances(w http.ResponseWriter, r *http.Request, id PersonId)
-	// SplitFaceAppearance Split a face appearance into a new person
-	// (POST /api/people/{id}/appearances/{appearanceId}/split)
-	SplitFaceAppearance(w http.ResponseWriter, r *http.Request, id PersonId, appearanceId FaceAppearanceId)
-	// ListFaceCandidates List a person's face candidates
-	// (GET /api/people/{id}/face-candidates)
-	ListFaceCandidates(w http.ResponseWriter, r *http.Request, id PersonId)
-	// ConfirmFaceCandidate Merge a face candidate pair
-	// (POST /api/people/{id}/face-candidates/{otherId}/confirm)
-	ConfirmFaceCandidate(w http.ResponseWriter, r *http.Request, id PersonId, otherId FaceCandidateOtherId)
-	// DismissFaceCandidate Dismiss a face candidate pair
-	// (POST /api/people/{id}/face-candidates/{otherId}/dismiss)
-	DismissFaceCandidate(w http.ResponseWriter, r *http.Request, id PersonId, otherId FaceCandidateOtherId)
-	// ReopenFaceCandidate Take back the dismissal of a face candidate pair
-	// (POST /api/people/{id}/face-candidates/{otherId}/reopen)
-	ReopenFaceCandidate(w http.ResponseWriter, r *http.Request, id PersonId, otherId FaceCandidateOtherId)
 	// DeletePersonImage Remove a person's face
 	// (DELETE /api/people/{id}/image)
 	DeletePersonImage(w http.ResponseWriter, r *http.Request, id PersonId)
@@ -11073,18 +8886,6 @@ type ServerInterface interface {
 	// MergePeople Merge sourceIds into person id
 	// (POST /api/people/{id}/merge)
 	MergePeople(w http.ResponseWriter, r *http.Request, id PersonId)
-	// FetchPersonWithPlugin Fetch a person's information with a person plugin
-	// (POST /api/people/{id}/plugin-fetches)
-	FetchPersonWithPlugin(w http.ResponseWriter, r *http.Request, id PersonId)
-	// ApplyPersonPluginFetch Apply selected items of a person fetch
-	// (POST /api/people/{id}/plugin-fetches/{fetchId}/apply)
-	ApplyPersonPluginFetch(w http.ResponseWriter, r *http.Request, id PersonId, fetchId WorkInfoFetchId)
-	// GetPersonPluginFetchImage Return one of a person fetch's images
-	// (GET /api/people/{id}/plugin-fetches/{fetchId}/images/{index})
-	GetPersonPluginFetchImage(w http.ResponseWriter, r *http.Request, id PersonId, fetchId WorkInfoFetchId, index int)
-	// ListSimilarPeople List people whose faces look like some of a person's faces
-	// (GET /api/people/{id}/similar-people)
-	ListSimilarPeople(w http.ResponseWriter, r *http.Request, id PersonId, params ListSimilarPeopleParams)
 	// ListPlaylists List playlists by most recently updated
 	// (GET /api/playlists)
 	ListPlaylists(w http.ResponseWriter, r *http.Request, params ListPlaylistsParams)
@@ -11130,27 +8931,6 @@ type ServerInterface interface {
 	// UpdateAutoImportSettings Save auto-import enablement and attach or detach folder watches
 	// (PUT /api/settings/auto-import)
 	UpdateAutoImportSettings(w http.ResponseWriter, r *http.Request)
-	// GetAutoTaggingSettings Return auto-tagging settings and queue counts
-	// (GET /api/settings/auto-tagging)
-	GetAutoTaggingSettings(w http.ResponseWriter, r *http.Request)
-	// UpdateAutoTaggingSettings Save auto-tagging settings
-	// (PUT /api/settings/auto-tagging)
-	UpdateAutoTaggingSettings(w http.ResponseWriter, r *http.Request)
-	// GetComfyUISettings Return the ComfyUI connection
-	// (GET /api/settings/comfyui)
-	GetComfyUISettings(w http.ResponseWriter, r *http.Request)
-	// UpdateComfyUISettings Save the ComfyUI connection
-	// (PUT /api/settings/comfyui)
-	UpdateComfyUISettings(w http.ResponseWriter, r *http.Request)
-	// CheckComfyUI Check the saved ComfyUI connection
-	// (POST /api/settings/comfyui/check)
-	CheckComfyUI(w http.ResponseWriter, r *http.Request)
-	// GetFaceRecognitionSettings Return face recognition settings, the runtime state and queue counts
-	// (GET /api/settings/face-recognition)
-	GetFaceRecognitionSettings(w http.ResponseWriter, r *http.Request)
-	// UpdateFaceRecognitionSettings Save face recognition settings
-	// (PUT /api/settings/face-recognition)
-	UpdateFaceRecognitionSettings(w http.ResponseWriter, r *http.Request)
 	// GetNetworkSettings Return LAN access settings and available addresses
 	// (GET /api/settings/network)
 	GetNetworkSettings(w http.ResponseWriter, r *http.Request)
@@ -11169,12 +8949,6 @@ type ServerInterface interface {
 	// ListOllamaModels List the models at the saved Ollama endpoint
 	// (GET /api/settings/ollama/models)
 	ListOllamaModels(w http.ResponseWriter, r *http.Request)
-	// GetPluginProxySettings Return the work-info plugin proxy URL
-	// (GET /api/settings/plugin-proxy)
-	GetPluginProxySettings(w http.ResponseWriter, r *http.Request)
-	// UpdatePluginProxySettings Save the work-info plugin proxy URL
-	// (PUT /api/settings/plugin-proxy)
-	UpdatePluginProxySettings(w http.ResponseWriter, r *http.Request)
 	// GetTranscodingSettings Return live-transcode encoder settings and availability
 	// (GET /api/settings/transcoding)
 	GetTranscodingSettings(w http.ResponseWriter, r *http.Request)
@@ -11277,30 +9051,6 @@ type ServerInterface interface {
 	// PromoteTagSynonym Make a synonym of tag id its canonical name
 	// (POST /api/tags/{id}/synonyms/promote)
 	PromoteTagSynonym(w http.ResponseWriter, r *http.Request, id TagId)
-	// GetThumbnailEditReadiness Return thumbnail-edit readiness
-	// (GET /api/thumbnail-edits/readiness)
-	GetThumbnailEditReadiness(w http.ResponseWriter, r *http.Request)
-	// DiscardThumbnailEdit Discard a thumbnail-edit session
-	// (DELETE /api/thumbnail-edits/{editId})
-	DiscardThumbnailEdit(w http.ResponseWriter, r *http.Request, editId ThumbnailEditId)
-	// GetThumbnailEdit Return the thumbnail-edit session state
-	// (GET /api/thumbnail-edits/{editId})
-	GetThumbnailEdit(w http.ResponseWriter, r *http.Request, editId ThumbnailEditId)
-	// ApplyThumbnailEdit Apply the successful output as the thumbnail
-	// (POST /api/thumbnail-edits/{editId}/apply)
-	ApplyThumbnailEdit(w http.ResponseWriter, r *http.Request, editId ThumbnailEditId)
-	// CancelThumbnailEdit Cancel the active run
-	// (POST /api/thumbnail-edits/{editId}/cancel)
-	CancelThumbnailEdit(w http.ResponseWriter, r *http.Request, editId ThumbnailEditId)
-	// GetThumbnailEditFrame Return the editing frame as PNG
-	// (GET /api/thumbnail-edits/{editId}/frame)
-	GetThumbnailEditFrame(w http.ResponseWriter, r *http.Request, editId ThumbnailEditId)
-	// GetThumbnailEditResult Return the successful run's output image
-	// (GET /api/thumbnail-edits/{editId}/result)
-	GetThumbnailEditResult(w http.ResponseWriter, r *http.Request, editId ThumbnailEditId)
-	// RunThumbnailEdit Run thumbnail editing in ComfyUI
-	// (POST /api/thumbnail-edits/{editId}/runs)
-	RunThumbnailEdit(w http.ResponseWriter, r *http.Request, editId ThumbnailEditId)
 	// ListVersionCandidates List possible duplicate videos
 	// (GET /api/version-candidates)
 	ListVersionCandidates(w http.ResponseWriter, r *http.Request)
@@ -11313,18 +9063,9 @@ type ServerInterface interface {
 	// BundleVideos Bundle videos as versions of the same video
 	// (POST /api/video-bundles)
 	BundleVideos(w http.ResponseWriter, r *http.Request)
-	// ApplyVideoCodeEdits Write one code per selected video
-	// (POST /api/video-code-edits)
-	ApplyVideoCodeEdits(w http.ResponseWriter, r *http.Request)
-	// SummarizeVideoCodeEdits List the code rows of selected videos
-	// (POST /api/video-code-edits/summary)
-	SummarizeVideoCodeEdits(w http.ResponseWriter, r *http.Request)
 	// ApplyVideoEdits Apply one bulk edit to selected videos
 	// (POST /api/video-edits)
 	ApplyVideoEdits(w http.ResponseWriter, r *http.Request)
-	// MatchProvisionalPeople Tell which provisional performers of selected videos are which added people
-	// (POST /api/video-edits/provisional-matches)
-	MatchProvisionalPeople(w http.ResponseWriter, r *http.Request)
 	// SummarizeVideoEdits Summarize the editable values of selected videos
 	// (POST /api/video-edits/summary)
 	SummarizeVideoEdits(w http.ResponseWriter, r *http.Request)
@@ -11346,18 +9087,12 @@ type ServerInterface interface {
 	// GetVideo Return video details
 	// (GET /api/videos/{id})
 	GetVideo(w http.ResponseWriter, r *http.Request, id VideoId, params GetVideoParams)
-	// AutoTagVideo Queue auto-tagging for a video
-	// (POST /api/videos/{id}/auto-tag)
-	AutoTagVideo(w http.ResponseWriter, r *http.Request, id VideoId)
 	// SetVideoDetails Save display name and work information atomically
 	// (PUT /api/videos/{id}/details)
 	SetVideoDetails(w http.ResponseWriter, r *http.Request, id VideoId)
 	// SetVideoDisplayName Set or clear the video display name
 	// (PUT /api/videos/{id}/display-name)
 	SetVideoDisplayName(w http.ResponseWriter, r *http.Request, id VideoId)
-	// ListVideoFaceAppearances List the people face recognition found in a video
-	// (GET /api/videos/{id}/face-appearances)
-	ListVideoFaceAppearances(w http.ResponseWriter, r *http.Request, id VideoId)
 	// GetVideoFrame Return a frame of the video
 	// (GET /api/videos/{id}/frame)
 	GetVideoFrame(w http.ResponseWriter, r *http.Request, id VideoId, params GetVideoFrameParams)
@@ -11397,21 +9132,9 @@ type ServerInterface interface {
 	// GetVideoSubtitle Return a subtitle file as WebVTT
 	// (GET /api/videos/{id}/subtitles/{file})
 	GetVideoSubtitle(w http.ResponseWriter, r *http.Request, id VideoId, file string, params GetVideoSubtitleParams)
-	// ConfirmVideoTag Confirm an auto-assigned tag
-	// (POST /api/videos/{id}/tags/{tagId}/confirm)
-	ConfirmVideoTag(w http.ResponseWriter, r *http.Request, id VideoId, tagId VideoTagId)
-	// RejectVideoTag Reject an auto-assigned tag
-	// (POST /api/videos/{id}/tags/{tagId}/reject)
-	RejectVideoTag(w http.ResponseWriter, r *http.Request, id VideoId, tagId VideoTagId)
 	// GetVideoThumbnail Return the thumbnail image
 	// (GET /api/videos/{id}/thumbnail)
 	GetVideoThumbnail(w http.ResponseWriter, r *http.Request, id VideoId, params GetVideoThumbnailParams)
-	// StartThumbnailEdit Start thumbnail editing from a frame or the current thumbnail
-	// (POST /api/videos/{id}/thumbnail-edits)
-	StartThumbnailEdit(w http.ResponseWriter, r *http.Request, id VideoId)
-	// StartThumbnailEditFromImage Start thumbnail editing from an image the page sends
-	// (POST /api/videos/{id}/thumbnail-edits/image)
-	StartThumbnailEditFromImage(w http.ResponseWriter, r *http.Request, id VideoId)
 	// RevertThumbnailImage Remove an applied thumbnail image
 	// (DELETE /api/videos/{id}/thumbnail-image)
 	RevertThumbnailImage(w http.ResponseWriter, r *http.Request, id VideoId)
@@ -11436,18 +9159,6 @@ type ServerInterface interface {
 	// SetVideoWorkInfo Replace video work information
 	// (PUT /api/videos/{id}/work-info)
 	SetVideoWorkInfo(w http.ResponseWriter, r *http.Request, id VideoId)
-	// FetchWorkInfo Fetch video work information with a plugin
-	// (POST /api/videos/{id}/work-info-fetches)
-	FetchWorkInfo(w http.ResponseWriter, r *http.Request, id VideoId)
-	// ApplyWorkInfoFetch Apply selected fetched fields to a video
-	// (POST /api/videos/{id}/work-info-fetches/{fetchId}/apply)
-	ApplyWorkInfoFetch(w http.ResponseWriter, r *http.Request, id VideoId, fetchId WorkInfoFetchId)
-	// GetWorkInfoFetchCover Return one of the fetched cover images
-	// (GET /api/videos/{id}/work-info-fetches/{fetchId}/covers/{index})
-	GetWorkInfoFetchCover(w http.ResponseWriter, r *http.Request, id VideoId, fetchId WorkInfoFetchId, index int)
-	// GetWorkInfoFetchPersonImage Return a fetched person's image
-	// (GET /api/videos/{id}/work-info-fetches/{fetchId}/people/{index}/image)
-	GetWorkInfoFetchPersonImage(w http.ResponseWriter, r *http.Request, id VideoId, fetchId WorkInfoFetchId, index int)
 	// CreateVirtualVideo Create a virtual video
 	// (POST /api/virtual-videos)
 	CreateVirtualVideo(w http.ResponseWriter, r *http.Request)
@@ -11466,42 +9177,18 @@ type ServerInterface interface {
 	// DeleteWatchHistoryEntry Delete a watch-history entry
 	// (DELETE /api/watch-history/{id})
 	DeleteWatchHistoryEntry(w http.ResponseWriter, r *http.Request, id WatchHistoryEntryId)
-	// ListWorkInfoFillTargets List the videos a selection fill searches for
-	// (POST /api/work-info-fill-targets)
-	ListWorkInfoFillTargets(w http.ResponseWriter, r *http.Request)
-	// ListWorkInfoPlugins List work-info plugins
-	// (GET /api/work-info-plugins)
-	ListWorkInfoPlugins(w http.ResponseWriter, r *http.Request)
-	// UploadWorkInfoPlugin Add a work-info plugin or replace one with the same name
-	// (POST /api/work-info-plugins)
-	UploadWorkInfoPlugin(w http.ResponseWriter, r *http.Request)
-	// SetWorkInfoPluginLinkOrder Set the order in which plugins are tried for a link
-	// (PUT /api/work-info-plugins/link-order)
-	SetWorkInfoPluginLinkOrder(w http.ResponseWriter, r *http.Request)
-	// DeleteWorkInfoPlugin Delete a work-info plugin
-	// (DELETE /api/work-info-plugins/{id})
-	DeleteWorkInfoPlugin(w http.ResponseWriter, r *http.Request, id WorkInfoPluginId)
-	// RevokeWorkInfoPluginApproval Revoke work-info plugin approval
-	// (DELETE /api/work-info-plugins/{id}/approval)
-	RevokeWorkInfoPluginApproval(w http.ResponseWriter, r *http.Request, id WorkInfoPluginId)
-	// ApproveWorkInfoPlugin Approve the module inspected by the owner
-	// (PUT /api/work-info-plugins/{id}/approval)
-	ApproveWorkInfoPlugin(w http.ResponseWriter, r *http.Request, id WorkInfoPluginId)
-	// SetWorkInfoPluginEnabled Switch a plugin on or off
-	// (PUT /api/work-info-plugins/{id}/enabled)
-	SetWorkInfoPluginEnabled(w http.ResponseWriter, r *http.Request, id WorkInfoPluginId)
-	// GetWorkInfoPluginLastRun Read stderr from the latest work-info plugin run
-	// (GET /api/work-info-plugins/{id}/last-run)
-	GetWorkInfoPluginLastRun(w http.ResponseWriter, r *http.Request, id WorkInfoPluginId)
-	// SearchPeopleWithPlugin Search for people with a person plugin
-	// (POST /api/work-info-plugins/{id}/person-search)
-	SearchPeopleWithPlugin(w http.ResponseWriter, r *http.Request, id WorkInfoPluginId)
-	// SearchWorkInfo Search for works with a work-info plugin
-	// (POST /api/work-info-plugins/{id}/search)
-	SearchWorkInfo(w http.ResponseWriter, r *http.Request, id WorkInfoPluginId)
-	// SetWorkInfoPluginSettings Save work-info plugin settings
-	// (PUT /api/work-info-plugins/{id}/settings)
-	SetWorkInfoPluginSettings(w http.ResponseWriter, r *http.Request, id WorkInfoPluginId)
+	// ListWebhooks List the webhook receivers
+	// (GET /api/webhooks)
+	ListWebhooks(w http.ResponseWriter, r *http.Request)
+	// CreateWebhook Register a webhook receiver
+	// (POST /api/webhooks)
+	CreateWebhook(w http.ResponseWriter, r *http.Request)
+	// DeleteWebhook Delete a webhook receiver
+	// (DELETE /api/webhooks/{id})
+	DeleteWebhook(w http.ResponseWriter, r *http.Request, id WebhookId)
+	// UpdateWebhook Change a webhook receiver
+	// (PUT /api/webhooks/{id})
+	UpdateWebhook(w http.ResponseWriter, r *http.Request, id WebhookId)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -12199,34 +9886,6 @@ func (siw *ServerInterfaceWrapper) SetupAccount(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
-// CheckAutoTaggingClassifier operation middleware
-func (siw *ServerInterfaceWrapper) CheckAutoTaggingClassifier(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.CheckAutoTaggingClassifier(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// StartAutoTagging operation middleware
-func (siw *ServerInterfaceWrapper) StartAutoTagging(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.StartAutoTagging(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
 // GetBackgroundWork operation middleware
 func (siw *ServerInterfaceWrapper) GetBackgroundWork(w http.ResponseWriter, r *http.Request) {
 
@@ -12307,60 +9966,6 @@ func (siw *ServerInterfaceWrapper) StreamEvents(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StreamEvents(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// GetFaceAppearanceCrop operation middleware
-func (siw *ServerInterfaceWrapper) GetFaceAppearanceCrop(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id int64
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetFaceAppearanceCrop(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// DownloadFaceRuntime operation middleware
-func (siw *ServerInterfaceWrapper) DownloadFaceRuntime(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.DownloadFaceRuntime(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// StartFaceRecognition operation middleware
-func (siw *ServerInterfaceWrapper) StartFaceRecognition(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.StartFaceRecognition(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13757,19 +11362,6 @@ func (siw *ServerInterfaceWrapper) ListOrganizations(w http.ResponseWriter, r *h
 		return
 	}
 
-	// ------------- Optional query parameter "provisional" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "provisional", r.URL.Query(), &params.Provisional, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "provisional"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provisional", Err: err})
-		}
-		return
-	}
-
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListOrganizations(w, r, params)
 	}))
@@ -14131,20 +11723,6 @@ func (siw *ServerInterfaceWrapper) IssuePairingCode(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
-// MatchPeerCredits operation middleware
-func (siw *ServerInterfaceWrapper) MatchPeerCredits(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.MatchPeerCredits(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
 // RevokePeerGrant operation middleware
 func (siw *ServerInterfaceWrapper) RevokePeerGrant(w http.ResponseWriter, r *http.Request) {
 
@@ -14380,32 +11958,6 @@ func (siw *ServerInterfaceWrapper) ForgetPeer(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
-// ApplyPeerFetchedPerson operation middleware
-func (siw *ServerInterfaceWrapper) ApplyPeerFetchedPerson(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id PersonId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ApplyPeerFetchedPerson(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
 // RankPeerRelated operation middleware
 func (siw *ServerInterfaceWrapper) RankPeerRelated(w http.ResponseWriter, r *http.Request) {
 
@@ -14460,51 +12012,11 @@ func (siw *ServerInterfaceWrapper) GetPeerRelatedClues(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
-// ApplyPeerFetchedWorkInfo operation middleware
-func (siw *ServerInterfaceWrapper) ApplyPeerFetchedWorkInfo(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id VideoId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ApplyPeerFetchedWorkInfo(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
 // ApplyPeerVocabulary operation middleware
 func (siw *ServerInterfaceWrapper) ApplyPeerVocabulary(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ApplyPeerVocabulary(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ClearPeople operation middleware
-func (siw *ServerInterfaceWrapper) ClearPeople(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ClearPeople(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -14584,19 +12096,6 @@ func (siw *ServerInterfaceWrapper) ListPeople(w http.ResponseWriter, r *http.Req
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "favorite"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "favorite", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "provisional" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "provisional", r.URL.Query(), &params.Provisional, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "provisional"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provisional", Err: err})
 		}
 		return
 	}
@@ -14695,292 +12194,6 @@ func (siw *ServerInterfaceWrapper) UpdatePerson(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdatePerson(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ListPersonAppearances operation middleware
-func (siw *ServerInterfaceWrapper) ListPersonAppearances(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id PersonId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params ListPersonAppearancesParams
-
-	// ------------- Optional query parameter "sort" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "cursor" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "limit" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
-		}
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListPersonAppearances(w, r, id, params)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// MoveFaceAppearances operation middleware
-func (siw *ServerInterfaceWrapper) MoveFaceAppearances(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id PersonId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.MoveFaceAppearances(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// SplitFaceAppearances operation middleware
-func (siw *ServerInterfaceWrapper) SplitFaceAppearances(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id PersonId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.SplitFaceAppearances(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// SplitFaceAppearance operation middleware
-func (siw *ServerInterfaceWrapper) SplitFaceAppearance(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id PersonId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	// ------------- Path parameter "appearanceId" -------------
-	var appearanceId FaceAppearanceId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "appearanceId", r.PathValue("appearanceId"), &appearanceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appearanceId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.SplitFaceAppearance(w, r, id, appearanceId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ListFaceCandidates operation middleware
-func (siw *ServerInterfaceWrapper) ListFaceCandidates(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id PersonId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListFaceCandidates(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ConfirmFaceCandidate operation middleware
-func (siw *ServerInterfaceWrapper) ConfirmFaceCandidate(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id PersonId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	// ------------- Path parameter "otherId" -------------
-	var otherId FaceCandidateOtherId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "otherId", r.PathValue("otherId"), &otherId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "otherId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ConfirmFaceCandidate(w, r, id, otherId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// DismissFaceCandidate operation middleware
-func (siw *ServerInterfaceWrapper) DismissFaceCandidate(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id PersonId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	// ------------- Path parameter "otherId" -------------
-	var otherId FaceCandidateOtherId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "otherId", r.PathValue("otherId"), &otherId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "otherId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.DismissFaceCandidate(w, r, id, otherId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ReopenFaceCandidate operation middleware
-func (siw *ServerInterfaceWrapper) ReopenFaceCandidate(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id PersonId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	// ------------- Path parameter "otherId" -------------
-	var otherId FaceCandidateOtherId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "otherId", r.PathValue("otherId"), &otherId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "otherId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ReopenFaceCandidate(w, r, id, otherId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15101,166 +12314,6 @@ func (siw *ServerInterfaceWrapper) MergePeople(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.MergePeople(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// FetchPersonWithPlugin operation middleware
-func (siw *ServerInterfaceWrapper) FetchPersonWithPlugin(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id PersonId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.FetchPersonWithPlugin(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ApplyPersonPluginFetch operation middleware
-func (siw *ServerInterfaceWrapper) ApplyPersonPluginFetch(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id PersonId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	// ------------- Path parameter "fetchId" -------------
-	var fetchId WorkInfoFetchId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "fetchId", r.PathValue("fetchId"), &fetchId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fetchId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ApplyPersonPluginFetch(w, r, id, fetchId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// GetPersonPluginFetchImage operation middleware
-func (siw *ServerInterfaceWrapper) GetPersonPluginFetchImage(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id PersonId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	// ------------- Path parameter "fetchId" -------------
-	var fetchId WorkInfoFetchId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "fetchId", r.PathValue("fetchId"), &fetchId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fetchId", Err: err})
-		return
-	}
-
-	// ------------- Path parameter "index" -------------
-	var index int
-
-	err = runtime.BindStyledParameterWithOptions("simple", "index", r.PathValue("index"), &index, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "index", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetPersonPluginFetchImage(w, r, id, fetchId, index)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ListSimilarPeople operation middleware
-func (siw *ServerInterfaceWrapper) ListSimilarPeople(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id PersonId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params ListSimilarPeopleParams
-
-	// ------------- Optional query parameter "appearanceId" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "appearanceId", r.URL.Query(), &params.AppearanceId, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "appearanceId"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appearanceId", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "limit" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
-		}
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListSimilarPeople(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15675,104 +12728,6 @@ func (siw *ServerInterfaceWrapper) UpdateAutoImportSettings(w http.ResponseWrite
 	handler.ServeHTTP(w, r)
 }
 
-// GetAutoTaggingSettings operation middleware
-func (siw *ServerInterfaceWrapper) GetAutoTaggingSettings(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetAutoTaggingSettings(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// UpdateAutoTaggingSettings operation middleware
-func (siw *ServerInterfaceWrapper) UpdateAutoTaggingSettings(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.UpdateAutoTaggingSettings(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// GetComfyUISettings operation middleware
-func (siw *ServerInterfaceWrapper) GetComfyUISettings(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetComfyUISettings(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// UpdateComfyUISettings operation middleware
-func (siw *ServerInterfaceWrapper) UpdateComfyUISettings(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.UpdateComfyUISettings(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// CheckComfyUI operation middleware
-func (siw *ServerInterfaceWrapper) CheckComfyUI(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.CheckComfyUI(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// GetFaceRecognitionSettings operation middleware
-func (siw *ServerInterfaceWrapper) GetFaceRecognitionSettings(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetFaceRecognitionSettings(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// UpdateFaceRecognitionSettings operation middleware
-func (siw *ServerInterfaceWrapper) UpdateFaceRecognitionSettings(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.UpdateFaceRecognitionSettings(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
 // GetNetworkSettings operation middleware
 func (siw *ServerInterfaceWrapper) GetNetworkSettings(w http.ResponseWriter, r *http.Request) {
 
@@ -15848,34 +12803,6 @@ func (siw *ServerInterfaceWrapper) ListOllamaModels(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListOllamaModels(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// GetPluginProxySettings operation middleware
-func (siw *ServerInterfaceWrapper) GetPluginProxySettings(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetPluginProxySettings(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// UpdatePluginProxySettings operation middleware
-func (siw *ServerInterfaceWrapper) UpdatePluginProxySettings(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.UpdatePluginProxySettings(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -16909,202 +13836,6 @@ func (siw *ServerInterfaceWrapper) PromoteTagSynonym(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
-// GetThumbnailEditReadiness operation middleware
-func (siw *ServerInterfaceWrapper) GetThumbnailEditReadiness(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetThumbnailEditReadiness(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// DiscardThumbnailEdit operation middleware
-func (siw *ServerInterfaceWrapper) DiscardThumbnailEdit(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "editId" -------------
-	var editId ThumbnailEditId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "editId", r.PathValue("editId"), &editId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "editId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.DiscardThumbnailEdit(w, r, editId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// GetThumbnailEdit operation middleware
-func (siw *ServerInterfaceWrapper) GetThumbnailEdit(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "editId" -------------
-	var editId ThumbnailEditId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "editId", r.PathValue("editId"), &editId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "editId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetThumbnailEdit(w, r, editId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ApplyThumbnailEdit operation middleware
-func (siw *ServerInterfaceWrapper) ApplyThumbnailEdit(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "editId" -------------
-	var editId ThumbnailEditId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "editId", r.PathValue("editId"), &editId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "editId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ApplyThumbnailEdit(w, r, editId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// CancelThumbnailEdit operation middleware
-func (siw *ServerInterfaceWrapper) CancelThumbnailEdit(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "editId" -------------
-	var editId ThumbnailEditId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "editId", r.PathValue("editId"), &editId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "editId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.CancelThumbnailEdit(w, r, editId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// GetThumbnailEditFrame operation middleware
-func (siw *ServerInterfaceWrapper) GetThumbnailEditFrame(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "editId" -------------
-	var editId ThumbnailEditId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "editId", r.PathValue("editId"), &editId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "editId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetThumbnailEditFrame(w, r, editId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// GetThumbnailEditResult operation middleware
-func (siw *ServerInterfaceWrapper) GetThumbnailEditResult(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "editId" -------------
-	var editId ThumbnailEditId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "editId", r.PathValue("editId"), &editId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "editId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetThumbnailEditResult(w, r, editId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// RunThumbnailEdit operation middleware
-func (siw *ServerInterfaceWrapper) RunThumbnailEdit(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "editId" -------------
-	var editId ThumbnailEditId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "editId", r.PathValue("editId"), &editId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "editId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.RunThumbnailEdit(w, r, editId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
 // ListVersionCandidates operation middleware
 func (siw *ServerInterfaceWrapper) ListVersionCandidates(w http.ResponseWriter, r *http.Request) {
 
@@ -17161,53 +13892,11 @@ func (siw *ServerInterfaceWrapper) BundleVideos(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
-// ApplyVideoCodeEdits operation middleware
-func (siw *ServerInterfaceWrapper) ApplyVideoCodeEdits(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ApplyVideoCodeEdits(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// SummarizeVideoCodeEdits operation middleware
-func (siw *ServerInterfaceWrapper) SummarizeVideoCodeEdits(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.SummarizeVideoCodeEdits(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
 // ApplyVideoEdits operation middleware
 func (siw *ServerInterfaceWrapper) ApplyVideoEdits(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ApplyVideoEdits(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// MatchProvisionalPeople operation middleware
-func (siw *ServerInterfaceWrapper) MatchProvisionalPeople(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.MatchProvisionalPeople(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -17676,32 +14365,6 @@ func (siw *ServerInterfaceWrapper) GetVideo(w http.ResponseWriter, r *http.Reque
 	handler.ServeHTTP(w, r)
 }
 
-// AutoTagVideo operation middleware
-func (siw *ServerInterfaceWrapper) AutoTagVideo(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id VideoId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.AutoTagVideo(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
 // SetVideoDetails operation middleware
 func (siw *ServerInterfaceWrapper) SetVideoDetails(w http.ResponseWriter, r *http.Request) {
 
@@ -17745,32 +14408,6 @@ func (siw *ServerInterfaceWrapper) SetVideoDisplayName(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetVideoDisplayName(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ListVideoFaceAppearances operation middleware
-func (siw *ServerInterfaceWrapper) ListVideoFaceAppearances(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id VideoId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListVideoFaceAppearances(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18339,76 +14976,6 @@ func (siw *ServerInterfaceWrapper) GetVideoSubtitle(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
-// ConfirmVideoTag operation middleware
-func (siw *ServerInterfaceWrapper) ConfirmVideoTag(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id VideoId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	// ------------- Path parameter "tagId" -------------
-	var tagId VideoTagId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "tagId", r.PathValue("tagId"), &tagId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tagId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ConfirmVideoTag(w, r, id, tagId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// RejectVideoTag operation middleware
-func (siw *ServerInterfaceWrapper) RejectVideoTag(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id VideoId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	// ------------- Path parameter "tagId" -------------
-	var tagId VideoTagId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "tagId", r.PathValue("tagId"), &tagId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tagId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.RejectVideoTag(w, r, id, tagId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
 // GetVideoThumbnail operation middleware
 func (siw *ServerInterfaceWrapper) GetVideoThumbnail(w http.ResponseWriter, r *http.Request) {
 
@@ -18455,58 +15022,6 @@ func (siw *ServerInterfaceWrapper) GetVideoThumbnail(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetVideoThumbnail(w, r, id, params)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// StartThumbnailEdit operation middleware
-func (siw *ServerInterfaceWrapper) StartThumbnailEdit(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id VideoId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.StartThumbnailEdit(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// StartThumbnailEditFromImage operation middleware
-func (siw *ServerInterfaceWrapper) StartThumbnailEditFromImage(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id VideoId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.StartThumbnailEditFromImage(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18782,155 +15297,6 @@ func (siw *ServerInterfaceWrapper) SetVideoWorkInfo(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
-// FetchWorkInfo operation middleware
-func (siw *ServerInterfaceWrapper) FetchWorkInfo(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id VideoId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.FetchWorkInfo(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ApplyWorkInfoFetch operation middleware
-func (siw *ServerInterfaceWrapper) ApplyWorkInfoFetch(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id VideoId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	// ------------- Path parameter "fetchId" -------------
-	var fetchId WorkInfoFetchId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "fetchId", r.PathValue("fetchId"), &fetchId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fetchId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ApplyWorkInfoFetch(w, r, id, fetchId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// GetWorkInfoFetchCover operation middleware
-func (siw *ServerInterfaceWrapper) GetWorkInfoFetchCover(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id VideoId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	// ------------- Path parameter "fetchId" -------------
-	var fetchId WorkInfoFetchId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "fetchId", r.PathValue("fetchId"), &fetchId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fetchId", Err: err})
-		return
-	}
-
-	// ------------- Path parameter "index" -------------
-	var index int
-
-	err = runtime.BindStyledParameterWithOptions("simple", "index", r.PathValue("index"), &index, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "index", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetWorkInfoFetchCover(w, r, id, fetchId, index)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// GetWorkInfoFetchPersonImage operation middleware
-func (siw *ServerInterfaceWrapper) GetWorkInfoFetchPersonImage(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id VideoId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	// ------------- Path parameter "fetchId" -------------
-	var fetchId WorkInfoFetchId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "fetchId", r.PathValue("fetchId"), &fetchId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fetchId", Err: err})
-		return
-	}
-
-	// ------------- Path parameter "index" -------------
-	var index int
-
-	err = runtime.BindStyledParameterWithOptions("simple", "index", r.PathValue("index"), &index, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "index", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetWorkInfoFetchPersonImage(w, r, id, fetchId, index)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
 // CreateVirtualVideo operation middleware
 func (siw *ServerInterfaceWrapper) CreateVirtualVideo(w http.ResponseWriter, r *http.Request) {
 
@@ -19168,11 +15534,11 @@ func (siw *ServerInterfaceWrapper) DeleteWatchHistoryEntry(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
-// ListWorkInfoFillTargets operation middleware
-func (siw *ServerInterfaceWrapper) ListWorkInfoFillTargets(w http.ResponseWriter, r *http.Request) {
+// ListWebhooks operation middleware
+func (siw *ServerInterfaceWrapper) ListWebhooks(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListWorkInfoFillTargets(w, r)
+		siw.Handler.ListWebhooks(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -19182,11 +15548,11 @@ func (siw *ServerInterfaceWrapper) ListWorkInfoFillTargets(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
-// ListWorkInfoPlugins operation middleware
-func (siw *ServerInterfaceWrapper) ListWorkInfoPlugins(w http.ResponseWriter, r *http.Request) {
+// CreateWebhook operation middleware
+func (siw *ServerInterfaceWrapper) CreateWebhook(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListWorkInfoPlugins(w, r)
+		siw.Handler.CreateWebhook(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -19196,42 +15562,14 @@ func (siw *ServerInterfaceWrapper) ListWorkInfoPlugins(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
-// UploadWorkInfoPlugin operation middleware
-func (siw *ServerInterfaceWrapper) UploadWorkInfoPlugin(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.UploadWorkInfoPlugin(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// SetWorkInfoPluginLinkOrder operation middleware
-func (siw *ServerInterfaceWrapper) SetWorkInfoPluginLinkOrder(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.SetWorkInfoPluginLinkOrder(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// DeleteWorkInfoPlugin operation middleware
-func (siw *ServerInterfaceWrapper) DeleteWorkInfoPlugin(w http.ResponseWriter, r *http.Request) {
+// DeleteWebhook operation middleware
+func (siw *ServerInterfaceWrapper) DeleteWebhook(w http.ResponseWriter, r *http.Request) {
 
 	var err error
 	_ = err
 
 	// ------------- Path parameter "id" -------------
-	var id WorkInfoPluginId
+	var id WebhookId
 
 	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
 	if err != nil {
@@ -19240,7 +15578,7 @@ func (siw *ServerInterfaceWrapper) DeleteWorkInfoPlugin(w http.ResponseWriter, r
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.DeleteWorkInfoPlugin(w, r, id)
+		siw.Handler.DeleteWebhook(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -19250,14 +15588,14 @@ func (siw *ServerInterfaceWrapper) DeleteWorkInfoPlugin(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
-// RevokeWorkInfoPluginApproval operation middleware
-func (siw *ServerInterfaceWrapper) RevokeWorkInfoPluginApproval(w http.ResponseWriter, r *http.Request) {
+// UpdateWebhook operation middleware
+func (siw *ServerInterfaceWrapper) UpdateWebhook(w http.ResponseWriter, r *http.Request) {
 
 	var err error
 	_ = err
 
 	// ------------- Path parameter "id" -------------
-	var id WorkInfoPluginId
+	var id WebhookId
 
 	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
 	if err != nil {
@@ -19266,163 +15604,7 @@ func (siw *ServerInterfaceWrapper) RevokeWorkInfoPluginApproval(w http.ResponseW
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.RevokeWorkInfoPluginApproval(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ApproveWorkInfoPlugin operation middleware
-func (siw *ServerInterfaceWrapper) ApproveWorkInfoPlugin(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id WorkInfoPluginId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ApproveWorkInfoPlugin(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// SetWorkInfoPluginEnabled operation middleware
-func (siw *ServerInterfaceWrapper) SetWorkInfoPluginEnabled(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id WorkInfoPluginId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.SetWorkInfoPluginEnabled(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// GetWorkInfoPluginLastRun operation middleware
-func (siw *ServerInterfaceWrapper) GetWorkInfoPluginLastRun(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id WorkInfoPluginId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetWorkInfoPluginLastRun(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// SearchPeopleWithPlugin operation middleware
-func (siw *ServerInterfaceWrapper) SearchPeopleWithPlugin(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id WorkInfoPluginId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.SearchPeopleWithPlugin(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// SearchWorkInfo operation middleware
-func (siw *ServerInterfaceWrapper) SearchWorkInfo(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id WorkInfoPluginId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.SearchWorkInfo(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// SetWorkInfoPluginSettings operation middleware
-func (siw *ServerInterfaceWrapper) SetWorkInfoPluginSettings(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id WorkInfoPluginId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.SetWorkInfoPluginSettings(w, r, id)
+		siw.Handler.UpdateWebhook(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -19569,9 +15751,6 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/videos/{id}/related", wrapper.GetRelatedVideos)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/videos/{id}/group-members", wrapper.ListVideoGroupMembers)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/videos/{id}/probe", wrapper.ReprobeVideo)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/videos/{id}/auto-tag", wrapper.AutoTagVideo)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/videos/{id}/tags/{tagId}/confirm", wrapper.ConfirmVideoTag)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/videos/{id}/tags/{tagId}/reject", wrapper.RejectVideoTag)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/videos/{id}/open", wrapper.OpenVideoFile)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/videos/{id}/stream", wrapper.StreamVideo)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/videos/{id}/preview", wrapper.GetVideoPreview)
@@ -19590,10 +15769,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/videos/{id}/thumbnail-image", wrapper.RevertThumbnailImage)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/videos/{id}/thumbnail-image", wrapper.UploadThumbnailImage)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/videos/{id}/frame", wrapper.GetVideoFrame)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/videos/{id}/thumbnail-edits", wrapper.StartThumbnailEdit)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/videos/{id}/thumbnail-edits/image", wrapper.StartThumbnailEditFromImage)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/videos/{id}/versions", wrapper.ListVideoVersions)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/videos/{id}/face-appearances", wrapper.ListVideoFaceAppearances)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/videos/{id}/make-representative", wrapper.MakeRepresentativeVersion)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/videos/{id}/unbundle", wrapper.UnbundleVideo)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/scans", wrapper.StartScan)
@@ -19612,8 +15788,6 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/onboarding", wrapper.UpdateOnboarding)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/onboarding/interests", wrapper.ListOnboardingInterests)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/onboarding/interests", wrapper.PickOnboardingInterests)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/settings/plugin-proxy", wrapper.GetPluginProxySettings)
-	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/settings/plugin-proxy", wrapper.UpdatePluginProxySettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/settings/auto-import", wrapper.GetAutoImportSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/settings/auto-import", wrapper.UpdateAutoImportSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/settings/ollama", wrapper.GetOllamaSettings)
@@ -19631,30 +15805,15 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/assistant/review-runs/{id}", wrapper.GetAssistantReviewRun)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/assistant/review-runs/{id}/candidates/adopt", wrapper.AdoptAssistantReviewCandidates)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/assistant/review-runs/{id}/candidates/reject", wrapper.RejectAssistantReviewCandidates)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/settings/comfyui", wrapper.GetComfyUISettings)
-	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/settings/comfyui", wrapper.UpdateComfyUISettings)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/settings/comfyui/check", wrapper.CheckComfyUI)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/thumbnail-edits/readiness", wrapper.GetThumbnailEditReadiness)
-	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/thumbnail-edits/{editId}", wrapper.DiscardThumbnailEdit)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/thumbnail-edits/{editId}", wrapper.GetThumbnailEdit)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/thumbnail-edits/{editId}/frame", wrapper.GetThumbnailEditFrame)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/thumbnail-edits/{editId}/result", wrapper.GetThumbnailEditResult)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/thumbnail-edits/{editId}/runs", wrapper.RunThumbnailEdit)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/thumbnail-edits/{editId}/cancel", wrapper.CancelThumbnailEdit)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/thumbnail-edits/{editId}/apply", wrapper.ApplyThumbnailEdit)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/settings/auto-tagging", wrapper.GetAutoTaggingSettings)
-	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/settings/auto-tagging", wrapper.UpdateAutoTaggingSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/settings/version-judging", wrapper.GetVersionJudgingSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/settings/version-judging", wrapper.UpdateVersionJudgingSettings)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/settings/face-recognition", wrapper.GetFaceRecognitionSettings)
-	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/settings/face-recognition", wrapper.UpdateFaceRecognitionSettings)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/face-recognition/download", wrapper.DownloadFaceRuntime)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/face-recognition/runs", wrapper.StartFaceRecognition)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/auto-tagging/check", wrapper.CheckAutoTaggingClassifier)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/auto-tagging/runs", wrapper.StartAutoTagging)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/api-tokens", wrapper.ListApiTokens)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/api-tokens", wrapper.CreateApiToken)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/api-tokens/{id}", wrapper.DeleteApiToken)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/webhooks", wrapper.ListWebhooks)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/webhooks", wrapper.CreateWebhook)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/webhooks/{id}", wrapper.DeleteWebhook)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/webhooks/{id}", wrapper.UpdateWebhook)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/peer", wrapper.GetPeer)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/peer/links/{nodeId}", wrapper.UnpairPeer)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/peer/grant", wrapper.RevokePeerGrant)
@@ -19671,26 +15830,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/peer/related", wrapper.RankPeerRelated)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/peer/vocabulary", wrapper.ApplyPeerVocabulary)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/peer/videos/{id}/clues", wrapper.GetPeerRelatedClues)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/peer/credit-matches", wrapper.MatchPeerCredits)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/peer/videos/{id}/fetched-work-info", wrapper.ApplyPeerFetchedWorkInfo)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/peer/people/{id}/fetched-person", wrapper.ApplyPeerFetchedPerson)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/peer/rule-counts", wrapper.CountPeerRuleMatches)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/work-info-plugins", wrapper.ListWorkInfoPlugins)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/work-info-plugins", wrapper.UploadWorkInfoPlugin)
-	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/work-info-plugins/{id}", wrapper.DeleteWorkInfoPlugin)
-	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/work-info-plugins/link-order", wrapper.SetWorkInfoPluginLinkOrder)
-	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/work-info-plugins/{id}/approval", wrapper.RevokeWorkInfoPluginApproval)
-	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/work-info-plugins/{id}/approval", wrapper.ApproveWorkInfoPlugin)
-	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/work-info-plugins/{id}/enabled", wrapper.SetWorkInfoPluginEnabled)
-	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/work-info-plugins/{id}/settings", wrapper.SetWorkInfoPluginSettings)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/work-info-plugins/{id}/last-run", wrapper.GetWorkInfoPluginLastRun)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/work-info-plugins/{id}/search", wrapper.SearchWorkInfo)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/work-info-fill-targets", wrapper.ListWorkInfoFillTargets)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/work-info-plugins/{id}/person-search", wrapper.SearchPeopleWithPlugin)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/videos/{id}/work-info-fetches", wrapper.FetchWorkInfo)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/videos/{id}/work-info-fetches/{fetchId}/apply", wrapper.ApplyWorkInfoFetch)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/videos/{id}/work-info-fetches/{fetchId}/covers/{index}", wrapper.GetWorkInfoFetchCover)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/videos/{id}/work-info-fetches/{fetchId}/people/{index}/image", wrapper.GetWorkInfoFetchPersonImage)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/tags", wrapper.ListTags)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/tags", wrapper.CreateTag)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/tags/{id}", wrapper.DeleteTag)
@@ -19714,7 +15854,6 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/tag-kinds/{id}", wrapper.DeleteTagKind)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/tag-kinds/{id}", wrapper.RenameTagKind)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/tag-kinds/{id}/card-first", wrapper.SetTagKindCardFirst)
-	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/people", wrapper.ClearPeople)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/people", wrapper.ListPeople)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/people", wrapper.CreatePerson)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/people/{id}", wrapper.DeletePerson)
@@ -19724,19 +15863,6 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/people/{id}/image", wrapper.DeletePersonImage)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/people/{id}/image", wrapper.GetPersonImage)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/people/{id}/image", wrapper.UploadPersonImage)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/people/{id}/face-candidates", wrapper.ListFaceCandidates)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/people/{id}/face-candidates/{otherId}/confirm", wrapper.ConfirmFaceCandidate)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/people/{id}/face-candidates/{otherId}/dismiss", wrapper.DismissFaceCandidate)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/people/{id}/face-candidates/{otherId}/reopen", wrapper.ReopenFaceCandidate)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/people/{id}/appearances", wrapper.ListPersonAppearances)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/people/{id}/similar-people", wrapper.ListSimilarPeople)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/people/{id}/appearances/move", wrapper.MoveFaceAppearances)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/people/{id}/appearances/split", wrapper.SplitFaceAppearances)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/people/{id}/appearances/{appearanceId}/split", wrapper.SplitFaceAppearance)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/face-appearances/{id}/crop", wrapper.GetFaceAppearanceCrop)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/people/{id}/plugin-fetches", wrapper.FetchPersonWithPlugin)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/people/{id}/plugin-fetches/{fetchId}/images/{index}", wrapper.GetPersonPluginFetchImage)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/people/{id}/plugin-fetches/{fetchId}/apply", wrapper.ApplyPersonPluginFetch)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/organizations", wrapper.ListOrganizations)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/organizations", wrapper.CreateOrganization)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/organizations/{id}", wrapper.DeleteOrganization)
@@ -19752,9 +15878,6 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/video-visibility", wrapper.UpdateVideoVisibility)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/video-edits/summary", wrapper.SummarizeVideoEdits)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/video-edits", wrapper.ApplyVideoEdits)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/video-edits/provisional-matches", wrapper.MatchProvisionalPeople)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/video-code-edits/summary", wrapper.SummarizeVideoCodeEdits)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/video-code-edits", wrapper.ApplyVideoCodeEdits)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/collections/delete", wrapper.DeleteCollections)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/favorites", wrapper.UpdateFavorites)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/playlists", wrapper.ListPlaylists)

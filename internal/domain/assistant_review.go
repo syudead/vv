@@ -18,14 +18,13 @@ import (
 type AssistantReviewKind string
 
 const (
-	AssistantReviewTags   AssistantReviewKind = "tags"
-	AssistantReviewPeople AssistantReviewKind = "people"
-	AssistantReviewWorks  AssistantReviewKind = "works"
+	AssistantReviewTags  AssistantReviewKind = "tags"
+	AssistantReviewWorks AssistantReviewKind = "works"
 )
 
-// Valid is true for the three kinds an organize outcome names.
+// Valid is true for the kinds an organize outcome names.
 func (k AssistantReviewKind) Valid() bool {
-	return k == AssistantReviewTags || k == AssistantReviewPeople || k == AssistantReviewWorks
+	return k == AssistantReviewTags || k == AssistantReviewWorks
 }
 
 // AssistantReviewStatus is a run's state; a run moves from running to one of the others once.
@@ -74,14 +73,14 @@ const (
 // ErrAssistantCandidateNotListed refuses adopting or rejecting a set that is no longer listed.
 var ErrAssistantCandidateNotListed = errors.New("the review candidate is not listed")
 
-// AssistantReviewMember is one member of a set: a tag or person by id, or a video by user key. The JSON form is
+// AssistantReviewMember is one member of a set: a tag by id, or a video by user key. The JSON form is
 // what the candidate row stores; Count, Aliases, Titles and Folder are read for judging and listing only.
 type AssistantReviewMember struct {
 	Kind AssistantLabelKind `json:"kind"`
 	ID   int64              `json:"id,omitempty"`
 	Key  string             `json:"key,omitempty"`
 	Name string             `json:"name"`
-	// Count is the videos a tag is on or a person is credited on.
+	// Count is the videos a tag is on.
 	Count   int      `json:"-"`
 	Aliases []string `json:"-"`
 	Titles  []string `json:"-"`
@@ -112,8 +111,6 @@ const AssistantReviewQuestionKey = "same"
 var assistantReviewQuestions = map[AssistantReviewKind]string{
 	AssistantReviewTags: "Do tag_a and tag_b, read with their synonyms and the titles of videos carrying them, " +
 		"name one concept?",
-	AssistantReviewPeople: "Are person_a and person_b, read with their aliases and the titles of their works, " +
-		"the same person?",
 	AssistantReviewWorks: "Are these videos, read from their titles and folders, parts of one work?",
 }
 
@@ -129,15 +126,11 @@ func (s AssistantReviewSet) ClassifierRequest(kind AssistantReviewKind) Classifi
 			}
 		}
 	} else {
-		prefix, other := "tag", "synonyms"
-		if kind == AssistantReviewPeople {
-			prefix, other = "person", "aliases"
-		}
 		for i, m := range s.Members[:min(len(s.Members), 2)] {
 			side := string(rune('a' + i))
-			facts[prefix+"_"+side] = m.Name
+			facts["tag_"+side] = m.Name
 			if len(m.Aliases) > 0 {
-				facts[other+"_"+side] = strings.Join(m.Aliases, "; ")
+				facts["synonyms_"+side] = strings.Join(m.Aliases, "; ")
 			}
 			if len(m.Titles) > 0 {
 				facts["titles_"+side] = strings.Join(m.Titles, "; ")
@@ -198,10 +191,10 @@ func editDistance(a, b []rune, limit int) int {
 	return prev[len(b)]
 }
 
-// AssistantNamedEntity is a tag or person with its folded-comparable names, for the tag pair finder.
+// AssistantNamedEntity is a tag with its folded-comparable names, for the tag pair finder.
 type AssistantNamedEntity struct {
 	ID int64
-	// Names holds the display name first and then its synonyms or aliases.
+	// Names holds the display name first and then its synonyms.
 	Names []string
 }
 
@@ -339,7 +332,7 @@ func AssistantWorkSets(videos []AssistantWorkVideo) []AssistantReviewSet {
 	return sets
 }
 
-// AssistantReviewDestination picks the member a tags or people set merges into: the one with the larger count,
+// AssistantReviewDestination picks the member a tags set merges into: the one with the larger count,
 // and the older id on a tie.
 func AssistantReviewDestination(members []AssistantReviewMember) int {
 	best := 0
@@ -354,12 +347,12 @@ func AssistantReviewDestination(members []AssistantReviewMember) int {
 // assistantGroupNameMax is the longest group name createGroup takes.
 const assistantGroupNameMax = 100
 
-// AssistantReviewPlan is the one operation adopting a set runs: mergeTag or mergePeople into the destination, or
+// AssistantReviewPlan is the one operation adopting a set runs: mergeTag into the destination, or
 // createGroup of the videos named by their common title. The members carry their current names and counts.
 func AssistantReviewPlan(kind AssistantReviewKind, members []AssistantReviewMember) (AssistantPlan, error) {
 	switch kind {
-	case AssistantReviewTags, AssistantReviewPeople:
-		return assistantMergePlan(kind, members), nil
+	case AssistantReviewTags:
+		return assistantMergePlan(members), nil
 	case AssistantReviewWorks:
 		return assistantGroupPlan(members), nil
 	default:
@@ -367,24 +360,20 @@ func AssistantReviewPlan(kind AssistantReviewKind, members []AssistantReviewMemb
 	}
 }
 
-func assistantMergePlan(kind AssistantReviewKind, members []AssistantReviewMember) AssistantPlan {
-	actionID, target, label := "mergeTag", AssistantTargetTag, AssistantLabelTag
-	if kind == AssistantReviewPeople {
-		actionID, target, label = "mergePeople", AssistantTargetPerson, AssistantLabelPerson
-	}
+func assistantMergePlan(members []AssistantReviewMember) AssistantPlan {
 	dest := AssistantReviewDestination(members)
 	var sources []AssistantLabel
 	var sourceIDs []int64
 	for i, m := range members {
 		if i != dest {
-			sources = append(sources, AssistantLabel{Kind: label, ID: m.ID, Name: m.Name})
+			sources = append(sources, AssistantLabel{Kind: AssistantLabelTag, ID: m.ID, Name: m.Name})
 			sourceIDs = append(sourceIDs, m.ID)
 		}
 	}
 	return AssistantPlan{
-		ActionID: actionID,
-		Targets: AssistantPlanTargets{Kind: target, Labels: []AssistantLabel{
-			{Kind: label, ID: members[dest].ID, Name: members[dest].Name},
+		ActionID: "mergeTag",
+		Targets: AssistantPlanTargets{Kind: AssistantTargetTag, Labels: []AssistantLabel{
+			{Kind: AssistantLabelTag, ID: members[dest].ID, Name: members[dest].Name},
 		}},
 		Change: []AssistantChange{{Argument: AssistantArgNames, Labels: sources}},
 		Call: AssistantPlanCall{

@@ -223,7 +223,7 @@ export interface paths {
         put?: never;
         /**
          * Create a virtual video
-         * @description Owner-only. Creates a video with no file from a title, a link or both. The title follows the display-name rules; without a url it must not be empty after trimming, and an empty or whitespace-only title returns 400 invalid_title. A url must be an http or https URL of at most 2048 characters, or 400 invalid_request with field url; the video then holds it as its link, takes it as its title when none is given, and starts a fetch by link that fills the empty fields after the response (linkFetch running). Returns the GET detail shape with virtual=true. Emits a library change after commit, and a video event when the fetch ends.
+         * @description Owner-only. Creates a video with no file from a title, a link or both. The title follows the display-name rules; without a url it must not be empty after trimming, and an empty or whitespace-only title returns 400 invalid_title. A url must be an http or https URL of at most 2048 characters, or 400 invalid_request with field url; the video then holds it as its link, takes it as its title when none is given. Nothing is read from the link. Returns the GET detail shape with virtual=true. Emits a library change after commit.
          */
         post: operations["createVirtualVideo"];
         delete?: never;
@@ -306,66 +306,6 @@ export interface paths {
          * @description Accepts only `probeState=failed`. Atomically resets the probe to pending and queues it. Failed seek sprites and hover previews, and any unfinished representative thumbnail, return to pending. Thumbnail and seek jobs are queued only when reset; hover previews are queued after a successful probe. No request body.
          */
         post: operations["reprobeVideo"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/videos/{id}/auto-tag": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Queue auto-tagging for a video
-         * @description Requeues even after a completed judgement. Does not queue an in-progress judgement (`queued=false`). No request body; see docs/design-docs/auto-tagging.md.
-         */
-        post: operations["autoTagVideo"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/videos/{id}/tags/{tagId}/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Confirm an auto-assigned tag
-         * @description Converts an unconfirmed video tag (`VideoTag.unconfirmed`) to a normal assignment. No request body; see docs/design-docs/auto-tagging.md.
-         */
-        post: operations["confirmVideoTag"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/videos/{id}/tags/{tagId}/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reject an auto-assigned tag
-         * @description Removes the tentative tag and prevents auto-tagging from assigning it to this video again. No request body; see docs/design-docs/auto-tagging.md.
-         */
-        post: operations["rejectVideoTag"];
         delete?: never;
         options?: never;
         head?: never;
@@ -705,51 +645,11 @@ export interface paths {
         };
         /**
          * Return a frame of the video
-         * @description Owner-only. Extracts positionMs as PNG with the long edge capped at maxEdge px (2048 when left out), never enlarged, for framing a person's face from a video, which the page crops and sends as the person's face, and for an image search's matched frames. A position outside the video returns 400 thumbnail_position_out_of_range, an unreadable file 404 file_unavailable, and a position without a decodable frame 409 thumbnail_frame_unavailable.
+         * @description Owner-only. Extracts positionMs as PNG with the long edge capped at maxEdge px (2048 when left out), never enlarged, for an image search's matched frames. A position outside the video returns 400 thumbnail_position_out_of_range, an unreadable file 404 file_unavailable, and a position without a decodable frame 409 thumbnail_frame_unavailable.
          */
         get: operations["getVideoFrame"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/videos/{id}/thumbnail-edits": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Start thumbnail editing from a frame or the current thumbnail
-         * @description Owner-only. For source=frame, extracts positionMs as PNG with the video's long edge capped at 2048 px. For source=thumbnail, uses the original applied image (long edge at most 2048 px), otherwise the explicit thumbnail frame or the automatic job position, falling back to the first frame. Returns a ready session with 201; it retains its starting image. Cancels any prior ComfyUI run for this video before closing its session. Missing/out-of-range frame position returns 400 thumbnail_position_out_of_range; other position/location errors follow the thumbnail-position endpoint. Needs no ComfyUI configuration, so the page can read the starting image to frame it; runs return 409 thumbnail_edit_not_ready without one. Unavailable frame or saved image returns 409 thumbnail_frame_unavailable. A virtual video returns 409 virtual_video. Sessions are memory-only and emit no events.
-         */
-        post: operations["startThumbnailEdit"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/videos/{id}/thumbnail-edits/image": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Start thumbnail editing from an image the page sends
-         * @description Owner-only. Starts a session whose starting image is the sent PNG, JPEG or WebP of at most 20 MiB and 8192 × 8192 pixels, such as the framing a thumbnail preview drew; it needs no readable media file, and source is image. Otherwise behaves like startThumbnailEdit: a ready session with 201 that replaces any prior session for the video. An oversized image returns 400 thumbnail_upload_too_large with limit; an unreadable one 400 thumbnail_upload_invalid. A virtual video returns 409 virtual_video. Runs need a ComfyUI configuration.
-         */
-        post: operations["startThumbnailEditFromImage"];
         delete?: never;
         options?: never;
         head?: never;
@@ -768,26 +668,6 @@ export interface paths {
          * @description Returns versions with visible locations, effective representative first, then natural title order with ID ties. Ungrouped videos return themselves as the sole item. Items use the GET detail shape (location for owners, folder for both audiences), including resolution, codec, sizeBytes and container. Guests count only public versions; invisible videos return 404 video_not_found.
          */
         get: operations["listVideoVersions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/videos/{id}/face-appearances": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List the people face recognition found in a video
-         * @description Owner-only. analysed is true once the face analysis of the video's content key is done; while it is queued or running, after a failure, and without an analysis it is false and items is empty. items are the content key's appearances that are not dropped and whose person still exists, in order of their first span's start, then by appearance ID. A missing video returns 404 video_not_found.
-         */
-        get: operations["listVideoFaceAppearances"];
         put?: never;
         post?: never;
         delete?: never;
@@ -867,7 +747,7 @@ export interface paths {
         put?: never;
         /**
          * Start a force rescan
-         * @description Owner-only. Starts a manual scan in force mode over the library, one media folder or one video: every video in the scope is read again and its probe, thumbnail, seek thumbnail, preview and fingerprint are rebuilt even when the file is unchanged, and auto-tagging and face analysis run on it again while each feature is on. A running watch scan is superseded first. A running manual scan or force rescan, or a paused scan, returns 409 scan_in_progress, and while background work is paused the new rescan is answered in the state paused. No media folder returns 409 media_folders_not_configured, a missing folder or video returns 404 not_found, and an unknown scope or a target that does not match it returns 400 invalid_request. Responds immediately while the rescan runs in the background.
+         * @description Owner-only. Starts a manual scan in force mode over the library, one media folder or one video: every video in the scope is read again and its probe, thumbnail, seek thumbnail, preview and fingerprint are rebuilt even when the file is unchanged. A running watch scan is superseded first. A running manual scan or force rescan, or a paused scan, returns 409 scan_in_progress, and while background work is paused the new rescan is answered in the state paused. No media folder returns 409 media_folders_not_configured, a missing folder or video returns 404 not_found, and an unknown scope or a target that does not match it returns 400 invalid_request. Responds immediately while the rescan runs in the background.
          */
         post: operations["startRescan"];
         delete?: never;
@@ -1044,33 +924,8 @@ export interface paths {
          * Create tags and smart folders for selected interests
          * @description Creates or reuses interest tags and ordinary root smart folders in one transaction.
          *     Existing root folders with the same tag rule are reused. Untyped tags receive Genre.
-         *     When auto-tagging is enabled, queues the library and returns its count as `queued`.
          */
         post: operations["pickOnboardingInterests"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/settings/plugin-proxy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Return the work-info plugin proxy URL
-         * @description Returns the saved URL or an empty string for no proxy. Available on all builds, unlike /api/settings/network.
-         */
-        get: operations["getPluginProxySettings"];
-        /**
-         * Save the work-info plugin proxy URL
-         * @description Validates and saves url; an empty string disables the proxy. New runs use the saved value; active runs retain their starting value. Missing or invalid url returns 400 invalid_request without writing.
-         */
-        put: operations["updatePluginProxySettings"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1110,7 +965,7 @@ export interface paths {
         };
         /**
          * Return the Ollama connection
-         * @description Ollama base URL and model for the Clef classifier, stored separately from feature settings such as auto-tagging. Returns defaults when unset; see docs/design-docs/ai-layer.md.
+         * @description Ollama base URL and model for the Clef classifier, stored separately from feature settings such as duplicate judging. Returns defaults when unset; see docs/design-docs/ai-layer.md.
          */
         get: operations["getOllamaSettings"];
         /** Save the Ollama connection */
@@ -1133,7 +988,7 @@ export interface paths {
         put?: never;
         /**
          * Check the saved Ollama connection and model availability
-         * @description Uses only GET /api/version, GET /api/tags and, for a saved generation model, POST /api/show, without loading a model or running inference, so usually finishes in seconds. POST /api/auto-tagging/check tests classification. Uses the saved URL, never a request-supplied URL; no body. See docs/design-docs/ai-layer.md.
+         * @description Uses only GET /api/version, GET /api/tags and, for a saved generation model, POST /api/show, without loading a model or running inference, so usually finishes in seconds. Uses the saved URL, never a request-supplied URL; no body. See docs/design-docs/ai-layer.md.
          */
         post: operations["checkOllama"];
         delete?: never;
@@ -1337,7 +1192,7 @@ export interface paths {
         put?: never;
         /**
          * Adopt review candidates
-         * @description Owner-only. Stores one approved proposal per chosen candidate, in the order of ids, each running the set's one operation: mergeTag or mergePeople into the member with more videos, or createGroup of the videos named by their common title. The assistant worker executes them like any approved proposal. skippedIds lists the ids that are not listed in the run or whose member no longer exists. A missing run returns 404 not_found.
+         * @description Owner-only. Stores one approved proposal per chosen candidate, in the order of ids, each running the set's one operation: mergeTag into the member with more videos, or createGroup of the videos named by their common title. The assistant worker executes them like any approved proposal. skippedIds lists the ids that are not listed in the run or whose member no longer exists. A missing run returns 404 not_found.
          */
         post: operations["adoptAssistantReviewCandidates"];
         delete?: never;
@@ -1366,218 +1221,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/settings/comfyui": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Return the ComfyUI connection
-         * @description Connection for thumbnail editing, either self-hosted or Comfy Cloud, stored separately from the feature. Never returns the API key; apiKeySet indicates presence. Unconfigured connections return 200 without provider. Uses Cache-Control: no-store; see docs/design-docs/ai-layer.md.
-         */
-        get: operations["getComfyUISettings"];
-        /**
-         * Save the ComfyUI connection
-         * @description Omitted apiKey preserves the saved key; an empty string clears it. Self-hosted requires a valid HTTP(S) URL or returns 400 invalid_request with comfyui_url_invalid. Cloud requires a supplied or saved key or returns comfyui_api_key_missing. Errors do not save. Cloud ignores url and retains the saved URL.
-         */
-        put: operations["updateComfyUISettings"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/settings/comfyui/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check the saved ComfyUI connection
-         * @description Checks self-hosted GET /system_stats or cloud GET /jobs?limit=1 with X-API-Key, then GET /object_info for required workflow node types and loader model files. Missing requirements return available=false and missing. Failure messages distinguish unreachable, non-ComfyUI, rejected key, unconfigured and missing files. Uses only the saved connection, never a request URL; no body.
-         */
-        post: operations["checkComfyUI"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/thumbnail-edits/readiness": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Return thumbnail-edit readiness
-         * @description Used by the video page to enable editing. connection means a saved ComfyUI connection exists, not that its connection test passed.
-         */
-        get: operations["getThumbnailEditReadiness"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/thumbnail-edits/{editId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Return the thumbnail-edit session state
-         * @description Polls ComfyUI for an active run and retrieves successful output before responding. Reads renew the session heartbeat; five minutes without a read cancels and closes it. Runs exceeding ten minutes after submission are cancelled and marked failed/timed_out. Closed sessions return 404 thumbnail_edit_not_found. Uses Cache-Control: no-store.
-         */
-        get: operations["getThumbnailEdit"];
-        put?: never;
-        post?: never;
-        /**
-         * Discard a thumbnail-edit session
-         * @description Cancels any active ComfyUI run before discarding the session. Returns 204 even for closed or missing sessions; does not change the thumbnail. Called on discard and page exit.
-         */
-        delete: operations["discardThumbnailEdit"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/thumbnail-edits/{editId}/frame": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Return the editing frame as PNG
-         * @description Returns the starting frame at ThumbnailEdit.frameWidth/frameHeight, the dimensions required for masks. Reads renew the heartbeat. Closed sessions return 404 thumbnail_edit_not_found. Uses Cache-Control: no-store.
-         */
-        get: operations["getThumbnailEditFrame"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/thumbnail-edits/{editId}/result": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Return the successful run's output image
-         * @description Returns the original ComfyUI output before fitting it to the video's aspect ratio. Without a successful run returns 409 thumbnail_edit_no_result; closed sessions return 404 thumbnail_edit_not_found. Uses Cache-Control: no-store.
-         */
-        get: operations["getThumbnailEditResult"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/thumbnail-edits/{editId}/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Run thumbnail editing in ComfyUI
-         * @description Accepts optional multipart prompt (up to 4000 characters), mask (PNG matching frame dimensions) and reference (PNG/JPEG/WebP up to 20 MiB). Cancels an active run, snapshots the current connection, uploads inputs and submits the workflow, returning the queued session with 202. Invalid masks or references return 400 thumbnail_edit_mask_invalid or thumbnail_edit_reference_invalid before uploading anything. A removed connection returns 409 thumbnail_edit_not_ready. Upload/submission failure returns 502 provider_failed with a reason such as unreachable and marks the session failed with that reason.
-         */
-        post: operations["runThumbnailEdit"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/thumbnail-edits/{editId}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Cancel the active run
-         * @description No body. Cancels the active ComfyUI run and returns cancelled; otherwise returns current state. Does not change the thumbnail. Closed sessions return 404 thumbnail_edit_not_found.
-         */
-        post: operations["cancelThumbnailEdit"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/thumbnail-edits/{editId}/apply": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Apply the successful output as the thumbnail
-         * @description No body. Fits output to the video aspect ratio, applies it, closes the session and returns Video. A non-succeeded run returns 409 thumbnail_edit_no_result. Missing or changed video content returns 409 content_changed and closes the session; unreadable output returns 409 thumbnail_image_invalid. Emits a video event after commit.
-         */
-        post: operations["applyThumbnailEdit"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/settings/auto-tagging": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Return auto-tagging settings and queue counts
-         * @description Includes enablement (off by default), automatic classification after import and two probability thresholds. Connection settings live at /api/settings/ollama; see docs/design-docs/ai-layer.md.
-         */
-        get: operations["getAutoTaggingSettings"];
-        /**
-         * Save auto-tagging settings
-         * @description Validates and saves without starting a judgement. Enabling resumes queued work.
-         */
-        put: operations["updateAutoTaggingSettings"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/settings/version-judging": {
         parameters: {
             query?: never;
@@ -1596,110 +1239,6 @@ export interface paths {
          */
         put: operations["updateVersionJudgingSettings"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/settings/face-recognition": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Return face recognition settings, the runtime state and queue counts
-         * @description Owner-only. The runtime state is read from the files under the data folder and the running download, never stored; while downloading, poll this resource for the progress. See docs/design-docs/face-recognition.md.
-         */
-        get: operations["getFaceRecognitionSettings"];
-        /**
-         * Save face recognition settings
-         * @description Owner-only. Turning it on starts the download of the runtime and the recognizer's model when they are absent or do not match their hashes; turning it off cancels a running download. A changed recognizer increases face.generation, deletes the old recognizer's vectors and queues again every video whose analysis is done or failed; a video never analysed waits for runs with missing. An unknown recognizer returns 400 invalid_request.
-         */
-        put: operations["updateFaceRecognitionSettings"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/face-recognition/download": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Download the face runtime and the recognizer's model again
-         * @description Owner-only; no body. Downloads what is absent or does not match its hash, after a failure for example, and returns 202 with the settings. While off returns 409 face_recognition_off; where no runtime is published returns 409 face_recognition_unsupported.
-         */
-        post: operations["downloadFaceRuntime"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/face-recognition/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Queue library videos for face analysis
-         * @description Owner-only. missing, the only scope, queues videos never analysed or whose analysis failed; an analysed video is analysed again only by a recognizer switch. Returns the queued count. Videos queued while the runtime is not ready wait for it. While off returns 409 face_recognition_off. See docs/design-docs/face-recognition.md.
-         */
-        post: operations["startFaceRecognition"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auto-tagging/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Test the classifier with one question for auto-tagging
-         * @description Asks the current provider one short question and checks for a probability response, regardless of feature enablement. Model loading may take minutes. No body; see docs/design-docs/auto-tagging.md.
-         */
-        post: operations["checkAutoTaggingClassifier"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auto-tagging/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Queue library videos for classification
-         * @description missing queues videos without a successful judgement, including failures; all queues every video not currently being judged. Returns the queued count.
-         */
-        post: operations["startAutoTagging"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1745,6 +1284,54 @@ export interface paths {
          * @description Unknown IDs also return 204, making repeated revocation idempotent.
          */
         delete: operations["deleteApiToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the webhook receivers
+         * @description Oldest first, without the signing keys. Requires an owner session and ignores Bearer credentials.
+         */
+        get: operations["listWebhooks"];
+        put?: never;
+        /**
+         * Register a webhook receiver
+         * @description Owner-only. VVMDM posts the chosen video events to the URL, signed as Standard Webhooks defines. The receiver is told only what changes after it is registered. The signing key appears only in this response. Invalid values return 400 invalid_request with webhook_url_invalid, webhook_events_invalid or webhook_secret_invalid.
+         */
+        post: operations["createWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhooks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a webhook receiver
+         * @description Owner-only. Replaces the URL, the events and the switch; the signing key stays. A running retry uses the new values. Invalid values return the reasons createWebhook returns.
+         */
+        put: operations["updateWebhook"];
+        post?: never;
+        /**
+         * Delete a webhook receiver
+         * @description Owner-only. Its waiting notices are dropped. Unknown IDs also return 204.
+         */
+        delete: operations["deleteWebhook"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2070,66 +1657,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/peer/credit-matches": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Match fetched people or organizations against this node's
-         * @description Called by the peer with its credential, never by the screens; any other caller gets 404. Matches each entry as a work-info fetch of this node would, by external ID first, then by any of the folded names, and returns the matches in entry order with this node's ids. The peer shows them while its owner chooses what to apply to a video of this node. See docs/design-docs/peer-library.md.
-         */
-        post: operations["matchPeerCredits"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/videos/{id}/fetched-work-info": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Apply work information the peer fetched for a video of this node
-         * @description Called by the peer with its credential, never by the screens; any other caller gets 404. The peer ran its own approved plugin and checked it; this node applies the chosen values as it applies its own fetch: the title, tags as tentative assignments, and the detail fields merged into the stored work information with credits matched in the same transaction, then merges each same-person pair. A missing video, or one whose contentVersion has changed, returns 404 without writes. See docs/design-docs/peer-library.md.
-         */
-        post: operations["applyPeerFetchedWorkInfo"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/people/{id}/fetched-person": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Apply a person the peer fetched for a person of this node
-         * @description Called by the peer with its credential, never by the screens; any other caller gets 404. The peer ran its own approved person plugin and checked it; this node applies the chosen items as it applies its own person page fetch, in one transaction: profile fields replace the stored values, and the names, external IDs and links append. The image is not an item here; the peer uploads it as the person's face. An item that is image or has no value in the request returns 400, and a missing person 404, both without writes. See docs/design-docs/peer-library.md.
-         */
-        post: operations["applyPeerFetchedPerson"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/peer/rule-counts": {
         parameters: {
             query?: never;
@@ -2144,294 +1671,6 @@ export interface paths {
          * @description Called by the peer with its credential, never by the screens; any other caller gets 404. For each rule, counts the videos of this node the request's audience can see that match it as a smart folder of this node would: q with the owner's search fields, and tags, kind, person and organization by canonical name, where a name this node lacks matches no video. Returns the counts in the order of rules.
          */
         post: operations["countPeerRuleMatches"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/work-info-plugins": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List work-info plugins
-         * @description Owner-only. Lists work-info and person plugins together, told apart by kind; sorts by name then filename, placing unreadable names last. Secret settings return only set, not values. Plugin changes emit no events; settings and video pages refetch the list.
-         */
-        get: operations["listWorkInfoPlugins"];
-        put?: never;
-        /**
-         * Add a work-info plugin or replace one with the same name
-         * @description Owner-only. Accepts one multipart module (WebAssembly up to 16 MiB), inspects without execution and saves its filename. A matching manifest name replaces the existing row with 200, whatever either kind; otherwise creates with 201. Replacement resets approval, takes kind, sources and domains from the new manifest and preserves values only for keys declared by the new manifest. A work-info plugin new to the link order is placed just before the bundled plugin, and a replacement keeps its place. A manifest named vv.link returns 409 plugin_builtin without writes. Unusable modules are saved with state=invalid and problem. Missing/multiple modules return 400 invalid_request; oversized modules return 413 plugin_too_large with limit, without writing.
-         */
-        post: operations["uploadWorkInfoPlugin"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/work-info-plugins/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Delete a work-info plugin
-         * @description Owner-only; also deletes settings. Missing plugins return 404 not_found; the bundled plugin returns 409 plugin_builtin.
-         */
-        delete: operations["deleteWorkInfoPlugin"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/work-info-plugins/link-order": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Set the order in which plugins are tried for a link
-         * @description Owner-only. pluginIds names every work-info plugin that declares domains, the bundled one included, once each, first tried first; otherwise 409 link_order_changed without writes. Returns the plugin list.
-         */
-        put: operations["setWorkInfoPluginLinkOrder"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/work-info-plugins/{id}/approval": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Approve the module inspected by the owner
-         * @description Owner-only. digest must match the listed module. Missing plugin returns 404 not_found, changed digest returns 409 plugin_changed, and invalid plugins return 409 plugin_unusable; errors write nothing.
-         */
-        put: operations["approveWorkInfoPlugin"];
-        post?: never;
-        /**
-         * Revoke work-info plugin approval
-         * @description Owner-only. Missing plugins return 404 not_found; already-unapproved plugins return 200.
-         */
-        delete: operations["revokeWorkInfoPluginApproval"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/work-info-plugins/{id}/enabled": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Switch a plugin on or off
-         * @description Owner-only. A switched-off plugin keeps its approval, settings and link order, but every run returns 409 plugin_disabled, link fetches skip it, and results fetched before switching off can no longer be applied. Switching on again needs no new approval. The bundled plugin can be switched off too. Missing plugins return 404 not_found; repeating the current state returns 200 without changes.
-         */
-        put: operations["setWorkInfoPluginEnabled"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/work-info-plugins/{id}/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Save work-info plugin settings
-         * @description Owner-only. Updates each supplied values key; null or empty strings clear it, omitted keys remain. Approval is unchanged. Undeclared keys or values over 2000 characters return 400 invalid_request; missing plugins return 404 not_found; invalid plugins return 409 plugin_unusable. Errors write nothing. Secret settings return only set.
-         */
-        put: operations["setWorkInfoPluginSettings"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/work-info-plugins/{id}/last-run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read stderr from the latest work-info plugin run
-         * @description Owner-only. Returns the first 64 KiB of the current module's latest stderr, replacing that run's secret-setting values with [secret]. No retained run returns {}. Replaced modules show only subsequent runs. Missing plugins return 404 not_found.
-         */
-        get: operations["getWorkInfoPluginLastRun"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/work-info-plugins/{id}/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Search for works with a work-info plugin
-         * @description Owner-only. Runs an approved plugin's search once and returns candidate ID, page URL, title and optional plain-text description. Trimmed query must be 1–200 characters or returns 400 invalid_request. A person plugin returns 409 plugin_kind_mismatch; undeclared search returns 409 operation_unsupported. See Run failures in docs/design-docs/work-info-plugins.md for execution errors.
-         */
-        post: operations["searchWorkInfo"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/work-info-fill-targets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * List the videos a selection fill searches for
-         * @description Owner-only. Resolves videoIds plus the current member videos of smartFolderIds under the same 1–20,000 distinct-video limit as updateVideoTags and returns, in request order, the first video of each user-data key with its title and the words a fill searches with: the key's work code, or the title without one. With read VVMDMs' videos or smart folders in the selection, this node's targets come first, then each link's in slot order in their remote ids; a link that does not answer returns 503 with peer_unreachable.
-         */
-        post: operations["listWorkInfoFillTargets"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/work-info-plugins/{id}/person-search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Search for people with a person plugin
-         * @description Owner-only. Runs an approved person plugin's search once and returns candidates, each an external ID (source and id) with a name, a page URL and an optional plain-text description. Trimmed query must be 1–200 characters or returns 400 invalid_request. A work-info plugin returns 409 plugin_kind_mismatch; the other errors are searchWorkInfo's.
-         */
-        post: operations["searchPeopleWithPlugin"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/videos/{id}/work-info-fetches": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Fetch video work information with a plugin
-         * @description Owner-only. Runs approved pluginId fetch once with a trimmed 1–200 character id from search or owner input, or with a link. Even URL-shaped IDs are passed unchanged; VV does not fetch them as URLs. A link must be an http or https URL (else 400 invalid_request) that one of the plugin's domains matches (else 400 work_info_link_unsupported), checked before the plugin runs; both or neither of id and link is 400 invalid_request. Retains the result in memory for ten minutes and returns 201 without changing the video. Missing/invalid id returns 400 invalid_request. Includes title only if it passes display-name rules. People and organizations carry their fetch-time match. Missing video returns 404 not_found; a person plugin returns 409 plugin_kind_mismatch; undeclared fetch returns 409 operation_unsupported. See Run failures in docs/design-docs/work-info-plugins.md.
-         */
-        post: operations["fetchWorkInfo"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/videos/{id}/work-info-fetches/{fetchId}/apply": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Apply selected fetched fields to a video
-         * @description Owner-only. Atomically saves selected fields: title as display name, tags as tentative assignments, others merged into work information. After commit, cover uses uploaded-image validation/application; failure preserves the thumbnail and reports skipped invalid. With coverByPage, cover is checked like the other fields but not applied. Invalid values, excess entries and ambiguous people/organizations are skipped. A successful result is consumed. Invalid or rejected tag names are reported in skippedTags without assignment. Optional tags selects fetched names and limits skippedTags to that selection. people, organizations, urls and externalIds append the chosen entries and values, and the linked people's empty profile fields fill from theirs. An empty selection, a field without a value, a role, urls or externalIds in fields, a position or value the result lacks, empty/unknown tag selections, tags without fields containing tags, or cover without a coverIndex among covers return 400 invalid_request. Missing video or mismatched result video returns 404 not_found. Expired/unknown results or plugin replacement, revocation or deletion after fetch return 409 work_info_fetch_stale. These errors write nothing. Emits a video event after commit.
-         */
-        post: operations["applyWorkInfoFetch"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/videos/{id}/work-info-fetches/{fetchId}/covers/{index}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Return one of the fetched cover images
-         * @description Owner-only. Returns the cover at index among those VV fetched from the plugin's URLs and retained with the result, keeping the browser from contacting external sites. Missing, expired or mismatched-video results, or an index outside covers, return 404 not_found. Uses Cache-Control: no-store.
-         */
-        get: operations["getWorkInfoFetchCover"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/videos/{id}/work-info-fetches/{fetchId}/people/{index}/image": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Return a fetched person's image
-         * @description Owner-only. Returns the image VV fetched for the person at index in the result's people, kept with the result like the cover. Missing, expired or mismatched-video results return 404 not_found; an index without a kept image, or outside people, returns 404 person_image_not_found. Uses Cache-Control: no-store.
-         */
-        get: operations["getWorkInfoFetchPersonImage"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2789,7 +2028,7 @@ export interface paths {
         };
         /**
          * List people
-         * @description Owner-only. q substring-matches any of the names, ordered by sort. limit enables pagination with nextCursor; otherwise returns all matches. favorite=true keeps only favorite people, and provisional keeps only provisional or only named people. Provisional people follow every named person in natural-name order, including as the tie-break of the other sorts.
+         * @description Owner-only. q substring-matches any of the names, ordered by sort. limit enables pagination with nextCursor; otherwise returns all matches. favorite=true keeps only favorite people. Provisional people follow every named person in natural-name order, including as the tie-break of the other sorts.
          */
         get: operations["listPeople"];
         put?: never;
@@ -2798,11 +2037,7 @@ export interface paths {
          * @description Owner-only. Invalid fields return 400 with work_info_* reason and field. An external ID owned by another person returns 409 external_id_taken with field externalIds[i]. parentId is forbidden (400 invalid_request).
          */
         post: operations["createPerson"];
-        /**
-         * Delete every person and all face data
-         * @description Owner-only. Deletes every person, with their names, credits on videos, faces and profiles, and every face appearance and candidate, in one transaction. Videos already analysed for faces are left to be analysed again, and while face recognition is on every video is queued. Smart folders whose rule names a person then match nothing. See docs/design-docs/face-recognition.md.
-         */
-        delete: operations["clearPeople"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2870,7 +2105,7 @@ export interface paths {
         get: operations["getPersonImage"];
         /**
          * Set a person's face from an uploaded image
-         * @description Owner-only. Accepts multipart `image` (PNG, JPEG or static WebP) under the thumbnail upload's limits: 64 MiB with 1 MiB additional multipart overhead, and 120 million pixels. Fits it to at most 800 px on its long side, stores it as JPEG, replacing any earlier face, and returns Person with a new imageRevision. A body over the byte limit returns 413 person_image_too_large with limit. Unsupported, animated, unreadable or over-pixel images return 400 person_image_invalid. The image is stored whatever face recognition finds in it. Missing person returns 404 person_not_found. Errors write nothing. After the body arrives, fitting continues despite disconnect, with a five-minute limit.
+         * @description Owner-only. Accepts multipart `image` (PNG, JPEG or static WebP) under the thumbnail upload's limits: 64 MiB with 1 MiB additional multipart overhead, and 120 million pixels. Fits it to at most 800 px on its long side, stores it as JPEG, replacing any earlier face, and returns Person with a new imageRevision. A body over the byte limit returns 413 person_image_too_large with limit. Unsupported, animated, unreadable or over-pixel images return 400 person_image_invalid. Missing person returns 404 person_not_found. Errors write nothing. After the body arrives, fitting continues despite disconnect, with a five-minute limit.
          */
         put: operations["uploadPersonImage"];
         post?: never;
@@ -2879,266 +2114,6 @@ export interface paths {
          * @description Owner-only; no body. Removes the face and returns Person without imageRevision; a person without a face is returned unchanged. A later upload gets a revision never used before. Missing person returns 404 person_not_found.
          */
         delete: operations["deletePersonImage"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/people/{id}/face-candidates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List a person's face candidates
-         * @description Owner-only. Open (not dismissed) face candidate pairs the person takes part in, and the people the live ranking of listSimilarPeople puts at or over the recognizer's Candidate threshold when one of the two is provisional and no pair row exists, highest similarity first, each as the other person; confirming or dismissing such a person stores the pair first. Missing person returns 404 person_not_found.
-         */
-        get: operations["listFaceCandidates"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/people/{id}/face-candidates/{otherId}/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Merge a face candidate pair
-         * @description Owner-only; no body. Merges otherId into id through the ordinary merge, or id into otherId when only otherId has a canonical name, and returns the merged person; the pair may be stored in either order. When the merged person had no canonical name and holds no external ID, the merge is recorded as a face_merge entry decided by the owner and undoActivityId names it, so undoActivity takes the merge back; a merged person with an external ID is merged without one, since the undo cannot restore the ID. No open pair of these two people returns 404 face_candidate_not_found; merge limits fail as mergePeople does.
-         */
-        post: operations["confirmFaceCandidate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/people/{id}/face-candidates/{otherId}/dismiss": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Dismiss a face candidate pair
-         * @description Owner-only; no body. Marks the open pair of id and otherId, in either order, dismissed; a later analysis or face image never offers it again. No open pair of these two people returns 404 face_candidate_not_found.
-         */
-        post: operations["dismissFaceCandidate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/people/{id}/face-candidates/{otherId}/reopen": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Take back the dismissal of a face candidate pair
-         * @description Owner-only; no body. For undoing "Not the same": marks the dismissed pair of id and otherId, in either order, open again, so it is offered as before. No dismissed pair of these two people returns 404 face_candidate_not_found.
-         */
-        post: operations["reopenFaceCandidate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/people/{id}/appearances": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List a person's face appearances
-         * @description Owner-only. The person's appearances that are not dropped. sort newest (default) puts the newest video (by added time) first, then by descending appearance ID; appearances whose content key no video has follow every appearance with a video. sort leastSimilar puts the appearances least like the person's other faces first, then any that cannot be compared in the newest order; sort mostSimilar puts the most alike first, with the same tail. Each appearance carries its similarity when it can be compared. limit enables pagination with nextCursor; otherwise returns all. Missing person returns 404 person_not_found; an unreadable cursor, or one from another sort, returns 400 invalid_request with reason invalid_cursor.
-         */
-        get: operations["listPersonAppearances"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/people/{id}/similar-people": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List people whose faces look like some of a person's faces
-         * @description Owner-only. Ranks the other people by how close their faces are to the mean of the listed appearances of id, or of all of its appearances without appearanceId: each person is compared by the face image's vector and by the mean of their faces in videos, whichever is closer, most similar first. Each item carries the face count, up to four appearances with a crop and the title of the first appearance's video, so unnamed people can be told apart. Appearances id lacks are ignored; with none left the list is empty. Missing person returns 404 person_not_found.
-         */
-        get: operations["listSimilarPeople"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/people/{id}/appearances/move": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Move face appearances to another person
-         * @description Owner-only. For "Move to person": in one transaction moves the listed appearances of id to targetId, with each video's performer credit of id unless another appearance of id in the same work still links it; a target already credited keeps its own credit, and the response's restoreCredits lists those works with the position id's credit had. Passing them back as restoreCredits with the reverse move (Undo) keeps the original target's credit in those works and puts id's back at its position. Returns the target and restoreCredits. A provisional id left with no credit and no face that is not dropped, and holding no external ID, is merged into targetId as a face_merge entry decided by the owner, which undoActivityId names; Undo takes that merge back before the reverse move. Missing person or target returns 404 person_not_found; targetId equal to id returns 400 invalid_request; any appearance that is dropped or linked to another person returns 404 face_appearance_not_found and moves none.
-         */
-        post: operations["moveFaceAppearances"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/people/{id}/appearances/split": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Split several face appearances into one new person
-         * @description Owner-only. For "Not this person" on a selection: as splitFaceAppearance, with every listed appearance moving to one new provisional person whose face is the first appearance's crop, in one transaction. Returns the new person. Missing person returns 404 person_not_found; any appearance that is dropped or linked to another person returns 404 face_appearance_not_found and splits none.
-         */
-        post: operations["splitFaceAppearances"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/people/{id}/appearances/{appearanceId}/split": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Split a face appearance into a new person
-         * @description Owner-only; no body. For "Not this person": in one transaction creates a provisional person whose face is the appearance's crop, moves the appearance to it, moves the video's performer credit of id to it unless another appearance of id in the same work still links that credit, and dismisses the pair of the two people so no automatic rule or candidate joins them again. Returns the new person. Missing person returns 404 person_not_found; an appearance that is dropped or linked to another person returns 404 face_appearance_not_found.
-         */
-        post: operations["splitFaceAppearance"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/face-appearances/{id}/crop": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Return a face appearance's crop
-         * @description Owner-only. Returns the appearance's face crop as JPEG with `Cache-Control: private, max-age=86400`, since a crop is never rewritten and a new appearance gets a new ID. A missing appearance, one whose person was deleted, or one without a crop returns 404 not_found.
-         */
-        get: operations["getFaceAppearanceCrop"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/people/{id}/plugin-fetches": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Fetch a person's information with a person plugin
-         * @description Owner-only. Runs approved person plugin pluginId's fetch once and retains the result in memory for ten minutes without changing the person. source and id come together, from a search candidate; link fetches by that link and returns 400 person_link_unsupported before running when its host matches none of the plugin's domains. With neither, VV sends the person's first stored external ID, in (source, value) order, whose source the plugin declares; without one, the person's only link the plugin handles, after keeping once links that differ only in scheme, host case or a trailing slash; it returns 409 person_link_ambiguous with the choices in links when several remain, and 409 person_external_id_missing when there is no such ID or link, both before running. For a person of the paired node, this node's plugin runs and the peer gives the person's IDs and links; the result's images and apply are answered here too. Missing person returns 404 person_not_found; missing plugin 404 not_found; a work-info plugin 409 plugin_kind_mismatch; only one of source and id, an undeclared source, an id outside 1–200 characters after trimming, a link that is not an http or https URL, link with source or id, or a link the plugin no longer handles when it runs 400 invalid_request. See Run failures in docs/design-docs/work-info-plugins.md.
-         */
-        post: operations["fetchPersonWithPlugin"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/people/{id}/plugin-fetches/{fetchId}/images/{index}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Return one of a person fetch's images
-         * @description Owner-only. Returns the image at index among those VV fetched from the plugin's URLs and kept with the result. Missing, expired or another person's results return 404 not_found; an index outside the kept images returns 404 person_image_not_found. Uses Cache-Control: no-store.
-         */
-        get: operations["getPersonPluginFetchImage"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/people/{id}/plugin-fetches/{fetchId}/apply": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Apply selected items of a person fetch
-         * @description Owner-only. Atomically writes the selected profile fields, replacing stored values, and appends the chosen names, external IDs and links the person lacks, in the fetched order and up to 50, 20 and 100; a provisional person's first appended name becomes its display name; after commit, the image at imageIndex replaces the person's face. Invalid values, entries over the limits and external IDs another person holds are skipped, and no people are merged. A successful result is consumed. For a person of the paired node, this node rechecks its plugin, the peer writes the values, and the image is uploaded to the peer as the face; an unreachable peer returns 503 service_unavailable and keeps the result. An empty selection, aliases in the body, names, externalIds or profile.links in items, an item or value the result lacks, or image without an imageIndex among the kept images return 400 invalid_request. A person deleted or merged away returns 404 person_not_found. Expired, unknown or another person's results, or plugin replacement, revocation or deletion after the fetch, return 409 work_info_fetch_stale. These errors write nothing.
-         */
-        post: operations["applyPersonPluginFetch"];
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3153,7 +2128,7 @@ export interface paths {
         };
         /**
          * List organizations
-         * @description Owner-only. q substring-matches any of the names, ordered by sort. limit enables pagination with nextCursor; otherwise returns all matches. favorite keeps favorite organizations; provisional returns 400 invalid_request.
+         * @description Owner-only. q substring-matches any of the names, ordered by sort. limit enables pagination with nextCursor; otherwise returns all matches. favorite keeps favorite organizations.
          */
         get: operations["listOrganizations"];
         put?: never;
@@ -3230,7 +2205,7 @@ export interface paths {
         get: operations["getOrganizationImage"];
         /**
          * Set an organization's logo from an uploaded image
-         * @description Owner-only. Takes, fits and stores the image as uploadPersonImage does, with the same limits and errors, and returns Organization with a new imageRevision. No face recognition runs on a logo. Missing organization returns 404 organization_not_found.
+         * @description Owner-only. Takes, fits and stores the image as uploadPersonImage does, with the same limits and errors, and returns Organization with a new imageRevision. Missing organization returns 404 organization_not_found.
          */
         put: operations["uploadOrganizationImage"];
         post?: never;
@@ -3355,69 +2330,9 @@ export interface paths {
         put?: never;
         /**
          * Apply one bulk edit to selected videos
-         * @description Owner-only. Applies every present part to videoIds plus the current member videos of smartFolderIds, under the same 1–20,000 distinct-video limit as updateVideoTags, in one transaction; videos sharing a user-data key change together. tags.add attaches by ID or by name (resolving synonyms and creating a missing tag), tags.remove detaches manual attachments by ID; credits follows VideoCreditEdit; dates sets each listed kind, null clearing it; public sets visibility and ends guest streams of videos made private. Other values stay as they are. A request without any change returns 400 invalid_request. Errors write nothing: a missing tag returns 404 tag_not_found, a missing credit 404 person_not_found or organization_not_found, and an invalid value 400 with `field` at its location in the request, such as credits[0].ids[1] or dates[0].date. Emits the same events and activity as the single-part endpoints. Ids at or above 2^40 name the paired VVMDM's videos and smart folders: the request splits by node, applies the local part first in one transaction and then the peer's part in one forwarded request, and a smart folder of either node adds the other node's videos matching its rule. The limit counts both nodes' resolved videos together. Tags, people and organizations go to the other node by name, created there when missing; a provisional person, which has no name, with a target on the other node returns 400 invalid_request with provisional_person_remote at its field. applied counts both nodes and remote reports the peer's part, with the peer's video ids that were not changed when it failed. merges run after the other parts in the same local transaction and only on this node: each source still provisional is merged into its into person as confirmFaceCandidate does, with undoActivityId when the merge can be undone; a source that no longer exists or has been named since is skipped and listed in skippedPersonIds. A missing into returns 404 person_not_found and a merge id at or above 2^40 returns 400 invalid_request with provisional_person_remote, both at merges[i]. See docs/design-docs/bulk-editing.md.
+         * @description Owner-only. Applies every present part to videoIds plus the current member videos of smartFolderIds, under the same 1–20,000 distinct-video limit as updateVideoTags, in one transaction; videos sharing a user-data key change together. tags.add attaches by ID or by name (resolving synonyms and creating a missing tag), tags.remove detaches manual attachments by ID; credits follows VideoCreditEdit; dates sets each listed kind, null clearing it; public sets visibility and ends guest streams of videos made private. Other values stay as they are. A request without any change returns 400 invalid_request. Errors write nothing: a missing tag returns 404 tag_not_found, a missing credit 404 person_not_found or organization_not_found, and an invalid value 400 with `field` at its location in the request, such as credits[0].ids[1] or dates[0].date. Emits the same events and activity as the single-part endpoints. Ids at or above 2^40 name the paired VVMDM's videos and smart folders: the request splits by node, applies the local part first in one transaction and then the peer's part in one forwarded request, and a smart folder of either node adds the other node's videos matching its rule. The limit counts both nodes' resolved videos together. Tags, people and organizations go to the other node by name, created there when missing; a provisional person, which has no name, with a target on the other node returns 400 invalid_request with provisional_person_remote at its field. applied counts both nodes and remote reports the peer's part, with the peer's video ids that were not changed when it failed. See docs/design-docs/bulk-editing.md.
          */
         post: operations["applyVideoEdits"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/video-edits/provisional-matches": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Tell which provisional performers of selected videos are which added people
-         * @description Owner-only. Resolves videoIds plus the current member videos of smartFolderIds as summarizeVideoEdits does, reading this node's videos only. Lists each provisional person credited as a performer of a resolved video: alone is true when the person is the only provisional performer of at least one of those videos, coPerformers lists the other provisional performers they share a video with, and similarTo lists the personIds whose face, or the mean of whose faces in videos, reaches the recognizer's merge threshold against the mean of the provisional person's faces, most similar first, leaving out the person themself and a pair the owner dismissed; personIds may list the provisional performers themselves, so the editor can follow one face to another. Items are in ID order. Missing personIds are ignored. Uses `Cache-Control: no-store`. See docs/design-docs/bulk-editing.md.
-         */
-        post: operations["matchProvisionalPeople"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/video-code-edits/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * List the code rows of selected videos
-         * @description Owner-only. Resolves videoIds plus the current member videos of smartFolderIds, as summarizeVideoEdits does, under a limit of 1–1,000 distinct videos counted before bundling; over it returns 400 too_many_videos with limit 1000. Returns one row per user-data key of the resolved videos in the library, in the order the videos were first listed. A row's video is the owner list item of the key's shown video (a bundle's representative) and code the key's current code, absent when there is none. Uses `Cache-Control: no-store`. Ids at or above 2^40 name the paired VVMDM's videos and smart folders: the request splits by node and reads each node's rows, and a smart folder of either node adds the other node's videos matching its rule. The limit counts both nodes' resolved videos together. This node's rows come first; when the peer does not answer, the rows cover this node's videos only.
-         */
-        post: operations["summarizeVideoCodeEdits"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/video-code-edits": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Write one code per selected video
-         * @description Owner-only. Replaces only the code of each item's user-data key, keeping the key's other work information, in one transaction. The code itself is last-write-wins. Errors write nothing and name the item in `field`: 400 invalid_request for no items, over 1,000 items, a repeated videoId (items[i].videoId) or a second item on a key an earlier item already writes (items[i].videoId); 400 work_info_empty, work_info_too_long or work_info_control_characters at items[i].code; 404 video_not_found at items[i].videoId for a missing, hidden or merged video; 409 content_changed at items[i].contentVersion when the video's contentVersion differs from the item's. A missing video is reported before a changed one. Emits the same events as setVideoWorkInfo for every video of each changed key and writes no activity. Uses `Cache-Control: no-store`. Items whose videoId is at or above 2^40 name the paired VVMDM's videos: the local items are applied first in one transaction, then the peer's in one forwarded request; applied counts both nodes and remote reports the peer's part, with the peer's video ids that were not changed when it failed.
-         */
-        post: operations["applyVideoCodeEdits"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3791,7 +2706,7 @@ export interface paths {
         put?: never;
         /**
          * Retry an activity operation
-         * @description Owner-only. Starts a retry with 202, creating a new record and closing this one; version_judgement instead keeps its record and returns to running. import requeues failed stages; scan starts a manual scan of all folders. Missing record returns 404 not_found; unavailable retry, a pipeline record or missing subject returns 409 activity_not_retryable; active scans return scan_in_progress; disabled auto-tagging returns auto_tagging_off; face_analysis queues the video again, and disabled face recognition returns face_recognition_off.
+         * @description Owner-only. Starts a retry with 202, creating a new record and closing this one; version_judgement instead keeps its record and returns to running. import requeues failed stages; scan starts a manual scan of all folders. Missing record returns 404 not_found; unavailable retry, a pipeline record or missing subject returns 409 activity_not_retryable; active scans return scan_in_progress.
          */
         post: operations["retryActivity"];
         delete?: never;
@@ -3831,7 +2746,7 @@ export interface paths {
         put?: never;
         /**
          * Undo an automatic decision
-         * @description Owner-only. Reverts the decision and returns an owner undo record. If the owner already changed state, outcome is already_reverted. Undoing a face_merge also dismisses the face candidate pair of its two people. Missing activity, a tag not assigned by its auto_tag action or a link not made by its face_analysis action returns 404 not_found. Unsupported (including pipeline records), already-undone records/tags/links return 409 activity_not_undoable.
+         * @description Owner-only. Reverts the decision and returns an owner undo record. If the owner already changed state, outcome is already_reverted. Missing activity returns 404 not_found. Unsupported (including pipeline records) and already-undone records return 409 activity_not_undoable.
          */
         post: operations["undoActivity"];
         delete?: never;
@@ -4532,15 +3447,6 @@ export interface components {
         UpdateNetworkSettingsRequest: {
             lanAccess: boolean;
         };
-        /** @description Proxy for work-info plugin requests */
-        PluginProxySettings: {
-            /** @description Saved URL with http, https or socks5 scheme, host, optional port/userinfo, and no path/query. Empty string disables the proxy. */
-            url: string;
-        };
-        UpdatePluginProxySettingsRequest: {
-            /** @description URL to save, following PluginProxySettings.url; empty string disables the proxy */
-            url: string;
-        };
         /** @description Auto-import setting and watch state */
         AutoImportSettings: {
             /** @description Saved choice; defaults to true */
@@ -4570,14 +3476,14 @@ export interface components {
             paused: boolean;
             /** @description Work running now, oldest first. An entry remains after a pause until its job returns. */
             running: components["schemas"]["BackgroundActivity"][];
-            /** @description One entry per group, always in the order scan, import, auto_tag, face, version_judge, backfill */
+            /** @description One entry per group, always in the order scan, import, version_judge, backfill */
             groups: components["schemas"]["BackgroundGroup"][];
         };
         /**
          * @description What background work is shown as: a scan, or the jobs of one feature
          * @enum {string}
          */
-        BackgroundGroupName: "scan" | "import" | "auto_tag" | "face" | "version_judge" | "backfill";
+        BackgroundGroupName: "scan" | "import" | "version_judge" | "backfill";
         /** @description One piece of background work running now */
         BackgroundActivity: {
             group: components["schemas"]["BackgroundGroupName"];
@@ -4614,24 +3520,6 @@ export interface components {
         };
         UpdateVersionJudgingSettingsRequest: {
             enabled: boolean;
-        };
-        /** @description Auto-tagging settings and queue counts; see docs/design-docs/auto-tagging.md */
-        AutoTaggingSettings: {
-            /** @description Enable classification; when off, no judgement starts and Ollama is not contacted. Defaults to false. */
-            enabled: boolean;
-            /** @description Classify automatically after import when enabled; defaults to false */
-            afterImport: boolean;
-            /**
-             * Format: double
-             * @description Minimum probability for confirmed assignment; defaults to 0.8
-             */
-            threshold: number;
-            /**
-             * Format: double
-             * @description Minimum probability for tentative assignment, at most threshold; defaults to 0.5
-             */
-            tentativeThreshold: number;
-            queue: components["schemas"]["AutoTaggingQueue"];
         };
         /** @description Ollama connection; see docs/design-docs/ai-layer.md */
         OllamaSettings: {
@@ -4814,7 +3702,7 @@ export interface components {
             /** Format: int64 */
             id?: number;
             /** @enum {string} */
-            settingsPage?: "scan" | "library" | "auto-tagging" | "face-recognition" | "connections" | "plugins" | "conversion" | "network" | "account" | "api" | "danger-zone";
+            settingsPage?: "scan" | "library" | "connections" | "conversion" | "network" | "account" | "api";
         };
         AssistantCandidate: {
             kind: components["schemas"]["AssistantLabelKind"];
@@ -4826,16 +3714,16 @@ export interface components {
             count: number;
         };
         /**
-         * @description activity is an activity entry, named by its subject; faceAppearance is a face appearance, named by its video's title.
+         * @description activity is an activity entry, named by its subject.
          * @enum {string}
          */
-        AssistantLabelKind: "video" | "tag" | "tagKind" | "person" | "organization" | "playlist" | "group" | "smartFolder" | "folderRoot" | "activity" | "faceAppearance";
+        AssistantLabelKind: "video" | "tag" | "tagKind" | "person" | "organization" | "playlist" | "group" | "smartFolder" | "folderRoot" | "activity";
         /** @description A search for candidate sets of one kind and their judging by the classifier, one question per set. */
         AssistantReviewRun: {
             /** Format: int64 */
             id: number;
             /** @enum {string} */
-            kind: "tags" | "people" | "works";
+            kind: "tags" | "works";
             /**
              * @description interrupted was stopped by a restart.
              * @enum {string}
@@ -4865,7 +3753,7 @@ export interface components {
              * @description The classifier's probability that the set is one entity or one work, 0.5 or more.
              */
             probability: number;
-            /** @description Two tags or two people, or two or more videos. */
+            /** @description Two tags, or two or more videos. */
             members: components["schemas"]["AssistantReviewMember"][];
             /** @enum {string} */
             state: "listed" | "adopted" | "rejected";
@@ -4874,12 +3762,12 @@ export interface components {
             kind: components["schemas"]["AssistantLabelKind"];
             /**
              * Format: int64
-             * @description The tag or person, or a current library video of the member.
+             * @description The tag, or a current library video of the member.
              */
             id: number;
             /** @description The current name, or the video's title when the set was judged, as untranslated user data. */
             name: string;
-            /** @description Videos the tag is on or the person is credited on; 0 for a video. */
+            /** @description Videos the tag is on; 0 for a video. */
             count: number;
         };
         AssistantReviewCandidateIds: {
@@ -5013,116 +3901,16 @@ export interface components {
             /** @description The generation model can see images; false when it is unknown. */
             vision: boolean;
         };
-        /**
-         * @description ComfyUI provider: self_hosted for the owner's instance, cloud for Comfy Cloud.
-         * @enum {string}
-         */
-        ComfyUIProvider: "self_hosted" | "cloud";
-        /**
-         * @description Thumbnail editing model, selecting a bundled workflow set: flux2_klein_4b is FLUX.2 [klein] 4B (default); qwen_image_edit_2511 uses Qwen-Image-Edit-2511 with the four-step Lightning LoRA.
-         * @enum {string}
-         */
-        ComfyUIModel: "flux2_klein_4b" | "qwen_image_edit_2511";
-        /** @description ComfyUI connection settings; never returns the API key. See docs/design-docs/ai-layer.md. */
-        ComfyUISettings: {
-            provider?: components["schemas"]["ComfyUIProvider"];
-            /** @description Self-hosted ComfyUI HTTP or HTTPS base URL; omitted when unset. */
-            url?: string;
-            /** @description Whether a Comfy Cloud API key is stored. */
-            apiKeySet: boolean;
-            model: components["schemas"]["ComfyUIModel"];
-        };
-        UpdateComfyUISettingsRequest: {
-            provider: components["schemas"]["ComfyUIProvider"];
-            /** @description Required for self_hosted: HTTP or HTTPS base URL. */
-            url?: string;
-            /** @description Comfy Cloud API key; omission preserves the stored key, an empty string deletes it. */
-            apiKey?: string;
-            model?: components["schemas"]["ComfyUIModel"];
-        };
-        AutoTaggingQueue: {
-            queued: number;
-            running: number;
-            done: number;
-            failed: number;
-            /** @description Latest judging failure reason in English, possibly including the Ollama response; omitted if none. */
-            lastError?: string;
-        };
-        UpdateAutoTaggingSettingsRequest: {
-            enabled: boolean;
-            afterImport: boolean;
-            /**
-             * Format: double
-             * @description Greater than zero and at most one.
-             */
-            threshold: number;
-            /**
-             * Format: double
-             * @description Greater than zero and at most threshold; equal values disable tentative assignment.
-             */
-            tentativeThreshold: number;
-        };
         /** @description Connection check result; unavailable providers also return 200. */
         CheckResult: {
             available: boolean;
             /** @description Unavailability reason in English, possibly including the provider's JSON error message. */
             message?: string;
             /**
-             * @description Ollama checks only: generation_model_missing when the decision model is listed but the saved generation model is not; generation_model_without_tools when the saved generation model is listed but cannot call tools.
+             * @description generation_model_missing when the decision model is listed but the saved generation model is not; generation_model_without_tools when the saved generation model is listed but cannot call tools.
              * @enum {string}
              */
             reason?: "generation_model_missing" | "generation_model_without_tools";
-            /** @description ComfyUI checks only: missing nodes and model files when the endpoint responds but cannot run vv workflows. */
-            missing?: components["schemas"]["ComfyUIMissingItem"][];
-        };
-        /** @description Missing ComfyUI node type or model file. */
-        ComfyUIMissingItem: {
-            /** @enum {string} */
-            kind: "node" | "model";
-            /** @description Node class_type or filename. */
-            name: string;
-            /** @description Model files only: directory under ComfyUI models. */
-            folder?: string;
-            /** @description Model files only: download page URL. */
-            source?: string;
-        };
-        ThumbnailEditReadiness: {
-            /** @description Whether ComfyUI settings are saved, regardless of connection test success. */
-            connection: boolean;
-        };
-        StartThumbnailEditRequest: {
-            source: components["schemas"]["ThumbnailEditSource"];
-            /**
-             * Format: int64
-             * @description Required only for frame: frame position in milliseconds, nonnegative and below duration. Ignored for thumbnail.
-             */
-            positionMs?: number;
-        };
-        /**
-         * @description Editing source: frame uses the selected video frame; thumbnail uses the current thumbnail; image uses an image sent to startThumbnailEditFromImage and is refused by startThumbnailEdit.
-         * @enum {string}
-         */
-        ThumbnailEditSource: "frame" | "thumbnail" | "image";
-        StartThumbnailEditFromImageRequest: {
-            /**
-             * Format: binary
-             * @description Starting image: PNG, JPEG or WebP, at most 20 MiB and 8192 × 8192 pixels.
-             */
-            image: string;
-        };
-        RunThumbnailEditRequest: {
-            /** @description Owner's instruction; when omitted with a painted mask, use vv's default instruction. */
-            prompt?: string;
-            /**
-             * Format: binary
-             * @description PNG matching the frame dimensions, with painted pixels opaque white and all others opaque black; omission selects the whole frame.
-             */
-            mask?: string;
-            /**
-             * Format: binary
-             * @description Reference image: PNG, JPEG or WebP up to 20 MiB; omission selects a workflow without a reference image.
-             */
-            reference?: string;
         };
         UploadThumbnailImageRequest: {
             /**
@@ -5243,506 +4031,6 @@ export interface components {
              */
             image: string;
         };
-        UploadWorkInfoPluginRequest: {
-            /**
-             * Format: binary
-             * @description Work-info plugin WebAssembly module, up to 16 MiB; retain the uploaded filename.
-             */
-            module: string;
-        };
-        /**
-         * @description Plugin state.
-         * @enum {string}
-         */
-        WorkInfoPluginState: "approved" | "unapproved" | "invalid";
-        /**
-         * @description Reason the plugin cannot be approved.
-         * @enum {string}
-         */
-        WorkInfoPluginProblem: "not_wasm" | "manifest_missing" | "manifest_invalid" | "contract_unsupported" | "import_unsupported" | "export_invalid" | "table_too_large";
-        /**
-         * @description Plugin operation.
-         * @enum {string}
-         */
-        WorkInfoOperation: "search" | "fetch";
-        /** @description One manifest setting and its availability; value appears only for nonsecret settings with a stored value. */
-        WorkInfoPluginSetting: {
-            key: string;
-            label: string;
-            secret: boolean;
-            required: boolean;
-            /** @description Whether a value is stored. */
-            set: boolean;
-            /** @description Stored value; never included for secret settings. */
-            value?: string;
-            /** @description Manifest default used at runtime when no value is stored or the stored value is outside the current choices. */
-            default?: string;
-            /** @description Manifest choices in declaration order; absent means free-text input. */
-            options?: string[];
-            /** @description Stored value outside the current choices, included only in that case. set remains true and value matches, but execution receives the default instead. */
-            staleValue?: string;
-        };
-        /**
-         * @description work fetches a video's work information; person searches and fetches people by external ID.
-         * @enum {string}
-         */
-        WorkInfoPluginKind: "work" | "person";
-        /** @description One work-info or person plugin. */
-        WorkInfoPlugin: {
-            /** @description The owner's switch. A plugin that is off never runs, whatever its state; new plugins start on. */
-            enabled: boolean;
-            /** Format: int64 */
-            id: number;
-            kind: components["schemas"]["WorkInfoPluginKind"];
-            /** @description A person plugin's accepted external-ID sources in manifest order; empty for a work-info plugin. */
-            sources: string[];
-            /** @description The link hosts the plugin fetches by url, in manifest order; empty when it declares none. The bundled plugin's only domain is *, which stands for every link. */
-            domains: string[];
-            /** @description True for the plugin VVMDM bundles, which cannot be replaced or deleted. */
-            builtin: boolean;
-            /** @description 1-based place of a work-info plugin that declares domains in the order plugins are tried for a link; absent otherwise. */
-            linkRank?: number;
-            /** @description Manifest name; absent when the manifest could not be read. */
-            name?: string;
-            /** @description Uploaded filename. */
-            fileName: string;
-            version?: string;
-            description?: string;
-            /** @description Manifest operations; empty for invalid plugins. */
-            operations: components["schemas"]["WorkInfoOperation"][];
-            /** @description Module SHA-256 in lowercase hexadecimal; send it back when approving. */
-            digest: string;
-            state: components["schemas"]["WorkInfoPluginState"];
-            problem?: components["schemas"]["WorkInfoPluginProblem"];
-            /** @description Settings in declaration order; empty for invalid plugins. */
-            settings: components["schemas"]["WorkInfoPluginSetting"][];
-            /** @description Always true in protocol v1: plugins can access internet sites. */
-            network: boolean;
-            /**
-             * Format: int64
-             * @description Timestamp of the latest upload or approval change, in Unix seconds.
-             */
-            updatedAt: number;
-            /**
-             * Format: int64
-             * @description Completion timestamp of the latest run whose output remains, in Unix seconds; absent when none remains.
-             */
-            lastRunAt?: number;
-        };
-        WorkInfoPluginLinkOrder: {
-            pluginIds: number[];
-        };
-        /**
-         * @description Run failure kind; busy is not retained because runs without an execution slot never start the module.
-         * @enum {string}
-         */
-        WorkInfoPluginRunFailure: "plugin_failed" | "timed_out" | "memory_exceeded" | "output_too_large" | "blocked_address" | "network_error";
-        /** @description Latest run's standard error. */
-        WorkInfoPluginRun: {
-            /**
-             * Format: int64
-             * @description Run completion timestamp in Unix seconds.
-             */
-            ranAt: number;
-            operation: components["schemas"]["WorkInfoOperation"];
-            failure?: components["schemas"]["WorkInfoPluginRunFailure"];
-            /** @description First 64 KiB of standard error, with secret setting values replaced by [secret]; empty if nothing was written. */
-            stderr: string;
-            /** @description Whether output beyond 64 KiB was discarded. */
-            truncated: boolean;
-        };
-        WorkInfoPluginLastRun: {
-            run?: components["schemas"]["WorkInfoPluginRun"];
-        };
-        WorkInfoPluginList: {
-            /** @description Ordered by name, then filename. */
-            plugins: components["schemas"]["WorkInfoPlugin"][];
-        };
-        ApproveWorkInfoPluginRequest: {
-            /** @description Digest observed in the list response. */
-            digest: string;
-        };
-        SetWorkInfoPluginEnabledRequest: {
-            enabled: boolean;
-        };
-        SetWorkInfoPluginSettingsRequest: {
-            /** @description Map of keys to new values; null deletes a value, omitted keys remain unchanged. */
-            values: {
-                [key: string]: string | null;
-            };
-        };
-        WorkInfoSearchRequest: {
-            /** @description Search query: 1-200 characters after trimming. */
-            query: string;
-        };
-        /** @description One text-only search candidate without images. */
-        WorkInfoCandidate: {
-            /** @description Work ID: 1-200 characters after trimming; selecting the candidate passes it unchanged as the fetch id. */
-            id: string;
-            /** @description HTTP or HTTPS work-page URL, displayed as a link only and not passed to fetch. */
-            url: string;
-            title: string;
-            /** @description One-line description distinguishing the candidate. */
-            detail?: string;
-        };
-        /** @description One text-only person search candidate; source and id together are the fetch's external ID. */
-        PersonPluginCandidate: {
-            /** @description One of the plugin's sources. */
-            source: string;
-            /** @description External ID within source: 1-200 characters after trimming. */
-            id: string;
-            name: string;
-            /** @description HTTP or HTTPS person-page URL, displayed as a link only. */
-            url: string;
-            /** @description One-line description distinguishing the candidate. */
-            detail?: string;
-        };
-        PersonPluginSearchResult: {
-            /** @description First 50 candidates in plugin order. */
-            candidates: components["schemas"]["PersonPluginCandidate"][];
-        };
-        PersonPluginFetchRequest: {
-            /** Format: int64 */
-            pluginId: number;
-            /** @description A search candidate's source; requires id and excludes link. */
-            source?: string;
-            /** @description A search candidate's id; requires source and excludes link. */
-            id?: string;
-            /** @description An http or https link to fetch by, the person's or one the owner typed; excludes source and id. Its host must be one of the plugin's domains or end with a dot and one of them. */
-            link?: string;
-        };
-        /** @description A person as the plugin returned it, after VV's limits. */
-        PersonPluginFetchedPerson: {
-            /** @description The fetched display name. */
-            name: string;
-            /** @description The fetched name first, then the plugin's aliases, each spelling once, 50 in all; languages are checked by the apply. */
-            names: components["schemas"]["CreditName"][];
-            /** @description The fetched ID first, then the plugin's other distinct IDs, up to 20; a fetch by link has only the plugin's IDs. */
-            externalIds: components["schemas"]["ExternalId"][];
-            /** @description Plugin-provided profile values that pass validation; omitted when none. */
-            profile?: components["schemas"]["PersonProfile"];
-            /** @description How many images VV kept, in the plugin's order; served by index. */
-            imageCount?: number;
-        };
-        /** @description Person fetch result held in memory. */
-        PersonPluginFetch: {
-            /** @description Result identifier used when applying it. */
-            fetchId: string;
-            /**
-             * Format: int64
-             * @description Result expiration timestamp in Unix seconds.
-             */
-            expiresAt: number;
-            person: components["schemas"]["PersonPluginFetchedPerson"];
-            /** @description The link the fetch ran with; absent for a fetch by external ID. */
-            link?: string;
-        };
-        /**
-         * @description One applicable part of a fetched person; a profile item is one profile property.
-         * @enum {string}
-         */
-        PersonPluginItem: "image" | "profile.gender" | "profile.birthDate" | "profile.deathDate" | "profile.birthplace" | "profile.heightCm" | "profile.bustCm" | "profile.waistCm" | "profile.hipsCm" | "profile.cup" | "profile.bloodType" | "profile.careerStartYear" | "profile.careerEndYear" | "profile.bio" | "profile.links" | "names" | "externalIds";
-        ApplyPersonPluginFetchRequest: {
-            /** @description Profile fields other than links, and image, each with a value in the result; names, external IDs and links are chosen one by one below. */
-            items: components["schemas"]["PersonPluginItem"][];
-            /** @description The kept image that image applies; required with image. */
-            imageIndex?: number;
-            /** @description Spellings to append, each the name of one of the result's names. */
-            names?: string[];
-            /** @description Fetched external IDs to append. */
-            externalIds?: components["schemas"]["ExternalId"][];
-            /** @description Fetched profile links to append. */
-            links?: string[];
-        };
-        /**
-         * @description Apply skip reason: invalid values fail validation; too_many entries exceed the limits after existing entries; taken external IDs are held by another person.
-         * @enum {string}
-         */
-        SkippedPersonReason: "invalid" | "too_many" | "taken";
-        SkippedPersonValue: {
-            item: components["schemas"]["PersonPluginItem"];
-            /** @description Value shown in the comparison: the profile value, the name, or source: value. */
-            value: string;
-            reason: components["schemas"]["SkippedPersonReason"];
-            /** @description Name of the person holding the external ID; only for taken. */
-            holderName?: string;
-        };
-        PersonPluginFetchApplied: {
-            person: components["schemas"]["Person"];
-            /** @description Skipped values: profile items in property order, then names, then external IDs, each in fetched order. */
-            skipped: components["schemas"]["SkippedPersonValue"][];
-        };
-        WorkInfoSearchResult: {
-            /** @description First 50 candidates in plugin order. */
-            candidates: components["schemas"]["WorkInfoCandidate"][];
-            /** @description Index in candidates of the one a selection fill takes by default: the first whose title or id equals the query ignoring case, width, spaces and punctuation, or the only candidate. Absent when none matches. */
-            match?: number;
-        };
-        /** @description Exactly one of id and link. */
-        WorkInfoFetchRequest: {
-            /**
-             * Format: int64
-             * @description Approved plugin.
-             */
-            pluginId: number;
-            /** @description Work ID, such as a product code: 1-200 characters after trimming. Even URL-shaped values pass unchanged as IDs; the plugin builds request URLs. */
-            id?: string;
-            /** @description An http or https link one of the plugin's domains matches; the plugin fetches by url. */
-            link?: string;
-        };
-        /** @description Fetch result held in memory. */
-        WorkInfoFetch: {
-            /** @description Result identifier used when applying it. */
-            fetchId: string;
-            /**
-             * Format: int64
-             * @description Result expiration timestamp in Unix seconds.
-             */
-            expiresAt: number;
-            /** @description Title passing display-name validation; absent if omitted by the plugin or invalid. */
-            title?: string;
-            /** @description Fetched tag names; may be empty. */
-            tags: string[];
-            /** @description Trimmed product code; absent if omitted by the plugin. Invalid values remain in the result but are skipped when applying. */
-            code?: string;
-            /** @description Trimmed description; absent if omitted by the plugin. */
-            description?: string;
-            /** @description Kind order: release, recorded, published; [] when empty. */
-            dates: components["schemas"]["WorkInfoFetchedDate"][];
-            /** @description Role order, then fetched order within each role; [] when empty. */
-            people: components["schemas"]["WorkInfoFetchedPerson"][];
-            /** @description Role order, then fetched order within each role; [] when empty. */
-            organizations: components["schemas"]["WorkInfoFetchedOrganization"][];
-            /** @description Fetched order; [] when empty. */
-            urls: string[];
-            /** @description Video external IDs in fetched order; [] when empty. */
-            externalIds: components["schemas"]["ExternalId"][];
-            /** @description Readable fetched covers in the plugin's order, at most 5; read each through getWorkInfoFetchCover at its index. [] when none. */
-            covers: components["schemas"]["WorkInfoFetchedCover"][];
-        };
-        /** @description A fetched cover's dimensions; covers omitted, unavailable or not PNG, JPEG or static WebP are left out. */
-        WorkInfoFetchedCover: {
-            width: number;
-            height: number;
-        };
-        WorkInfoFetchedDate: {
-            kind: components["schemas"]["WorkDateKind"];
-            /** @description Plugin-provided date; invalid formats remain in the result but are skipped when applying. */
-            date: string;
-        };
-        /**
-         * @description Fetched person/organization match: existing identifies one entity, new creates an unmatched entity on apply, ambiguous matches multiple entities and is skipped.
-         * @enum {string}
-         */
-        WorkInfoMatchState: "existing" | "new" | "ambiguous";
-        WorkInfoMatch: {
-            state: components["schemas"]["WorkInfoMatchState"];
-            /**
-             * Format: int64
-             * @description Matched entity, only when state is existing.
-             */
-            id?: number;
-            /** @description Matched entity's current name, only when state is existing. */
-            name?: string;
-        };
-        WorkInfoFetchedPerson: {
-            role: components["schemas"]["WorkPersonRole"];
-            /** @description Plugin-provided name. */
-            name: string;
-            externalIds: components["schemas"]["ExternalId"][];
-            match: components["schemas"]["WorkInfoMatch"];
-            /** @description Present and true when VV kept an image for this person, served by getWorkInfoFetchPersonImage at its index. */
-            hasImage?: boolean;
-            /** @description Plugin-provided profile values that pass validation; omitted when none. Applying the person's role fills only the linked person's empty fields. */
-            profile?: components["schemas"]["PersonProfile"];
-        };
-        WorkInfoFetchedOrganization: {
-            role: components["schemas"]["WorkOrganizationRole"];
-            /** @description Plugin-provided name. */
-            name: string;
-            externalIds: components["schemas"]["ExternalId"][];
-            match: components["schemas"]["WorkInfoMatch"];
-            /** @description Plugin-provided profile values that pass validation; omitted when none. Applying the organization's role fills only the linked organization's empty fields. */
-            profile?: components["schemas"]["OrganizationProfile"];
-        };
-        /**
-         * @description Fetched fields applicable to the video, in comparison-row order.
-         * @enum {string}
-         */
-        WorkInfoField: "title" | "tags" | "cover" | "code" | "description" | "dates.release" | "dates.recorded" | "dates.published" | "people.performer" | "people.director" | "people.photographer" | "people.streamer" | "organizations.maker" | "organizations.label" | "urls" | "externalIds";
-        ApplyWorkInfoFetchRequest: {
-            /** @description Whole fields to apply: title, tags, code, description, dates and cover, each with a result value. People and organization roles, urls and externalIds are chosen value by value below. */
-            fields: components["schemas"]["WorkInfoField"][];
-            /** @description Fetched tag names to attach when fields includes tags: a nonempty subset of result tags using their exact spelling. Omission attaches all fetched tags; an empty subset, unknown name or presence without tags in fields returns 400. */
-            tags?: string[];
-            /** @description With cover in fields, validate and consume the result for the cover but leave the thumbnail to the page, which uploads its own framing of the cover through uploadThumbnailImage after this call succeeds. Ignored without cover in fields. */
-            coverByPage?: boolean;
-            /** @description The cover that cover applies, a position in the result's covers; required with cover. */
-            coverIndex?: number;
-            /** @description Positions in the result's people to link in their roles, each once. */
-            people?: number[];
-            /** @description Positions in the result's organizations to link in their roles, each once. */
-            organizations?: number[];
-            /** @description Fetched URLs to append. */
-            urls?: string[];
-            /** @description Fetched external IDs to append. */
-            externalIds?: components["schemas"]["ExternalId"][];
-            /** @description Unnamed performers of the video matched with chosen fetched performers. Each is merged into the person its entry links, in the same transaction, as confirming a face candidate does. An entry not in people or not a performer, or an entry or person named twice, returns 400 invalid_request. A person who is no longer an unnamed performer of the video, or whose entry is skipped, is left as it is; a merge the people's limits refuse is reported in skipped under the entry. */
-            samePeople?: components["schemas"]["WorkInfoSamePerson"][];
-        };
-        WorkInfoSamePerson: {
-            /** @description Position of a fetched performer in the result's people; it must also be in people. */
-            at: number;
-            /**
-             * Format: int64
-             * @description The unnamed performer of the video who is that fetched performer.
-             */
-            personId: number;
-        };
-        /**
-         * @description Tag skip reason: rejected names were previously rejected; invalid names fail tag-name validation.
-         * @enum {string}
-         */
-        SkippedTagReason: "rejected" | "invalid";
-        SkippedTag: {
-            name: string;
-            reason: components["schemas"]["SkippedTagReason"];
-        };
-        /**
-         * @description Apply skip reason: invalid values fail field validation; too_many entries exceed limits after existing entries; ambiguous people/organizations match multiple entities.
-         * @enum {string}
-         */
-        SkippedWorkInfoReason: "invalid" | "too_many" | "ambiguous";
-        SkippedWorkInfoValue: {
-            field: components["schemas"]["WorkInfoField"];
-            /** @description Value shown in the comparison: date, URL, name, source: value, or the first 100 description characters. A profile value is name: property value, such as Hanako: heightCm 1000. */
-            value: string;
-            reason: components["schemas"]["SkippedWorkInfoReason"];
-        };
-        WorkInfoFetchApplied: {
-            video: components["schemas"]["Video"];
-            /** @description Distinct ids of the people the chosen entries were linked to, in fetched order; [] when none. */
-            linkedPeople: number[];
-            /** @description Unattached tag names in fetched-result order. */
-            skippedTags: components["schemas"]["SkippedTag"][];
-            /** @description Skipped values for selected fields other than title and tags, in field order then fetched order. */
-            skipped: components["schemas"]["SkippedWorkInfoValue"][];
-        };
-        /**
-         * @description Editing session state.
-         * @enum {string}
-         */
-        ThumbnailEditState: "ready" | "queued" | "preparing" | "running" | "succeeded" | "failed" | "cancelled";
-        /**
-         * @description Run failure reason.
-         * @enum {string}
-         */
-        ThumbnailEditFailure: "unreachable" | "unauthorized" | "insufficient_credits" | "missing_models" | "workflow_rejected" | "run_failed" | "no_output" | "timed_out";
-        ThumbnailEdit: {
-            /** @description Session identifier. */
-            id: string;
-            /** Format: int64 */
-            videoId: number;
-            state: components["schemas"]["ThumbnailEditState"];
-            source: components["schemas"]["ThumbnailEditSource"];
-            /**
-             * Format: int64
-             * @description Source frame position in milliseconds: selected, specified, automatic, or zero when falling back to the start. Omitted when starting from a saved original image.
-             */
-            positionMs?: number;
-            /** @description Frame PNG at GET /api/thumbnail-edits/{editId}/frame. */
-            frameUrl: string;
-            /** @description Frame width in pixels; draw the mask at these dimensions. */
-            frameWidth: number;
-            /** @description Frame height in pixels. */
-            frameHeight: number;
-            /**
-             * Format: int64
-             * @description Milliseconds since submission, frozen at completion for finished runs; omitted in ready state.
-             */
-            elapsedMs?: number;
-            progress?: components["schemas"]["ThumbnailEditProgress"];
-            error?: components["schemas"]["ThumbnailEditError"];
-            /** @description Output image at GET /api/thumbnail-edits/{editId}/result; succeeded only. */
-            resultUrl?: string;
-        };
-        /** @description Provider-reported step progress; omitted if unreported. */
-        ThumbnailEditProgress: {
-            value: number;
-            max: number;
-        };
-        /** @description Failure reason and provider message; failed only. */
-        ThumbnailEditError: {
-            reason: components["schemas"]["ThumbnailEditFailure"];
-            /** @description Provider message for node/run errors or missing resources; omitted when absent. */
-            message?: string;
-        };
-        /**
-         * @description Recognizer that turns a face into a vector: sface_int8 (SFace 2021dec int8, the default) or arcface_r50 (InsightFace buffalo_l, non-commercial use only).
-         * @enum {string}
-         */
-        FaceRecognizer: "sface_int8" | "arcface_r50";
-        /** @description Face recognition settings, the runtime state and the analysis queue counts; see docs/design-docs/face-recognition.md. */
-        FaceRecognitionSettings: {
-            /** @description Off by default; while off nothing is downloaded and no video is analysed. */
-            enabled: boolean;
-            recognizer: components["schemas"]["FaceRecognizer"];
-            recognizers: components["schemas"]["FaceRecognizerOption"][];
-            runtime: components["schemas"]["FaceRuntime"];
-            counts: components["schemas"]["FaceRecognitionCounts"];
-            /** @description The latest failed analysis's message in English; omitted if none. */
-            lastFailure?: string;
-        };
-        FaceRecognizerOption: {
-            id: components["schemas"]["FaceRecognizer"];
-            /**
-             * Format: int64
-             * @description Size of the recognizer's model.
-             */
-            downloadBytes: number;
-            /** @description SPDX license id, or non-commercial. */
-            license: string;
-            nonCommercial: boolean;
-        };
-        /** @description The runtime and model files the chosen recognizer needs. */
-        FaceRuntime: {
-            /**
-             * @description unsupported: no runtime is published for this platform.
-             * @enum {string}
-             */
-            state: "unsupported" | "absent" | "downloading" | "ready" | "failed";
-            /**
-             * Format: int64
-             * @description Present while downloading.
-             */
-            bytesDone?: number;
-            /**
-             * Format: int64
-             * @description Present while downloading.
-             */
-            bytesTotal?: number;
-            /**
-             * @description Present when failed.
-             * @enum {string}
-             */
-            reason?: "network" | "hash_mismatch" | "disk" | "helper_start";
-        };
-        /** @description Face analysis queue rows (content keys) by state. */
-        FaceRecognitionCounts: {
-            queued: number;
-            running: number;
-            done: number;
-            failed: number;
-        };
-        UpdateFaceRecognitionSettingsRequest: {
-            enabled: boolean;
-            /** @description sface_int8 or arcface_r50; another value returns 400 invalid_request. */
-            recognizer: string;
-        };
-        StartAutoTaggingRequest: {
-            /** @enum {string} */
-            scope: "missing" | "all";
-        };
         Onboarding: {
             /**
              * @description オンボードの段階（docs/design-docs/home.md）
@@ -5769,30 +4057,6 @@ export interface components {
         InterestPickResult: {
             /** @description New smart folders; excludes interests whose matching root folder already existed. */
             folders: components["schemas"]["SmartFolderSummary"][];
-            /** @description 自動タグ付けに回した動画の件数。自動タグ付けが切なら 0 */
-            queued: number;
-        };
-        StartFaceRecognitionRequest: {
-            /** @enum {string} */
-            scope: "missing";
-        };
-        PeopleCleared: {
-            /** @description People deleted */
-            deleted: number;
-            /** @description Videos queued for face analysis */
-            queued: number;
-        };
-        FaceRecognitionQueued: {
-            /** @description Number of queued videos. */
-            queued: number;
-        };
-        AutoTaggingQueued: {
-            /** @description Number of queued videos. */
-            queued: number;
-        };
-        AutoTagVideoResult: {
-            /** @description Whether queued; false if already being judged. */
-            queued: boolean;
         };
         /** @description One issued API token, without plaintext or hash. */
         APIToken: {
@@ -5820,6 +4084,52 @@ export interface components {
             /** @description Plaintext token: 47 characters beginning with vvt_. Returned only here and cannot be retrieved again. */
             secret: string;
         };
+        /**
+         * @description A video entered the external API's video list, changed there or left it. An update is an edit of the display name, tags, visibility, thumbnail or work information, or new content of the same video.
+         * @enum {string}
+         */
+        WebhookEvent: "video.added" | "video.updated" | "video.removed";
+        /** @description One webhook receiver, without its signing key. */
+        Webhook: {
+            /** Format: int64 */
+            id: number;
+            url: string;
+            events: components["schemas"]["WebhookEvent"][];
+            /** @description False after the owner switched it off or the receiver answered 410 Gone. */
+            enabled: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description The latest attempt since VVMDM started; null without one. */
+            lastDelivery: components["schemas"]["WebhookDelivery"] | null;
+        };
+        WebhookDelivery: {
+            /** Format: date-time */
+            at: string;
+            /** @description Whether the receiver answered 2xx. */
+            delivered: boolean;
+            /** @description HTTP status of the answer; null when none arrived. */
+            status: number | null;
+        };
+        WebhookList: {
+            items: components["schemas"]["Webhook"][];
+        };
+        CreateWebhookRequest: {
+            /** @description An http or https URL of at most 2048 characters without user information or a fragment; a LAN address is allowed. */
+            url: string;
+            events: components["schemas"]["WebhookEvent"][];
+            /** @description Signing key: whsec_ followed by 24 to 64 bytes in base64. Generated when absent or empty. */
+            secret?: string;
+        };
+        CreatedWebhook: {
+            webhook: components["schemas"]["Webhook"];
+            /** @description Signing key, returned only here. */
+            secret: string;
+        };
+        UpdateWebhookRequest: {
+            url: string;
+            events: components["schemas"]["WebhookEvent"][];
+            enabled: boolean;
+        };
         /** @description One assigned tag; name is always the original name. */
         TagRef: {
             /** Format: int64 */
@@ -5841,8 +4151,6 @@ export interface components {
             fromFolder: boolean;
             /** @description Whether the tag is tentative, even when assigned only through a folder. */
             tentative: boolean;
-            /** @description Unconfirmed assignment suggested by the intermediate auto-tagging confidence band; returned only when true and not also folder-derived. See docs/design-docs/auto-tagging.md. */
-            unconfirmed?: boolean;
             /** @description Tag kind; null means unclassified. */
             kind: components["schemas"]["TagKindRef"] | null;
         };
@@ -6318,7 +4626,7 @@ export interface components {
         /** @description Person form of the CreditList contract. */
         PersonList: {
             items: components["schemas"]["Person"][];
-            /** @description Person count matching q, favorite and provisional, independent of pagination. */
+            /** @description Person count matching q and favorite, independent of pagination. */
             total: number;
             /** @description Total person count. */
             totalAll: number;
@@ -6339,143 +4647,6 @@ export interface components {
             person: components["schemas"]["Person"];
             /** @description Sources that no longer exist. */
             notFoundIds: number[];
-        };
-        FaceCandidateList: {
-            items: components["schemas"]["FaceCandidate"][];
-        };
-        /** @description One open pair, as the other person of it. */
-        FaceCandidate: {
-            person: components["schemas"]["FaceCandidatePerson"];
-            /**
-             * Format: double
-             * @description The pair's highest face similarity when last computed, from 0 to 1.
-             */
-            similarity: number;
-        };
-        FaceCandidateConfirmation: {
-            person: components["schemas"]["Person"];
-            /**
-             * Format: int64
-             * @description The face_merge entry that undoes the merge; absent when the merged person had a name or an external ID.
-             */
-            undoActivityId?: number;
-        };
-        FaceAppearanceList: {
-            items: components["schemas"]["FaceAppearance"][];
-            /** @description Every appearance of the person that is not dropped, across all pages. */
-            total: number;
-            /** @description Next-page cursor, included only when limit is supplied and more results remain. */
-            nextCursor?: string;
-        };
-        /** @description One main person of one video, linked to the listed person. */
-        FaceAppearance: {
-            /** Format: int64 */
-            appearanceId: number;
-            /**
-             * Format: int64
-             * @description The video with the appearance's content key; absent when no video has it any more.
-             */
-            videoId?: number;
-            /** @description The video's title: its override, else its first registered location's title, else the content key. */
-            title: string;
-            /** @description When the person is on screen, in seconds, in order and without overlaps. */
-            spans: components["schemas"]["FaceAppearanceSpan"][];
-            /** @description True when getFaceAppearanceCrop has a face to return. */
-            hasCrop: boolean;
-            /**
-             * Format: double
-             * @description Cosine similarity, from -1 to 1, to the mean of the person's appearances of the same recognizer; absent when the appearance cannot be compared.
-             */
-            similarity?: number;
-            /** @description True when similarity is below its recognizer's face-candidate threshold, as unlike the person as a stranger usually is; absent otherwise. */
-            unlike?: boolean;
-            focus?: components["schemas"]["FaceFocus"];
-        };
-        VideoFaceAppearanceList: {
-            /** @description True when the face analysis of the video's content key is done. */
-            analysed: boolean;
-            /** @description Empty while analysed is false. */
-            items: components["schemas"]["VideoFaceAppearance"][];
-        };
-        /** @description One main person of the video. */
-        VideoFaceAppearance: {
-            /** Format: int64 */
-            appearanceId: number;
-            person: components["schemas"]["CreditRef"];
-            imageRevision?: components["schemas"]["PersonImageRevision"];
-            /** @description True when getFaceAppearanceCrop has a face to return. */
-            hasCrop: boolean;
-            /** @description When the person is on screen, in seconds, in order and without overlaps. */
-            spans: components["schemas"]["FaceAppearanceSpan"][];
-        };
-        SimilarPersonList: {
-            items: components["schemas"]["SimilarPerson"][];
-        };
-        SimilarPerson: {
-            person: components["schemas"]["Person"];
-            /**
-             * Format: double
-             * @description Cosine similarity, from -1 to 1, of the compared faces to the person.
-             */
-            similarity: number;
-            /** @description The person's appearances that are not dropped. */
-            faceCount: number;
-            /** @description Up to four of the person's appearances with a crop, latest first. */
-            sampleAppearanceIds: number[];
-            /** @description The title of the video of the person's first appearance; absent without appearances. */
-            firstSeenTitle?: string;
-        };
-        FaceAppearanceMoveRequest: {
-            appearanceIds: number[];
-            /** Format: int64 */
-            targetId: number;
-            /** @description The restoreCredits of the move this request undoes. */
-            restoreCredits?: components["schemas"]["FaceMoveCredit"][];
-        };
-        FaceAppearanceMove: {
-            person: components["schemas"]["Person"];
-            /** @description Works whose performer credit of the moved-from person was removed because the target already held one. */
-            restoreCredits: components["schemas"]["FaceMoveCredit"][];
-            /**
-             * Format: int64
-             * @description Present when the move left the moved-from person provisional, with no credit and no face, so it was merged into the target: the face_merge entry whose undo brings that person back, before the reverse move.
-             */
-            undoActivityId?: number;
-        };
-        FaceMoveCredit: {
-            /** @description An opaque key of the work. */
-            workKey: string;
-            /** @description The position the credit had among the work's performers. */
-            position: number;
-        };
-        FaceAppearanceSplitRequest: {
-            appearanceIds: number[];
-        };
-        /** @description Where the face is in its longest track: the track's middle in seconds, and its mean centre and width as fractions of the frame side. */
-        FaceFocus: {
-            /** Format: double */
-            time: number;
-            /** Format: double */
-            x: number;
-            /** Format: double */
-            y: number;
-            /** Format: double */
-            w: number;
-        };
-        FaceAppearanceSpan: {
-            /** Format: double */
-            start: number;
-            /** Format: double */
-            end: number;
-        };
-        /** @description CreditRef of the other person, with its face. */
-        FaceCandidatePerson: {
-            /** Format: int64 */
-            id: number;
-            name: string;
-            /** @description True for a person without a canonical name, whose name is then "". */
-            provisional: boolean;
-            imageRevision?: components["schemas"]["PersonImageRevision"];
         };
         OrganizationMergeResponse: {
             organization: components["schemas"]["Organization"];
@@ -6647,52 +4818,6 @@ export interface components {
             dates?: components["schemas"]["VideoDateEdit"][];
             /** @description True makes the videos public, false private; omit to keep each video's visibility. */
             public?: boolean;
-            /** @description Provisional people to merge into a person, at most one entry per into person; a source listed twice, or equal to an into, returns 400 work_info_duplicate at its field. */
-            merges?: components["schemas"]["VideoEditMerge"][];
-        };
-        VideoEditMerge: {
-            /**
-             * Format: int64
-             * @description The person the sources are merged into.
-             */
-            into: number;
-            /** @description Provisional people to merge into into. */
-            sourceIds: number[];
-        };
-        VideoEditMerged: {
-            /**
-             * Format: int64
-             * @description The merged provisional person, which no longer exists.
-             */
-            personId: number;
-            /** Format: int64 */
-            into: number;
-            /**
-             * Format: int64
-             * @description The face_merge entry undoActivity takes back; absent when the person held an external ID, which the undo cannot restore.
-             */
-            undoActivityId?: number;
-        };
-        ProvisionalMatchRequest: {
-            /** @description Video IDs to read. May be empty when smartFolderIds is not. */
-            videoIds: number[];
-            /** @description Smart-folder IDs resolved to their current member videos, as in VideoEditRequest. */
-            smartFolderIds?: number[];
-            /** @description The people being added, whose faces similarTo compares. */
-            personIds: number[];
-        };
-        ProvisionalMatches: {
-            items: components["schemas"]["ProvisionalMatch"][];
-        };
-        ProvisionalMatch: {
-            /** Format: int64 */
-            personId: number;
-            /** @description The person is the only provisional performer of at least one resolved video. */
-            alone: boolean;
-            /** @description Other provisional performers sharing a resolved video with the person, in ID order. */
-            coPerformers: number[];
-            /** @description personIds whose faces reach the merge threshold, most similar first. */
-            similarTo: number[];
         };
         VideoTagEdit: {
             /** @description Up to 100 tags to attach; a tag named twice, or by a name and its ID, is attached once. */
@@ -6710,39 +4835,6 @@ export interface components {
             applied: number;
             /** @description The tags of tags.add as resolved, in request order without repeats. */
             tags: components["schemas"]["TagRef"][];
-            /** @description The merges applied, in request order; absent without merges. */
-            merged?: components["schemas"]["VideoEditMerged"][];
-            /** @description Merge sources that no longer existed or had been named, in request order; absent when none. */
-            skippedPersonIds?: number[];
-            remote?: components["schemas"]["RemoteSelectionResult"];
-        };
-        VideoCodeEditSummary: {
-            /** @description One row per user-data key, in the order the resolved videos were first listed. */
-            rows: components["schemas"]["VideoCodeEditRow"][];
-        };
-        VideoCodeEditRow: {
-            video: components["schemas"]["Video"];
-            /** @description The key's current code; absent when it has none. */
-            code?: string;
-        };
-        VideoCodeEditRequest: {
-            /** @description One item per row to write. A videoId listed twice, or two items on one user-data key, returns 400 invalid_request. */
-            items: components["schemas"]["VideoCodeEditItem"][];
-        };
-        VideoCodeEditItem: {
-            /**
-             * Format: int64
-             * @description The row's shown video; a bundle member writes its bundle's key.
-             */
-            videoId: number;
-            /** @description The row's video.contentVersion from summarizeVideoCodeEdits; another value returns 409 content_changed, as when SQLite reused a deleted video's ID. */
-            contentVersion: string;
-            /** @description The new code, with WorkInfo.code's rules: trimmed, 1–100 code points, no control characters. */
-            code: string;
-        };
-        VideoCodeEditResponse: {
-            /** @description Number of user-data keys whose code changed; a key that already had the item's code is not counted. */
-            applied: number;
             remote?: components["schemas"]["RemoteSelectionResult"];
         };
         VideoEditSummary: {
@@ -6793,23 +4885,6 @@ export interface components {
             videoIds: number[];
             /** @description Smart-folder IDs resolved at request time to their current member videos (the saved rule plus every ancestor rule, groups expanded to their videos) and added to videoIds. Missing folders are ignored. */
             smartFolderIds?: number[];
-        };
-        WorkInfoFillTargetsRequest: {
-            /** @description Video IDs to fill. May be empty when smartFolderIds is not. */
-            videoIds: number[];
-            /** @description Smart-folder IDs resolved at request time to their current member videos and added to videoIds, as in VideoTagsSummaryRequest. Missing folders are ignored. */
-            smartFolderIds?: number[];
-        };
-        WorkInfoFillTargetList: {
-            targets: components["schemas"]["WorkInfoFillTarget"][];
-        };
-        WorkInfoFillTarget: {
-            /** Format: int64 */
-            videoId: number;
-            /** @description The video's title as the owner sees it. */
-            title: string;
-            /** @description The work code, or the title without one; it may exceed searchWorkInfo's 200 characters. */
-            query: string;
         };
         VideoTagsSummaryItem: {
             tag: components["schemas"]["TagRef"];
@@ -7402,7 +5477,6 @@ export interface components {
             virtual: boolean;
             /** @description True on a read by id (the video, a playlist's items) while every media folder holding the video is switched off; omitted otherwise. Lists leave such a video out. */
             folderOff?: boolean;
-            linkFetch?: components["schemas"]["VirtualLinkFetch"];
             /** @description Effective title: display name when set, otherwise filename without extension; a virtual video's own title. */
             title: string;
             /** @description Filename without extension; owner responses only. */
@@ -7417,7 +5491,7 @@ export interface components {
             /** @description Content version: first 12 content-key characters, matching the thumbnailUrl version prefix, or the whole user key for a virtual video; owner responses only. Submit with image uploads to reject changes since the preview opened (see Uploaded images in docs/design-docs/thumbnail-editing.md), and with saves and deletion of a virtual video. */
             contentVersion?: string;
             /**
-             * @description Applied thumbnail image source: generated for ComfyUI output, uploaded for an uploaded image. Included only while applied and for owners.
+             * @description Applied thumbnail image source: generated for one made by an earlier version, uploaded for an uploaded image. Included only while applied and for owners.
              * @enum {string}
              */
             thumbnailImage?: "generated" | "uploaded";
@@ -8149,17 +6223,8 @@ export interface components {
         VirtualVideoCreate: {
             /** @description Title; follows the display-name rules and must not be empty after trimming unless url is set. */
             title?: string;
-            /** @description The video's link, http or https, at most 2048 characters; its fetch fills the empty fields. */
+            /** @description The video's link, http or https, at most 2048 characters. */
             url?: string;
-        };
-        /** @description The fetch started when a virtual video was created from a link; owner-only. */
-        VirtualLinkFetch: {
-            /** @enum {string} */
-            state: "running" | "failed" | "done";
-            /** @description Why a failed fetch failed, for the owner to read. */
-            failure?: string;
-            /** @description Name of the plugin that ran last; absent when no plugin handled the link. */
-            plugin?: string;
         };
         VirtualVideoMerge: {
             /** @description The virtual video's contentVersion the screen read. */
@@ -8426,7 +6491,7 @@ export interface components {
          */
         ScanErrorCode: "media_folder_unreadable" | "media_folder_not_directory" | "location_unreadable" | "interrupted" | "internal";
         /**
-         * @description Activity record kind.
+         * @description Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now.
          * @enum {string}
          */
         ActivityKind: "import" | "scan" | "auto_tag" | "version_judgement" | "work_info_fetch" | "bundle" | "unbundle" | "make_representative" | "dismiss" | "tag_attach" | "tag_detach" | "tag_keep" | "tag_reject" | "work_info_apply" | "media_folder_remove" | "organize_undo" | "face_analysis" | "face_merge" | "assistant_run" | "pipeline" | "undo";
@@ -8434,7 +6499,7 @@ export interface components {
          * @description Kind grouping used for feature filters; undo belongs to the feature of the undone record.
          * @enum {string}
          */
-        ActivityFeature: "import" | "scan" | "duplicate_check" | "auto_tagging" | "work_info" | "tags" | "versions" | "media_folders" | "organize" | "face_recognition" | "assistant";
+        ActivityFeature: "import" | "scan" | "duplicate_check" | "work_info" | "tags" | "versions" | "media_folders" | "organize" | "assistant";
         /**
          * @description Record status.
          * @enum {string}
@@ -8478,13 +6543,11 @@ export interface components {
             import: number;
             scan: number;
             duplicate_check: number;
-            auto_tagging: number;
             work_info: number;
             tags: number;
             versions: number;
             media_folders: number;
             organize: number;
-            face_recognition: number;
             assistant: number;
         };
         /** @description One activity record. */
@@ -8501,7 +6564,7 @@ export interface components {
             decider: components["schemas"]["ActivityDecider"];
             /**
              * Format: double
-             * @description Model answer for judged or inconclusive pairs and auto-tagging.
+             * @description Model answer for judged or inconclusive pairs.
              */
             probability?: number;
             /** @description Untranslated provider/stage error text, tags changed by owner actions, or number of videos removed by unregistering a media folder. */
@@ -8518,13 +6581,9 @@ export interface components {
             evidence?: components["schemas"]["VersionJudgeEvidence"];
             progress?: components["schemas"]["ActivityProgress"];
             undoes?: components["schemas"]["ActivityUndone"];
-            /** @description Tags assigned by auto_tag. */
-            tags?: components["schemas"]["ActivityTag"][];
-            /** @description People a face_analysis record linked to its video as performers. */
-            faceLinks?: components["schemas"]["ActivityFaceLink"][];
             /** @description Show retry action. */
             retryRun: boolean;
-            /** @description Show undo action; auto_tag requires at least one undoable tag, face_analysis at least one undoable link. */
+            /** @description Show undo action. */
             undoable: boolean;
             /** @description Undone by the owner. */
             undone: boolean;
@@ -8540,7 +6599,7 @@ export interface components {
             /** @description Pipeline only: member summaries in join order, replaced members included. */
             members?: components["schemas"]["ActivityMemberSummary"][];
         };
-        /** @description A pipeline member as the list shows it, without detail and tags. */
+        /** @description A pipeline member as the list shows it, without detail. */
         ActivityMemberSummary: {
             /** Format: int64 */
             id: number;
@@ -8564,10 +6623,6 @@ export interface components {
             replaced: boolean;
             /** @description Omitted without filters. With status only, whether the member has that status; with feature, decider, since or q, whether it satisfies all of those given (status is not applied). */
             matched?: boolean;
-            /** @description auto_tag only: the number of tags the run added. */
-            tagCount?: number;
-            /** @description face_analysis only: the people the run linked, as in ActivityEntry. */
-            faceLinks?: components["schemas"]["ActivityFaceLink"][];
             /** @description import only, in ingest order; omitted when the stages were not recorded. */
             stages?: components["schemas"]["ActivityStageSummary"][];
         };
@@ -8633,45 +6688,10 @@ export interface components {
             done: number;
             total: number;
         };
-        /** @description Kind and outcome of the record undone by this undo record, plus the tag for per-tag undo. */
+        /** @description Kind and outcome of the record undone by this undo record. */
         ActivityUndone: {
             kind: components["schemas"]["ActivityKind"];
             outcome?: components["schemas"]["ActivityOutcome"];
-            tagName?: string;
-        };
-        ActivityTag: {
-            /** Format: int64 */
-            id: number;
-            /** @description Tag-name snapshot at recording time. */
-            name: string;
-            /** @description Assigned as a suggested tag. */
-            suggested: boolean;
-            /** Format: double */
-            probability: number;
-            /** @description Undone by the owner. */
-            undone: boolean;
-        };
-        ActivityFaceLink: {
-            /** Format: int64 */
-            appearanceId: number;
-            /** @description The linked person as now named; omitted once the person is deleted. */
-            person?: components["schemas"]["CreditRef"];
-            /** @description The analysis created this provisional person. */
-            createdPerson: boolean;
-            /** @description Undone by the owner. */
-            undone: boolean;
-        };
-        ActivityUndoRequest: {
-            /**
-             * Format: int64
-             * @description Tag to undo on an auto_tag record; unused for other kinds.
-             */
-            tagId?: number;
-            /**
-             * Format: int64
-             * @description Link to undo on a face_analysis record; omitted, every link not yet undone. Unused for other kinds.
-             */
-            appearanceId?: number;
         };
         VideoChanged: {
             /**
@@ -8838,65 +6858,6 @@ export interface components {
             /** @default 30 */
             limit: number;
         };
-        PeerCreditMatchRequest: {
-            /** @enum {string} */
-            kind: "person" | "organization";
-            entries: components["schemas"]["PeerCreditMatchEntry"][];
-        };
-        PeerCreditMatchEntry: {
-            name: string;
-            externalIds: components["schemas"]["ExternalId"][];
-        };
-        PeerCreditMatches: {
-            /** @description One match per entry, in entry order, with this node's ids. */
-            matches: components["schemas"]["WorkInfoMatch"][];
-        };
-        /** @description The values the peer's owner chose from a fetch, narrowed to the chosen entries and values. */
-        PeerFetchedWorkInfo: {
-            /** @description The video's contentVersion when the peer fetched for it. */
-            contentVersion: string;
-            /** @description Present only when the title was chosen. */
-            title?: string;
-            /** @description Normalized tag names to attach as tentative; [] keeps the tags. */
-            tags: string[];
-            code?: string;
-            description?: string;
-            dates: components["schemas"]["WorkInfoFetchedDate"][];
-            people: components["schemas"]["PeerFetchedPerson"][];
-            organizations: components["schemas"]["PeerFetchedOrganization"][];
-            urls: string[];
-            externalIds: components["schemas"]["ExternalId"][];
-            /** @description The detail fields to write; [] keeps the work information. */
-            detailFields: components["schemas"]["WorkInfoField"][];
-            /** @description Pairs of a position in people and a provisional performer of the video, with this node's person id. */
-            samePeople: components["schemas"]["WorkInfoSamePerson"][];
-        };
-        PeerFetchedPerson: {
-            role: components["schemas"]["WorkPersonRole"];
-            name: string;
-            externalIds: components["schemas"]["ExternalId"][];
-            profile?: components["schemas"]["PersonProfile"];
-        };
-        PeerFetchedOrganization: {
-            role: components["schemas"]["WorkOrganizationRole"];
-            name: string;
-            externalIds: components["schemas"]["ExternalId"][];
-            profile?: components["schemas"]["OrganizationProfile"];
-        };
-        /** @description The person the peer's owner chose from a fetch, narrowed to the chosen names, external IDs and links. */
-        PeerFetchedPluginPerson: {
-            name: string;
-            names: components["schemas"]["CreditName"][];
-            externalIds: components["schemas"]["ExternalId"][];
-            profile?: components["schemas"]["PersonProfile"];
-            /** @description The items to write, each with a value above; names, externalIds and profile.links write all the values sent. */
-            items: components["schemas"]["PersonPluginItem"][];
-        };
-        PeerFetchedWorkInfoApplied: {
-            /** @description Normalized tag names the video's rejections kept off, deduplicated in tags order. */
-            rejectedTags: string[];
-            skipped: components["schemas"]["SkippedWorkInfoValue"][];
-        };
         PeerVocabularyRequest: {
             /** @enum {string} */
             kind: "tag" | "person" | "organization";
@@ -8984,7 +6945,7 @@ export interface components {
              * @description Machine-readable error code. This schema is authoritative and task generate produces Go constants; add new codes here first.
              * @enum {string}
              */
-            code: "not_found" | "invalid_request" | "internal" | "forbidden" | "conflict" | "invalid_media_directory" | "unsupported_media_directory" | "media_folder_not_found" | "overlapping_media_directories" | "scan_in_progress" | "media_folders_not_configured" | "directory_unavailable" | "probe_not_failed" | "open_unavailable" | "file_missing" | "tag_not_found" | "tag_name_taken" | "tag_merge_required" | "tag_not_tentative" | "tag_synonym_not_found" | "unauthenticated" | "invalid_credentials" | "login_throttled" | "account_already_configured" | "provider_failed" | "plugin_too_large" | "plugin_changed" | "plugin_unusable" | "plugin_not_approved" | "plugin_disabled" | "plugin_settings_missing" | "plugin_failed" | "plugin_timed_out" | "plugin_busy" | "plugin_kind_mismatch" | "operation_unsupported" | "work_info_fetch_stale" | "person_external_id_missing" | "person_link_ambiguous" | "person_link_unsupported" | "work_info_link_unsupported" | "plugin_builtin" | "link_order_changed" | "invalid_smart_rule" | "smart_folder_not_found" | "smart_folder_cycle" | "activity_not_retryable" | "activity_not_undoable" | "ollama_unreachable" | "proposal_not_pending" | "step_needs_skipped" | "assistant_not_ready" | "assistant_unavailable" | "assistant_busy" | "service_unavailable";
+            code: "not_found" | "invalid_request" | "internal" | "forbidden" | "conflict" | "invalid_media_directory" | "unsupported_media_directory" | "media_folder_not_found" | "overlapping_media_directories" | "scan_in_progress" | "media_folders_not_configured" | "directory_unavailable" | "probe_not_failed" | "open_unavailable" | "file_missing" | "tag_not_found" | "tag_name_taken" | "tag_merge_required" | "tag_not_tentative" | "tag_synonym_not_found" | "unauthenticated" | "invalid_credentials" | "login_throttled" | "account_already_configured" | "invalid_smart_rule" | "smart_folder_not_found" | "smart_folder_cycle" | "activity_not_retryable" | "activity_not_undoable" | "ollama_unreachable" | "proposal_not_pending" | "step_needs_skipped" | "assistant_not_ready" | "assistant_unavailable" | "assistant_busy" | "service_unavailable";
             /** @description English explanation for API clients and unknown-code fallback; the UI derives text from code and reason. */
             message: string;
             reason?: components["schemas"]["ErrorReason"];
@@ -8994,18 +6955,10 @@ export interface components {
             field?: string;
             /** @description Conflicting tag's original name as untranslated user data; only for tag_name_taken and tag_merge_required. */
             tagName?: string;
-            /** @description First 300 characters of the plugin's untranslated error message; may appear only for plugin_failed. */
-            pluginMessage?: string;
-            /** @description Host that rejected or could not receive a plugin request; only for blocked_address or network_error reasons. */
-            host?: string;
-            /** @description Required setting keys without values, in declaration order; only for plugin_settings_missing. */
-            settingKeys?: string[];
             /** @description Base64 SHA-256 of the certificate's SPKI; for certificate_untrusted and fingerprint_changed. */
             fingerprint?: string;
             /** @description The name of the read VVMDM that caused the error; for peer_unreachable and a read VVMDM's refusal of a rename, merge or deletion of a tag, person or organization. */
             peer?: string;
-            /** @description The person's links the plugin handles, with links that differ only in scheme, host case or a trailing slash kept once, in stored order; only for person_link_ambiguous. */
-            links?: string[];
             proposal?: components["schemas"]["AssistantProposal"];
             /** @description The index of the kept step that uses what an unticked step creates; only for step_needs_skipped. */
             step?: number;
@@ -9019,7 +6972,7 @@ export interface components {
          * @description Specific reason within an error code, included only for cases listed in the contract. This schema is authoritative; task generate produces Go constants.
          * @enum {string}
          */
-        ErrorReason: "name_is_tag" | "name_is_synonym" | "username_length" | "password_length" | "tag_name_empty" | "tag_name_control_characters" | "tag_name_too_long" | "merge_same_tag" | "move_same_tag" | "search_too_long" | "too_many_tag_filters" | "too_many_videos" | "too_many_tags" | "guest_filter_not_allowed" | "invalid_cursor" | "invalid_folder_path" | "relative_directory_path" | "video_not_found" | "folder_not_found" | "no_scan" | "directory_not_found" | "file_unavailable" | "media_folders_changed" | "group_target_not_found" | "group_cycle" | "probe_info_missing" | "seek_preview_generating" | "transcode_unavailable" | "cross_origin" | "open_not_local" | "encoder_unavailable" | "api_token_name_empty" | "api_token_name_control_characters" | "api_token_name_too_long" | "subtitle_unavailable" | "display_name_control_characters" | "display_name_too_long" | "duration_unknown" | "thumbnail_position_out_of_range" | "thumbnail_frame_unavailable" | "too_few_videos" | "representative_not_selected" | "not_bundled" | "listen_failed" | "auto_tagging_off" | "version_judging_off" | "version_not_rejudgeable" | "comfyui_url_invalid" | "comfyui_api_key_missing" | "thumbnail_edit_not_found" | "thumbnail_edit_not_ready" | "thumbnail_edit_mask_invalid" | "thumbnail_edit_reference_invalid" | "thumbnail_edit_no_result" | "thumbnail_image_invalid" | "thumbnail_upload_too_large" | "thumbnail_upload_invalid" | "content_changed" | "unreachable" | "unauthorized" | "insufficient_credits" | "missing_models" | "workflow_rejected" | "run_failed" | "no_output" | "timed_out" | "work_info_control_characters" | "work_info_too_long" | "work_info_too_many" | "work_info_invalid_date" | "work_info_invalid_url" | "work_info_invalid_language" | "work_info_duplicate" | "work_info_empty" | "work_info_out_of_range" | "undo_conflict" | "undo_expired" | "person_not_found" | "organization_not_found" | "organization_parent_cycle" | "merge_same_person" | "person_image_not_found" | "person_image_invalid" | "person_image_too_large" | "merge_same_organization" | "external_id_taken" | "blocked_address" | "network_error" | "memory_exceeded" | "output_too_large" | "tag_kind_not_found" | "tag_kind_name_taken" | "face_candidate_not_found" | "face_appearance_not_found" | "face_recognition_off" | "face_recognition_unsupported" | "invalid_title" | "not_virtual" | "virtual_video" | "description_too_long" | "too_many_urls" | "connection" | "not_ollama" | "model" | "timeout" | "ollama_not_saved" | "generation_model_unset" | "generation_model_without_tools" | "peer_unknown" | "peer_not_allowed" | "invalid_address" | "invalid_code" | "already_paired" | "peer_limit" | "peer_unreachable" | "mixed_nodes" | "provisional_person_remote" | "tag_name_taken" | "person_name_taken" | "organization_name_taken" | "certificate_untrusted" | "fingerprint_changed" | "image_search_unreadable" | "image_search_uninformative" | "image_search_too_long" | "image_search_too_large";
+        ErrorReason: "name_is_tag" | "name_is_synonym" | "username_length" | "password_length" | "tag_name_empty" | "tag_name_control_characters" | "tag_name_too_long" | "merge_same_tag" | "move_same_tag" | "search_too_long" | "too_many_tag_filters" | "too_many_videos" | "too_many_tags" | "guest_filter_not_allowed" | "invalid_cursor" | "invalid_folder_path" | "relative_directory_path" | "video_not_found" | "folder_not_found" | "no_scan" | "directory_not_found" | "file_unavailable" | "media_folders_changed" | "group_target_not_found" | "group_cycle" | "probe_info_missing" | "seek_preview_generating" | "transcode_unavailable" | "cross_origin" | "open_not_local" | "encoder_unavailable" | "api_token_name_empty" | "api_token_name_control_characters" | "api_token_name_too_long" | "webhook_url_invalid" | "webhook_events_invalid" | "webhook_secret_invalid" | "subtitle_unavailable" | "display_name_control_characters" | "display_name_too_long" | "duration_unknown" | "thumbnail_position_out_of_range" | "thumbnail_frame_unavailable" | "too_few_videos" | "representative_not_selected" | "not_bundled" | "listen_failed" | "version_judging_off" | "version_not_rejudgeable" | "thumbnail_image_invalid" | "thumbnail_upload_too_large" | "thumbnail_upload_invalid" | "content_changed" | "work_info_control_characters" | "work_info_too_long" | "work_info_too_many" | "work_info_invalid_date" | "work_info_invalid_url" | "work_info_invalid_language" | "work_info_duplicate" | "work_info_empty" | "work_info_out_of_range" | "undo_conflict" | "undo_expired" | "person_not_found" | "organization_not_found" | "organization_parent_cycle" | "merge_same_person" | "person_image_not_found" | "person_image_invalid" | "person_image_too_large" | "merge_same_organization" | "external_id_taken" | "tag_kind_not_found" | "tag_kind_name_taken" | "invalid_title" | "not_virtual" | "virtual_video" | "description_too_long" | "too_many_urls" | "connection" | "not_ollama" | "model" | "timeout" | "ollama_not_saved" | "generation_model_unset" | "generation_model_without_tools" | "peer_unknown" | "peer_not_allowed" | "invalid_address" | "invalid_code" | "already_paired" | "peer_limit" | "peer_unreachable" | "mixed_nodes" | "provisional_person_remote" | "tag_name_taken" | "person_name_taken" | "organization_name_taken" | "certificate_untrusted" | "fingerprint_changed" | "image_search_unreadable" | "image_search_uninformative" | "image_search_too_long" | "image_search_too_large";
     };
     responses: {
         /** @description Resource not found */
@@ -9058,15 +7011,6 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Plugin module exceeds limit */
-        PluginTooLarge: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
         /** @description Uploaded image search file exceeds a limit (reason image_search_too_large, limit) */
         ImageSearchTooLarge: {
             headers: {
@@ -9078,42 +7022,6 @@ export interface components {
         };
         /** @description Uploaded person image body exceeds the byte limit (reason person_image_too_large, limit) */
         PersonImageTooLarge: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
-        /** @description Plugin execution failed (reason, pluginMessage, host) */
-        PluginFailed: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
-        /** @description Another plugin run did not release a slot */
-        PluginBusy: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
-        /** @description Plugin execution stopped after exceeding 30 seconds */
-        PluginTimedOut: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
-        /** @description Image-edit provider (ComfyUI) rejected input upload or run submission */
-        ProviderFailed: {
             headers: {
                 [name: string]: unknown;
             };
@@ -9144,8 +7052,6 @@ export interface components {
         AssistantProposalId: number;
         /** @description Activity record ID */
         ActivityId: number;
-        /** @description Thumbnail-edit session ID */
-        ThumbnailEditId: string;
         /** @description Group from which the video was opened. If its visible playback order contains the video, uses that order for context, navigation and member windows/pages. If omitted or inapplicable, uses the lowest-ID visible group directly containing the video. */
         VideoGroupContext: number;
         /** @description Smart folder from which the video was opened. Without group, uses its visible playback order for context, navigation and member windows/pages when it contains the video. group takes precedence; inapplicable folders are ignored. */
@@ -9184,10 +7090,8 @@ export interface components {
         MediaFolderId: number;
         /** @description API token ID */
         APITokenId: number;
-        /** @description Work-info plugin ID */
-        WorkInfoPluginId: number;
-        /** @description Fetch result ID */
-        WorkInfoFetchId: string;
+        /** @description Webhook receiver ID */
+        WebhookId: number;
         /** @description Group ID */
         GroupId: number;
         /** @description Smart folder ID */
@@ -9198,18 +7102,12 @@ export interface components {
         PlaylistId: number;
         /** @description Watch-history entry ID */
         WatchHistoryEntryId: number;
-        /** @description Assigned video-tag ID */
-        VideoTagId: number;
         /** @description Tag ID */
         TagId: number;
         /** @description Tag kind ID */
         TagKindId: number;
         /** @description Person ID */
         PersonId: number;
-        /** @description ID of the face appearance */
-        FaceAppearanceId: number;
-        /** @description ID of the other person of the pair */
-        FaceCandidateOtherId: number;
         /** @description Organization ID */
         OrganizationId: number;
         /** @description Normalized, trimmed query; nonempty queries substring-match any of the names */
@@ -9222,8 +7120,6 @@ export interface components {
         CreditLimit: number;
         /** @description True keeps favorites, combined with q by AND, and total counts them. */
         CreditFavorite: boolean;
-        /** @description People only: true keeps provisional people (no canonical name), false keeps named people; omit for both. Combined with q and favorite by AND, and total counts the matches. Any value on an organization list returns 400 invalid_request. */
-        CreditProvisional: boolean;
         /** @description Registered media-folder ID containing this folder */
         FolderRootId: number;
         /** @description Playlist item ID */
@@ -9826,90 +7722,6 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-        };
-    };
-    autoTagVideo: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Video ID */
-                id: components["parameters"]["VideoId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Whether a job was queued */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AutoTagVideoResult"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            /** @description Auto-tagging is off (`auto_tagging_off`) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    confirmVideoTag: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Video ID */
-                id: components["parameters"]["VideoId"];
-                /** @description Assigned video-tag ID */
-                tagId: components["parameters"]["VideoTagId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Confirmed */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    rejectVideoTag: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Video ID */
-                id: components["parameters"]["VideoId"];
-                /** @description Assigned video-tag ID */
-                tagId: components["parameters"]["VideoTagId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Rejected */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
         };
     };
     openVideoFile: {
@@ -10566,68 +8378,6 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
-    startThumbnailEdit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Video ID */
-                id: components["parameters"]["VideoId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StartThumbnailEditRequest"];
-            };
-        };
-        responses: {
-            /** @description Started session */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ThumbnailEdit"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    startThumbnailEditFromImage: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Video ID */
-                id: components["parameters"]["VideoId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["StartThumbnailEditFromImageRequest"];
-            };
-        };
-        responses: {
-            /** @description Started session */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ThumbnailEdit"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
     listVideoVersions: {
         parameters: {
             query?: never;
@@ -10649,31 +8399,6 @@ export interface operations {
                     "application/json": components["schemas"]["VideoVersions"];
                 };
             };
-            404: components["responses"]["NotFound"];
-        };
-    };
-    listVideoFaceAppearances: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Video ID */
-                id: components["parameters"]["VideoId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The video's face appearances */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VideoFaceAppearanceList"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -11145,59 +8870,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Created smart folders and the number of queued videos */
+            /** @description Created smart folders */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["InterestPickResult"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    getPluginProxySettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Saved URL */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PluginProxySettings"];
-                };
-            };
-        };
-    };
-    updatePluginProxySettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdatePluginProxySettingsRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved URL */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PluginProxySettings"];
                 };
             };
             400: components["responses"]["InvalidRequest"];
@@ -11658,321 +9337,6 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
-    getComfyUISettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Current connection */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ComfyUISettings"];
-                };
-            };
-        };
-    };
-    updateComfyUISettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateComfyUISettingsRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved connection */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ComfyUISettings"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    checkComfyUI: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Check result */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CheckResult"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    getThumbnailEditReadiness: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Edit readiness */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ThumbnailEditReadiness"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    getThumbnailEdit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Thumbnail-edit session ID */
-                editId: components["parameters"]["ThumbnailEditId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Current session state */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ThumbnailEdit"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    discardThumbnailEdit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Thumbnail-edit session ID */
-                editId: components["parameters"]["ThumbnailEditId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Discarded */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    getThumbnailEditFrame: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Thumbnail-edit session ID */
-                editId: components["parameters"]["ThumbnailEditId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Frame image */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "image/png": string;
-                };
-            };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    getThumbnailEditResult: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Thumbnail-edit session ID */
-                editId: components["parameters"]["ThumbnailEditId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Output image */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "image/*": string;
-                };
-            };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    runThumbnailEdit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Thumbnail-edit session ID */
-                editId: components["parameters"]["ThumbnailEditId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["RunThumbnailEditRequest"];
-            };
-        };
-        responses: {
-            /** @description Submitted run */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ThumbnailEdit"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            502: components["responses"]["ProviderFailed"];
-        };
-    };
-    cancelThumbnailEdit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Thumbnail-edit session ID */
-                editId: components["parameters"]["ThumbnailEditId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Current session state */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ThumbnailEdit"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    applyThumbnailEdit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Thumbnail-edit session ID */
-                editId: components["parameters"]["ThumbnailEditId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Updated video */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Video"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    getAutoTaggingSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Current settings and queue counts */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AutoTaggingSettings"];
-                };
-            };
-        };
-    };
-    updateAutoTaggingSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateAutoTaggingSettingsRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved settings and queue counts */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AutoTaggingSettings"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
     getVersionJudgingSettings: {
         parameters: {
             query?: never;
@@ -12017,174 +9381,6 @@ export interface operations {
             };
             400: components["responses"]["InvalidRequest"];
             403: components["responses"]["Forbidden"];
-        };
-    };
-    getFaceRecognitionSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Current settings, runtime state and queue counts */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FaceRecognitionSettings"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    updateFaceRecognitionSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateFaceRecognitionSettingsRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved settings, runtime state and queue counts */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FaceRecognitionSettings"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    downloadFaceRuntime: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Download started; settings with the runtime state */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FaceRecognitionSettings"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-            /** @description Face recognition is off (`face_recognition_off`) or has no runtime for this platform (`face_recognition_unsupported`) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    startFaceRecognition: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StartFaceRecognitionRequest"];
-            };
-        };
-        responses: {
-            /** @description Queued count */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FaceRecognitionQueued"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            /** @description Face recognition is off (`face_recognition_off`) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    checkAutoTaggingClassifier: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Check result */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CheckResult"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    startAutoTagging: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StartAutoTaggingRequest"];
-            };
-        };
-        responses: {
-            /** @description Queued count */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AutoTaggingQueued"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            /** @description Auto-tagging is off (`auto_tagging_off`) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
         };
     };
     listApiTokens: {
@@ -12246,6 +9442,105 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["InvalidRequest"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listWebhooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Webhook receivers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookList"];
+                };
+            };
+        };
+    };
+    createWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWebhookRequest"];
+            };
+        };
+        responses: {
+            /** @description The receiver and its signing key */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedWebhook"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Webhook receiver ID */
+                id: components["parameters"]["WebhookId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWebhookRequest"];
+            };
+        };
+        responses: {
+            /** @description The changed receiver */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Webhook"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Webhook receiver ID */
+                id: components["parameters"]["WebhookId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -12658,90 +9953,6 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
-    matchPeerCredits: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PeerCreditMatchRequest"];
-            };
-        };
-        responses: {
-            /** @description One match per entry */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PeerCreditMatches"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    applyPeerFetchedWorkInfo: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Video ID */
-                id: components["parameters"]["VideoId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PeerFetchedWorkInfo"];
-            };
-        };
-        responses: {
-            /** @description Applied */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PeerFetchedWorkInfoApplied"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    applyPeerFetchedPerson: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Person ID */
-                id: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PeerFetchedPluginPerson"];
-            };
-        };
-        responses: {
-            /** @description This node's person, in this node's ids, and the skipped values */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PersonPluginFetchApplied"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            404: components["responses"]["NotFound"];
-        };
-    };
     countPeerRuleMatches: {
         parameters: {
             query?: never;
@@ -12765,481 +9976,6 @@ export interface operations {
                 };
             };
             400: components["responses"]["InvalidRequest"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    listWorkInfoPlugins: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Work-info plugin list */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkInfoPluginList"];
-                };
-            };
-        };
-    };
-    uploadWorkInfoPlugin: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["UploadWorkInfoPluginRequest"];
-            };
-        };
-        responses: {
-            /** @description Replaced plugin */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkInfoPlugin"];
-                };
-            };
-            /** @description Added plugin */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkInfoPlugin"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            413: components["responses"]["PluginTooLarge"];
-        };
-    };
-    deleteWorkInfoPlugin: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Work-info plugin ID */
-                id: components["parameters"]["WorkInfoPluginId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Deleted */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    setWorkInfoPluginLinkOrder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WorkInfoPluginLinkOrder"];
-            };
-        };
-        responses: {
-            /** @description Plugin list */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkInfoPluginList"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    approveWorkInfoPlugin: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Work-info plugin ID */
-                id: components["parameters"]["WorkInfoPluginId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApproveWorkInfoPluginRequest"];
-            };
-        };
-        responses: {
-            /** @description Approved plugin */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkInfoPlugin"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    revokeWorkInfoPluginApproval: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Work-info plugin ID */
-                id: components["parameters"]["WorkInfoPluginId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Plugin with approval revoked */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkInfoPlugin"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    setWorkInfoPluginEnabled: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Work-info plugin ID */
-                id: components["parameters"]["WorkInfoPluginId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetWorkInfoPluginEnabledRequest"];
-            };
-        };
-        responses: {
-            /** @description Plugin with its new switch */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkInfoPlugin"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    setWorkInfoPluginSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Work-info plugin ID */
-                id: components["parameters"]["WorkInfoPluginId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetWorkInfoPluginSettingsRequest"];
-            };
-        };
-        responses: {
-            /** @description Updated plugin */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkInfoPlugin"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    getWorkInfoPluginLastRun: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Work-info plugin ID */
-                id: components["parameters"]["WorkInfoPluginId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Latest run; run is absent when none is retained */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkInfoPluginLastRun"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    searchWorkInfo: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Work-info plugin ID */
-                id: components["parameters"]["WorkInfoPluginId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WorkInfoSearchRequest"];
-            };
-        };
-        responses: {
-            /** @description Search candidates */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkInfoSearchResult"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            502: components["responses"]["PluginFailed"];
-            503: components["responses"]["PluginBusy"];
-            504: components["responses"]["PluginTimedOut"];
-        };
-    };
-    listWorkInfoFillTargets: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WorkInfoFillTargetsRequest"];
-            };
-        };
-        responses: {
-            /** @description Fill targets */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkInfoFillTargetList"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    searchPeopleWithPlugin: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Work-info plugin ID */
-                id: components["parameters"]["WorkInfoPluginId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WorkInfoSearchRequest"];
-            };
-        };
-        responses: {
-            /** @description Search candidates */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PersonPluginSearchResult"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            502: components["responses"]["PluginFailed"];
-            503: components["responses"]["PluginBusy"];
-            504: components["responses"]["PluginTimedOut"];
-        };
-    };
-    fetchWorkInfo: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Video ID */
-                id: components["parameters"]["VideoId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WorkInfoFetchRequest"];
-            };
-        };
-        responses: {
-            /** @description Fetch result */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkInfoFetch"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            502: components["responses"]["PluginFailed"];
-            503: components["responses"]["PluginBusy"];
-            504: components["responses"]["PluginTimedOut"];
-        };
-    };
-    applyWorkInfoFetch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Video ID */
-                id: components["parameters"]["VideoId"];
-                /** @description Fetch result ID */
-                fetchId: components["parameters"]["WorkInfoFetchId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApplyWorkInfoFetchRequest"];
-            };
-        };
-        responses: {
-            /** @description Updated video, unassigned tag names and skipped work-info values */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkInfoFetchApplied"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    getWorkInfoFetchCover: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Video ID */
-                id: components["parameters"]["VideoId"];
-                /** @description Fetch result ID */
-                fetchId: components["parameters"]["WorkInfoFetchId"];
-                /** @description Position in the result's covers */
-                index: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Cover image */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "image/png": string;
-                    "image/jpeg": string;
-                    "image/webp": string;
-                };
-            };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    getWorkInfoFetchPersonImage: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Video ID */
-                id: components["parameters"]["VideoId"];
-                /** @description Fetch result ID */
-                fetchId: components["parameters"]["WorkInfoFetchId"];
-                /** @description Position in the result's people */
-                index: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Person image */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "image/png": string;
-                    "image/jpeg": string;
-                    "image/webp": string;
-                };
-            };
-            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -13880,8 +10616,6 @@ export interface operations {
                 limit?: components["parameters"]["CreditLimit"];
                 /** @description True keeps favorites, combined with q by AND, and total counts them. */
                 favorite?: components["parameters"]["CreditFavorite"];
-                /** @description People only: true keeps provisional people (no canonical name), false keeps named people; omit for both. Combined with q and favorite by AND, and total counts the matches. Any value on an organization list returns 400 invalid_request. */
-                provisional?: components["parameters"]["CreditProvisional"];
             };
             header?: never;
             path?: never;
@@ -13927,27 +10661,6 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-        };
-    };
-    clearPeople: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description What was deleted and queued */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PeopleCleared"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
         };
     };
     getPerson: {
@@ -14148,382 +10861,6 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
-    listFaceCandidates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Person ID */
-                id: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Open pairs */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FaceCandidateList"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    confirmFaceCandidate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Person ID */
-                id: components["parameters"]["PersonId"];
-                /** @description ID of the other person of the pair */
-                otherId: components["parameters"]["FaceCandidateOtherId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Merged person */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FaceCandidateConfirmation"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    dismissFaceCandidate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Person ID */
-                id: components["parameters"]["PersonId"];
-                /** @description ID of the other person of the pair */
-                otherId: components["parameters"]["FaceCandidateOtherId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Dismissed */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    reopenFaceCandidate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Person ID */
-                id: components["parameters"]["PersonId"];
-                /** @description ID of the other person of the pair */
-                otherId: components["parameters"]["FaceCandidateOtherId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Reopened */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    listPersonAppearances: {
-        parameters: {
-            query?: {
-                /** @description newest (default), leastSimilar or mostSimilar */
-                sort?: "newest" | "leastSimilar" | "mostSimilar";
-                /** @description Opaque nextCursor from the previous response; ignored without limit */
-                cursor?: string;
-                /** @description Page size; omit for all appearances without nextCursor */
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                /** @description Person ID */
-                id: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Appearances */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FaceAppearanceList"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    listSimilarPeople: {
-        parameters: {
-            query?: {
-                /** @description Appearances of the person to compare; repeat for several */
-                appearanceId?: number[];
-                /** @description At most this many people; default 8 */
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                /** @description Person ID */
-                id: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description People, most similar first */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SimilarPersonList"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    moveFaceAppearances: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Person ID */
-                id: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FaceAppearanceMoveRequest"];
-            };
-        };
-        responses: {
-            /** @description The person the faces moved to, with the credits only the reverse move can put back */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FaceAppearanceMove"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    splitFaceAppearances: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Person ID */
-                id: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FaceAppearanceSplitRequest"];
-            };
-        };
-        responses: {
-            /** @description The new provisional person */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Person"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    splitFaceAppearance: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Person ID */
-                id: components["parameters"]["PersonId"];
-                /** @description ID of the face appearance */
-                appearanceId: components["parameters"]["FaceAppearanceId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The new provisional person */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Person"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    getFaceAppearanceCrop: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Face appearance ID */
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Crop */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "image/jpeg": string;
-                };
-            };
-            404: components["responses"]["NotFound"];
-        };
-    };
-    fetchPersonWithPlugin: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Person ID */
-                id: components["parameters"]["PersonId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PersonPluginFetchRequest"];
-            };
-        };
-        responses: {
-            /** @description Fetch result */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PersonPluginFetch"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            502: components["responses"]["PluginFailed"];
-            503: components["responses"]["PluginBusy"];
-            504: components["responses"]["PluginTimedOut"];
-        };
-    };
-    getPersonPluginFetchImage: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Person ID */
-                id: components["parameters"]["PersonId"];
-                /** @description Fetch result ID */
-                fetchId: components["parameters"]["WorkInfoFetchId"];
-                /** @description Zero-based index among the kept images */
-                index: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Person image */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "image/png": string;
-                    "image/jpeg": string;
-                    "image/webp": string;
-                };
-            };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    applyPersonPluginFetch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Person ID */
-                id: components["parameters"]["PersonId"];
-                /** @description Fetch result ID */
-                fetchId: components["parameters"]["WorkInfoFetchId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApplyPersonPluginFetchRequest"];
-            };
-        };
-        responses: {
-            /** @description Updated person and skipped values */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PersonPluginFetchApplied"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
     listOrganizations: {
         parameters: {
             query?: {
@@ -14537,8 +10874,6 @@ export interface operations {
                 limit?: components["parameters"]["CreditLimit"];
                 /** @description True keeps favorites, combined with q by AND, and total counts them. */
                 favorite?: components["parameters"]["CreditFavorite"];
-                /** @description People only: true keeps provisional people (no canonical name), false keeps named people; omit for both. Combined with q and favorite by AND, and total counts the matches. Any value on an organization list returns 400 invalid_request. */
-                provisional?: components["parameters"]["CreditProvisional"];
             };
             header?: never;
             path?: never;
@@ -14944,102 +11279,6 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             /** @description A tag or credit no longer exists (tag_not_found, person_not_found or organization_not_found) */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    matchProvisionalPeople: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProvisionalMatchRequest"];
-            };
-        };
-        responses: {
-            /** @description Provisional performers */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProvisionalMatches"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    summarizeVideoCodeEdits: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VideoTagsSummaryRequest"];
-            };
-        };
-        responses: {
-            /** @description Rows */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VideoCodeEditSummary"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    applyVideoCodeEdits: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VideoCodeEditRequest"];
-            };
-        };
-        responses: {
-            /** @description Applied result */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VideoCodeEditResponse"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            /** @description A video no longer exists (video_not_found) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description A video's content changed (content_changed) */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15677,11 +11916,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ActivityUndoRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Owner undo record */
             200: {

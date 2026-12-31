@@ -44,7 +44,7 @@ function PipelineCardExample({ title }: { title: string }) {
       badge={<Badge variant="secondary">{a.kind.pipeline}</Badge>}
       detail={
         <span className="min-w-0 truncate">
-          {a.pipeline.processing(a.kind.auto_tag, 1, 2)}
+          {a.pipeline.processing(a.kind.version_judgement, 1, 2)}
         </span>
       }
       time={a.time.justNow}
@@ -77,7 +77,7 @@ function PipelineCardExample({ title }: { title: string }) {
                 className="size-4 animate-spin text-primary"
               />
             }
-            title={a.kind.auto_tag}
+            title={a.kind.version_judgement}
             detail={
               <>
                 <Badge variant="soft">{a.pipeline.matches}</Badge>
@@ -183,7 +183,7 @@ export function CardListExample() {
         />
       ),
       title: fourth?.title ?? "",
-      kind: a.kind.auto_tag,
+      kind: a.kind.version_judgement,
       detail: <span className="min-w-0 truncate">{a.result.waiting}</span>,
       time: a.time.hours(3),
       timeShort: a.time.shortHours(3),

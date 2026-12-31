@@ -486,14 +486,14 @@ func TestSchedulerCapsTheRunningJobsOfAKind(t *testing.T) {
 	})
 }
 
-// Auto-tagging reads no source file, so it runs while every read slot is held, but the classifier takes one job at
+// Duplicate judging reads no source file, so it runs while every read slot is held, but the classifier takes one job at
 // a time.
-func TestSchedulerGrantsAutoTagOnTheClassifierSlotOnly(t *testing.T) {
+func TestSchedulerGrantsJudgingOnTheClassifierSlotOnly(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		queue := newFakeQueue(
 			domain.Job{ID: 1, Kind: domain.JobProbe},
-			domain.Job{ID: 2, Kind: domain.JobAutoTag},
-			domain.Job{ID: 3, Kind: domain.JobAutoTag},
+			domain.Job{ID: 2, Kind: domain.JobVersionJudge},
+			domain.Job{ID: 3, Kind: domain.JobVersionJudge},
 		)
 		jobs := newBlockingJobs()
 		_, stop := startScheduler(Options{
@@ -512,39 +512,10 @@ func TestSchedulerGrantsAutoTagOnTheClassifierSlotOnly(t *testing.T) {
 	})
 }
 
-// The face kinds share one lane, so an analysis, an embedding and the cast rule run one at a time while other slots
-// are free.
-func TestSchedulerGrantsTheFaceKindsOneAtATime(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		queue := newFakeQueue(
-			domain.Job{ID: 1, Kind: domain.JobFace},
-			domain.Job{ID: 2, Kind: domain.JobFaceImage},
-			domain.Job{ID: 3, Kind: domain.JobFaceCast},
-		)
-		jobs := newBlockingJobs()
-		_, stop := startScheduler(Options{
-			Queue: queue, Handlers: jobs.handlers(), CPUSlots: 4, Disks: oneDisk(domain.DiskSolidState).resolve,
-		})
-		defer stop()
-		for range 3 {
-			synctest.Wait()
-			running := jobs.ids()
-			if len(running) != 1 {
-				t.Fatalf("running = %v, want one face-lane job", running)
-			}
-			jobs.release(running[0])
-		}
-		synctest.Wait()
-		if got := queue.completedIDs(); len(got) != 3 {
-			t.Fatalf("completed = %v, want every face-lane job in turn", got)
-		}
-	})
-}
-
 // A paused kind is not claimed, so its job keeps its attempts; resuming it and waking the scheduler claims the job.
 func TestSchedulerLeavesPausedKindsQueuedUntilWoken(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		queue := newFakeQueue(domain.Job{ID: 1, Kind: domain.JobAutoTag})
+		queue := newFakeQueue(domain.Job{ID: 1, Kind: domain.JobVersionJudge})
 		var mu sync.Mutex
 		paused := true
 		jobs := newBlockingJobs()
@@ -553,12 +524,12 @@ func TestSchedulerLeavesPausedKindsQueuedUntilWoken(t *testing.T) {
 			Paused: func(context.Context) (map[domain.JobKind]bool, error) {
 				mu.Lock()
 				defer mu.Unlock()
-				return map[domain.JobKind]bool{domain.JobAutoTag: paused}, nil
+				return map[domain.JobKind]bool{domain.JobVersionJudge: paused}, nil
 			},
 		})
 		defer stop()
 		synctest.Wait()
-		if n := queue.claimed(domain.JobAutoTag); n != 0 {
+		if n := queue.claimed(domain.JobVersionJudge); n != 0 {
 			t.Fatalf("claims of a paused kind = %d, want 0", n)
 		}
 		mu.Lock()
@@ -1473,13 +1444,13 @@ func TestSchedulerBoundsTheFolderCheckAfterAFailure(t *testing.T) {
 	}
 }
 
-// A snooze the handler returns itself, such as a face job cancelled by a settings change, parks no folder, so the
+// A snooze the handler returns itself, such as for a settings change, parks no folder, so the
 // requeued job runs again at once.
 func TestSchedulerParksNoFolderForAHandlersSnooze(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		queue := newFakeQueue(domain.Job{ID: 1, Kind: domain.JobFace, RootID: rootA})
+		queue := newFakeQueue(domain.Job{ID: 1, Kind: domain.JobPreview, RootID: rootA})
 		var calls atomic.Int32
-		face := func(context.Context, domain.Job) error {
+		preview := func(context.Context, domain.Job) error {
 			if calls.Add(1) == 1 {
 				return fmt.Errorf("%w: the settings changed", domain.ErrJobSnoozed)
 			}
@@ -1487,7 +1458,7 @@ func TestSchedulerParksNoFolderForAHandlersSnooze(t *testing.T) {
 		}
 		_, stop := startScheduler(Options{
 			Queue: queue, CPUSlots: 1, Disks: twoDisks().resolve,
-			Handlers: map[domain.JobKind]Handler{domain.JobFace: face},
+			Handlers: map[domain.JobKind]Handler{domain.JobPreview: preview},
 		})
 		defer stop()
 		synctest.Wait()

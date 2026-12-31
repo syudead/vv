@@ -18,6 +18,7 @@ import (
 
 	"github.com/syudead/vv/internal/app"
 	"github.com/syudead/vv/internal/domain"
+	"github.com/syudead/vv/internal/httpapi/gen"
 	"github.com/syudead/vv/internal/mediafs"
 )
 
@@ -443,4 +444,13 @@ func (f *fakeLibrary) VocabularyJoin(context.Context) (domain.VocabularyJoin, er
 
 func (f *fakeLibrary) KeyframeSpacing(context.Context, int64) (domain.KeyframeProbe, error) {
 	return domain.KeyframeProbe{}, nil
+}
+
+func decodeErrorBody(t *testing.T, body []byte) gen.Error {
+	t.Helper()
+	var got gen.Error
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatalf("%v: %s", err, body)
+	}
+	return got
 }

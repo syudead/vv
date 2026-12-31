@@ -8,14 +8,10 @@ import (
 	"github.com/syudead/vv/internal/domain"
 )
 
-// Face analysis creates people this way: a people row without any people_names row.
+// Databases of earlier releases hold people rows without any people_names row.
 func createProvisionalPerson(t *testing.T, db *DB) int64 {
 	t.Helper()
-	res, err := db.sql.Exec(`insert into people (created_at) values (1)`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	id, err := res.LastInsertId()
+	id, err := db.AddProvisionalPersonForTest(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,28 +57,6 @@ func TestProvisionalPeopleListAfterNamedPeople(t *testing.T) {
 	}
 	if want := []int64{a.ID, b.ID, provisional}; !slices.Equal(creditPageIDs(tie), want) {
 		t.Errorf("本数が同じときの順 = %v, want %v", creditPageIDs(tie), want)
-	}
-
-	yes, no := true, false
-	only, err := db.Credits().List(ctx, owner, domain.CreditPerson, domain.CreditQuery{Provisional: &yes})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(only.Items) != 1 || only.Total != 1 || only.TotalAll != 3 {
-		t.Fatalf("provisional=true = %+v", only)
-	}
-	if got := only.Items[0]; got.ID != provisional || !got.Provisional || got.Name != "" {
-		t.Errorf("仮の人物 = %+v", got)
-	}
-	named, err := db.Credits().List(ctx, owner, domain.CreditPerson, domain.CreditQuery{Provisional: &no})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := []int64{a.ID, b.ID}; !slices.Equal(creditPageIDs(named), want) || named.Total != 2 || named.Items[0].Provisional {
-		t.Errorf("provisional=false = %+v", named)
-	}
-	if _, err := db.Credits().List(ctx, owner, domain.CreditOrganization, domain.CreditQuery{Provisional: &no}); err == nil {
-		t.Error("団体の provisional 絞り込みが通った")
 	}
 }
 
@@ -145,20 +119,5 @@ func TestWorkInfoMarksAProvisionalPerformer(t *testing.T) {
 	people := infos["k0"].People
 	if len(people) != 2 || people[0].Person != want[0] || people[1].Person != want[1] {
 		t.Errorf("出演者 = %+v, want %+v", people, want)
-	}
-}
-
-func TestCreditMatchByExternalIDMarksAProvisionalPerson(t *testing.T) {
-	db := migratedDB(t)
-	id := createProvisionalPerson(t, db)
-	ids := []domain.ExternalID{{Source: "db", Value: "7"}}
-	if _, err := db.Credits().Update(context.Background(), domain.CreditPerson, id, domain.CreditPatch{ExternalIDs: &ids}); err != nil {
-		t.Fatal(err)
-	}
-
-	got := matchFetched(t, db, domain.CreditPerson, domain.CreditMatchEntry{Name: "Aoi", ExternalIDs: ids})
-	want := domain.CreditRef{ID: id, Provisional: true}
-	if len(got) != 1 || got[0].State != domain.CreditMatchExisting || got[0].Credit == nil || *got[0].Credit != want {
-		t.Errorf("Match = %+v, want existing %+v", got, want)
 	}
 }

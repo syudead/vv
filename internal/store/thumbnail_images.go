@@ -191,30 +191,6 @@ func (s *OverrideStore) ThumbnailImageSource(ctx context.Context, contentKey str
 	return source, nil
 }
 
-// CurrentThumbnailSelection reads image and position in one statement, falling back to the thumbnail when no source image is stored.
-func (s *OverrideStore) CurrentThumbnailSelection(
-	ctx context.Context, contentKey string,
-) (domain.CurrentThumbnailSelection, error) {
-	if contentKey == "" {
-		return domain.CurrentThumbnailSelection{}, nil
-	}
-	var image []byte
-	var position sql.NullInt64
-	err := s.db.sql.QueryRowContext(ctx,
-		`select (select coalesce(source, image) from thumbnail_images where content_key = ?1),
-		        (select thumbnail_position_ms from video_overrides where content_key = ?1)`,
-		contentKey,
-	).Scan(&image, &position)
-	if err != nil {
-		return domain.CurrentThumbnailSelection{}, fmt.Errorf("cannot read the current thumbnail: %w", err)
-	}
-	selection := domain.CurrentThumbnailSelection{Image: image}
-	if position.Valid {
-		selection.PositionMs = &position.Int64
-	}
-	return selection, nil
-}
-
 func deleteThumbnailImage(ctx context.Context, tx *sql.Tx, key string) (bool, error) {
 	result, err := tx.ExecContext(ctx, `delete from thumbnail_images where content_key = ?`, key)
 	if err != nil {

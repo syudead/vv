@@ -109,8 +109,8 @@ func TestListActivityListsTopLevelEntriesWithTheirMembers(t *testing.T) {
 		t.Errorf("matched without a filter = %v, want no mark", marked)
 	}
 	tag := page.Items[2].Members[1]
-	if tag.Kind != domain.ActivityAutoTag || !tag.RetryOffered() || tag.VideoIDs[0] == 0 {
-		t.Errorf("auto_tag member = %+v, want the failed run offering retry with its video", tag)
+	if tag.Kind != domain.ActivityAutoTag || tag.RetryOffered() || tag.VideoIDs[0] == 0 {
+		t.Errorf("auto_tag member = %+v, want the failed run of a removed kind with its video and no retry", tag)
 	}
 	if page.Counts != (domain.ActivityCounts{Attention: 1, Done: 2}) {
 		t.Errorf("counts = %+v, want one per listed entry", page.Counts)
@@ -129,8 +129,8 @@ func TestListActivityFiltersMatchPipelinesThroughTheirMembers(t *testing.T) {
 		matched map[int64][]int64
 	}{
 		{
-			name: "feature", query: domain.ActivityQuery{Features: features(domain.ActivityFeatureAutoTagging)},
-			items: []int64{log.pipelineA}, matched: map[int64][]int64{log.pipelineA: {log.tagA}},
+			name: "feature", query: domain.ActivityQuery{Features: features(domain.ActivityFeatureTags)},
+			items: []int64{log.standalone, log.pipelineA}, matched: map[int64][]int64{log.pipelineA: {log.tagA}},
 		},
 		{
 			name: "decider", query: domain.ActivityQuery{Decider: domain.ActivityByAI},

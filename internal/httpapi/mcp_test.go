@@ -148,6 +148,9 @@ func TestMCPToolsMatchExternalAPI(t *testing.T) {
 		"create_organization":    {destructive: false, idempotent: false},
 		"update_person":          {destructive: true, idempotent: true},
 		"update_organization":    {destructive: true, idempotent: true},
+		"set_video_image":        {destructive: true, idempotent: true},
+		"set_person_image":       {destructive: true, idempotent: true},
+		"set_organization_image": {destructive: true, idempotent: true},
 		"merge_people":           {destructive: true, idempotent: true},
 		"merge_organizations":    {destructive: true, idempotent: true},
 		"delete_people":          {destructive: true, idempotent: true},
@@ -178,7 +181,7 @@ func TestMCPToolsMatchExternalAPI(t *testing.T) {
 			t.Errorf("tool %q: hints = %+v, want %+v", tool.Name, got, w)
 		}
 	}
-	if len(names) != len(want) || len(names) != 29 {
+	if len(names) != len(want) || len(names) != 32 {
 		t.Errorf("tools = %v", names)
 	}
 

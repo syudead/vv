@@ -138,7 +138,6 @@ function RoleRow({
           <li className="max-w-full min-w-0">
             <CreditPicker
               kind={role.kind}
-              offerUnnamed={role.kind === "person" && role.role === "performer"}
               label={add}
               chips={chips}
               unsaved={unsavedOf(draft, role.kind)}

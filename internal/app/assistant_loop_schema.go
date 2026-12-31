@@ -13,17 +13,14 @@ import (
 	"github.com/syudead/vv/internal/domain"
 )
 
-// cardLabelKind maps a registry id kind to the label the card shows; kinds outside it, such as a fetch or edit
-// session id, are not labeled.
+// cardLabelKind maps a registry id kind to the label the card shows; kinds outside it, such as a review
+// run id, are not labeled.
 func cardLabelKind(kind string) (domain.AssistantLabelKind, bool) {
 	if label, ok := progressLabelKinds[kind]; ok {
 		return label, true
 	}
-	switch kind {
-	case "activity":
+	if kind == "activity" {
 		return domain.AssistantLabelActivity, true
-	case "faceAppearance":
-		return domain.AssistantLabelFaceAppearance, true
 	}
 	return "", false
 }

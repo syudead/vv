@@ -26,7 +26,7 @@ var organizationProfileCodec = profileCodec{
 	links: func(c *domain.Credit) *[]string { return &c.OrganizationProfile.Links },
 	write: func(ctx context.Context, tx *sql.Tx, id int64, input domain.CreditInput) error {
 		p := input.OrganizationProfile
-		args := []any{nullString(p.FoundedDate), nullString(p.DissolvedDate), nullString(p.Location), nullString(p.Bio)}
+		args := []any{nullableString(p.FoundedDate), nullableString(p.DissolvedDate), nullableString(p.Location), nullableString(p.Bio)}
 		return writeCreditProfile(ctx, tx, creditTablesByKind[domain.CreditOrganization], id,
 			organizationProfileColumns, args, p.Links)
 	},

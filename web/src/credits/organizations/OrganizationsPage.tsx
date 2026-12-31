@@ -52,10 +52,6 @@ function fetchOrganizationsPage(
   ) as Promise<OrganizationList>;
 }
 
-function favoriteCount(criteria: CreditGridCriteria) {
-  return criteria.favorite ? 1 : 0;
-}
-
 /** `/organizations`: a grid of logo cards paged 100 at a time; each card opens the organization page. */
 export default function OrganizationsPage() {
   const [preferredSort] = useState(readOrganizationSort);
@@ -66,8 +62,6 @@ export default function OrganizationsPage() {
       initialQuery={initialQuery}
       parse={(params) => parseCreditGridCriteria(params, preferredSort, isTagListSort)}
       serialize={serializeCreditGridCriteria}
-      filterCount={favoriteCount}
-      noFilters={{}}
       cardSize="logo"
       emptyIcon={<Building2 aria-hidden="true" />}
       noFavorites={grid.noFavorites}

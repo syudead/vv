@@ -151,8 +151,7 @@ pipeline in place of its members
 ## Owner operations write a done entry per video
 
 An owner operation that changes a video's tags or version bundle, removes a
-media folder, or fetches or applies work information writes `done` entries
-decided by `owner` in the operation's transaction.
+media folder writes `done` entries decided by `owner` in the operation's transaction.
 
 | Operation                                                                                     | Entries                                                                                                                                   |
 | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -160,11 +159,13 @@ decided by `owner` in the operation's transaction.
 | Make representative, remove from versions                                                     | One for the video                                                                                                                         |
 | "Different videos"                                                                            | One `dismiss` for the pair                                                                                                                |
 | Attach or detach a tag (video page, library selection, turning a group into a tag, `/api/v1`) | One per video and tag whose manual tag row changed; `detail` is the tag name                                                              |
-| Keep or reject a suggested tag                                                                | One `tag_keep` or `tag_reject`; `detail` is the tag name                                                                                  |
-| Apply fetched work information                                                                | One `work_info_apply`; its tags write no tag entries                                                                                      |
-| Fetch work information                                                                        | One `work_info_fetch` per plugin run, `done`/`failed` with the plugin's message (else the failure code) when the run fails, never retried |
 | Remove a media folder                                                                         | One `media_folder_remove` for the folder path; `detail` is the number of videos it took out of the library                                |
 | Drag-organize undo                                                                            | One `organize_undo` per video whose bundle it restored                                                                                    |
+
+Entries of the kinds `auto_tag`, `tag_keep`, `tag_reject`, `work_info_fetch`,
+`work_info_apply`, `face_analysis` and `face_merge` were written by earlier
+versions. They stay in the log without retry or undo, and are listed under the
+`tags` and `work_info` features.
 
 A tag is attached to a user key, so a bundle's entry names its representative.
 The video entries of one operation are written by one statement, and the
@@ -233,8 +234,7 @@ status and once under each feature that it or a matching member has: the count
 under a feature is the length of the list with only that feature selected.
 
 A member summary carries what the card's result phrase reads, not `detail` or
-`tags`: an `auto_tag` member's tag count, an `import` member's stage states,
-whether a member of the same pipeline replaced it, and `matched`. With
+`tags`: an `import` member's stage states, whether a member of the same pipeline replaced it, and `matched`. With
 `feature`, `decider`, `since` or `q`, `matched` marks the members that satisfy
 all of them; with `status` alone, the members with that status; without a
 filter it is absent. The screen uses it to point at the member that brought
@@ -259,9 +259,7 @@ of the log, and resolves videos for the owner.
 `app.Activity` answers retry only for an entry that offers it
 (`attention` with reason `failed` or `interrupted`, of a retryable kind) and
 undo only for an automatic decision not yet undone, then hands the entry to the
-use case registered for its kind. An `auto_tag` entry takes the tag to undo as
-`tagId` and a `face_analysis` entry the link as `appearanceId`; a tag or link the
-entry did not make answers `404 not_found`, and one already undone
+use case registered for its kind. An entry already undone answers
 `409 activity_not_undoable`. A kind with nothing registered answers
 `409 activity_not_retryable` or `409 activity_not_undoable`.
 
@@ -269,9 +267,6 @@ entry did not make answers `404 not_found`, and one already undone
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `import`        | `IngestStore.RetryImport` queues the video's failed stages again, as a re-probe does, and the jobs still waiting after an interruption or a retry delay, all at the owner class and due at once ([job-scheduling.md](job-scheduling.md#owner-requests-are-claimed-first)); the owner's new entry supersedes the old one. It reads the entry again in its transaction, so a second retry of the same entry, a video that is gone, or nothing to queue answers `409 activity_not_retryable` | —                                                                                                                                                                                        |
 | `scan`          | `Scans.RetryActivity` starts a manual scan of every media folder; `409 scan_in_progress` while a scan runs                                                                                                                                                                                                                                             | —                                                                                                                                                                                        |
-| `auto_tag`      | `AutoTagger` queues the video again; `409 auto_tagging_off` while the feature is off                                                                                                                                                                                                                                                                   | One tag at a time, in one `ActivityStore` transaction ([auto-tagging.md](auto-tagging.md#activity-entries-and-undo))                                                                     |
-| `face_analysis` | `FaceRecognizer` queues the video again unless it is running; `409 face_recognition_off` while the feature is off, and `409 activity_not_retryable` when nothing was queued                                                                                                                                                                            | One link, by `appearanceId`, or every link not yet undone, in one `FaceStore` transaction ([face-recognition.md](face-recognition.md#an-automatic-link-is-undone-from-the-activity-log)) |
-| `face_merge`    | —                                                                                                                                                                                                                                                                                                                                                      | `FaceMergeActivity` re-creates the merged provisional person and dismisses the pair in one `ActivityStore` transaction ([face-recognition.md](face-recognition.md#an-automatic-merge-can-be-undone)) |
 
 ## The screen refreshes on an activity notification
 

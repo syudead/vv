@@ -71,8 +71,6 @@ type VideoTag struct {
 	TagRef
 	Manual     bool
 	FromFolder bool
-	// Unconfirmed describes a tentative assignment, independently of TagRef.Tentative; folder-derived assignments are always confirmed (docs/design-docs/auto-tagging.md).
-	Unconfirmed bool
 }
 
 type Tag struct {

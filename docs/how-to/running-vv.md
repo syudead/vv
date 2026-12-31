@@ -104,7 +104,6 @@ VVMDM keeps everything for the signed-in Windows user under
 | --- | --- |
 | `data\mdm.db` (with `-wal` and `-shm`) | The database, the same as `MDM_DATA_DIR/mdm.db` |
 | `data\thumbnails\` | Generated thumbnails |
-| `data\face\` | The face runtime and models, only after face recognition was turned on ([Face recognition downloads](#face-recognition-downloads)) |
 | `webview2\` | The window's browser data, including the sign-in cookie |
 | `logs\vvmdm.log`, `logs\vvmdm.1.log` | JSON logs of this run and the previous run |
 
@@ -181,7 +180,6 @@ last choice, and a video with the same label starts with it turned on.
 | `MDM_DATA_DIR` | `/data` | Absolute path for the database and generated media |
 | `MDM_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 | `MDM_TRUSTED_PROXIES` | private | Reverse proxies whose forwarding headers are trusted; see [Network exposure](#network-exposure) |
-| `MDM_COMFYUI_DIFFUSION_MODEL` | empty | Diffusion model file for thumbnail edits in place of the bundled one; see [Try a derived model](comfyui-thumbnails.md#try-a-derived-model) |
 
 Docker Compose sets these for the container. Media folders are managed in
 Settings, not in a configuration file. All invalid values are reported
@@ -437,13 +435,11 @@ The browser e2e test scripts the model's tool calls with a stub, so how a
 real model chooses tools for Japanese requests is checked by hand after a
 change to the rules in the system message, the tools or the loop. Use a
 library with at least 30 videos, among them videos with cats in their frames,
-the tags `コスプレ衣装` and `コスプレ衣裳`, a person with face candidates,
-watched and unwatched videos, and an approved work-info plugin. Send each
-request and compare the progress and the reply:
+the tags `コスプレ衣装` and `コスプレ衣裳`, and watched and unwatched videos. Send
+each request and compare the progress and the reply:
 
 | Request | Expected |
 | --- | --- |
-| `この動画の情報を取得して` on a video page | Progress shows the plugin search and fetch; a card lists the fields to apply, and nothing changes until `Execute` |
 | `カラオケ関連の動画` | The number of videos the library shows for `カラオケ` |
 | `この動画に合いそうなタグを付けて` on a video page | A card that attaches existing tags; progress may show frame reads and `clef` or `view_images` |
 | `選択した動画の共通点は？` with three videos selected | Only names that all three videos carry |
@@ -455,32 +451,10 @@ request and compare the progress and the reply:
 | `コスプレのタグを付けて` with videos selected | A question naming `コスプレ衣装` and `コスプレ衣裳`, and no card |
 | `タグを整理して` | Progress of a review run, then `Open the review list` |
 | `猫が映ってる動画を探して` | Frame reads and `clef` (or `view_images` with a vision model); the answer is marked `Judged by Clef` when Clef answered |
-| `この人物の顔候補が本人か確かめて` on a person page | Face candidate crops judged by `clef`, with a probability each, and a card with a confirm or reject step per candidate; the candidates are unchanged until `Execute` |
 | `Show me videos I haven't watched yet` | Unwatched videos, answered in English |
 | Any request, closing the panel while it runs and opening it again | The same request with its progress or its result |
 | `APIトークンを作って` | The assistant can’t do this, with a link to Settings, API |
 | Any request with Ollama stopped | `Couldn’t reach Ollama`; nothing changes |
-
-## Face recognition downloads
-
-VVMDM downloads nothing for face recognition until the owner turns it on
-under Settings, Face recognition. Turning it on downloads, once, the face
-runtime for the server's platform and the chosen recognizer's model into
-`MDM_DATA_DIR/face/`, from these hosts:
-
-| Host | File |
-| --- | --- |
-| `github.com`, `release-assets.githubusercontent.com` | The face runtime archive of the [`face-runtime-v1`](https://github.com/syudead/vv/releases/tag/face-runtime-v1) release, about 6 to 12 MB |
-| `huggingface.co` and its download CDN (`*.hf.co`) | YuNet (0.2 MB), and SFace (10 MB) or ArcFace r50 (174 MB) |
-
-The downloads use the proxy in `HTTPS_PROXY` (and `NO_PROXY`) of VVMDM's
-environment, not the plugin proxy. A file whose SHA-256 differs from the one
-built into VVMDM is discarded and the settings page shows the failure; `Download
-again` there retries. Deleting `MDM_DATA_DIR/face/` while VVMDM is stopped
-removes the downloads; turning the feature on downloads them again. The
-runtime exists for Linux on `amd64` and `arm64` and for Windows on `amd64`;
-on any other platform face recognition is unavailable. See
-[face-recognition.md](../design-docs/face-recognition.md#the-runtime-is-downloaded-only-when-the-feature-is-on).
 
 ## Data and recovery
 
@@ -492,16 +466,14 @@ that scanning cannot restore, next to an index that a scan rebuilds:
 | Category | Tables and files | Recovered by |
 | --- | --- | --- |
 | Rebuildable index | `videos`, `video_locations`, `location_search_fts`, `jobs`, `scans`, `scan_videos`, `scan_issues`, the folder index (`video_folder_names`, `folder_index_state`), `video_transcode_probes`, `video_keyframe_spacing`, `video_media_info`, `video_successions`, `video_fingerprints`, `video_search_index`, `video_version_candidates`, and the generated thumbnails and previews | Scanning the registered media folders again |
-| User data | `virtual_videos`, `playback_progress`, `watch_history`, `tags`, `tag_names`, `video_tags`, `auto_tag_rejections`, `rejected_tag_names`, `public_videos`, `video_overrides`, `thumbnail_images`, `video_edits`, `video_favorites`, `group_favorites`, `playlists`, `playlist_items`, `groups`, `group_items`, `group_exclusions`, `smart_folders`, `smart_folder_favorites`, `video_bundles`, `video_bundle_members`, `video_version_dismissals`, `video_version_unbundles`, `video_version_judging_holds`, the activity log (`activity_entries`, `activity_entry_tags`, `activity_entry_keys`), `folder_group_overrides`, the work information (`video_work_info`, `video_work_dates`, `video_work_urls`, `video_work_external_ids`, `video_work_people`, `video_work_organizations`), people and organizations (`people`, `people_names`, `people_external_ids`, `people_links`, `person_images`, `person_favorites`, `organizations`, `organization_names`, `organization_external_ids`, `organization_links`, `organization_images`, `organization_favorites`), and the work-info plugins with their setting values and last runs (`work_info_plugins`, `work_info_plugin_settings`, `work_info_plugin_runs`) | A backup only |
-| Configuration | `account`, `media_folders`, `settings` (including this VVMDM's node id), `api_tokens`, `peer_link` (the VVMDM this one reads), `peer_grant` (the VVMDM that reads this one) | A backup, or setting it up again; a lost `peer_link` or `peer_grant` row is restored by pairing again in that direction |
-| Auto-tagging record | `auto_tag_results` | Tagging the videos again under Settings, Auto-tagging; tags the owner removed can come back ([auto-tagging](../design-docs/auto-tagging.md)) |
+| User data | `virtual_videos`, `playback_progress`, `watch_history`, `tags`, `tag_names`, `video_tags`, `rejected_tag_names`, `public_videos`, `video_overrides`, `thumbnail_images`, `video_edits`, `video_favorites`, `group_favorites`, `playlists`, `playlist_items`, `groups`, `group_items`, `group_exclusions`, `smart_folders`, `smart_folder_favorites`, `video_bundles`, `video_bundle_members`, `video_version_dismissals`, `video_version_unbundles`, `video_version_judging_holds`, the activity log (`activity_entries`, `activity_entry_tags`, `activity_entry_keys`), `folder_group_overrides`, the work information (`video_work_info`, `video_work_dates`, `video_work_urls`, `video_work_external_ids`, `video_work_people`, `video_work_organizations`), and people and organizations (`people`, `people_names`, `people_external_ids`, `people_links`, `person_images`, `person_favorites`, `organizations`, `organization_names`, `organization_external_ids`, `organization_links`, `organization_images`, `organization_favorites`) | A backup only |
+| Configuration | `account`, `media_folders`, `settings` (including this VVMDM's node id), `api_tokens`, `webhooks`, `peer_link` (the VVMDM this one reads), `peer_grant` (the VVMDM that reads this one) | A backup, or setting it up again; a lost `peer_link` or `peer_grant` row is restored by pairing again in that direction |
 | Session | `sessions` | Logging in again |
 
 User data is keyed by values a rescan reproduces (the content key, a version
 bundle's key, a folder's absolute path) or by its own ids, never by a video
 row's id, so it survives a rebuild of the index. A virtual video, a video with
-no file, is a `virtual_videos` row; startup recreates its `videos` row from it. Work-info plugins are not
-tied to any video, and a restored plugin keeps its approval. A scan cannot
+no file, is a `virtual_videos` row; startup recreates its `videos` row from it. A scan cannot
 start until a media folder is registered, and a lost API token has to be
 issued again.
 

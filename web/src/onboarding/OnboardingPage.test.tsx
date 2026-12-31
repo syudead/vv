@@ -40,10 +40,8 @@ const server = {
   interests: [] as Interest[],
   failInterests: false,
 
-  failQueue: false,
   picks: [] as string[][],
   scans: 0,
-  autoTagging: false,
   requests: [] as string[],
 };
 
@@ -83,7 +81,6 @@ function respond(url: URL, init: RequestInit | undefined): Response {
       server.interests = server.interests.map((interest) =>
         ids.includes(interest.id) ? { ...interest, hasFolder: true } : interest,
       );
-      if (server.failQueue) return json({ code: "internal", message: "x" }, 500);
       return json({
         folders: ids.map((id, index) => ({
           id: index + 20,
@@ -91,17 +88,8 @@ function respond(url: URL, init: RequestInit | undefined): Response {
 
           name: id,
         })),
-        queued: 0,
       });
     }
-    case "GET /api/settings/auto-tagging":
-      return json({
-        enabled: server.autoTagging,
-        afterImport: false,
-        threshold: 0.8,
-        tentativeThreshold: 0.5,
-        queue: { pending: 0, running: 0 },
-      });
     default:
       throw new Error(`unexpected request: ${method} ${url.toString()}`);
   }
@@ -117,10 +105,8 @@ beforeEach(() => {
   server.failFolders = false;
   server.interests = interests;
   server.failInterests = false;
-  server.failQueue = false;
   server.picks = [];
   server.scans = 0;
-  server.autoTagging = false;
   server.requests = [];
   installFakeEventSource();
   vi.stubGlobal(
@@ -264,11 +250,6 @@ describe("オンボードの手順", () => {
     renderApp("/welcome");
 
     const group = await screen.findByRole("toolbar", { name: "Interests" });
-    expect(
-      screen.getByText(
-        "Auto-tagging is off, so these smart folders fill in only as you tag videos. You can turn it on in Settings.",
-      ),
-    ).toBeTruthy();
 
     const travel = within(group).getByRole("button", { name: "Travel, already created" });
     expect(travel.getAttribute("aria-pressed")).toBe("true");
@@ -317,33 +298,6 @@ describe("オンボードの手順", () => {
     await screen.findByText(/^Couldn't load the interests: /);
     expect(footerButton("Finish").hasAttribute("disabled")).toBe(true);
     expect(footerButton("Skip").hasAttribute("disabled")).toBe(false);
-  });
-
-  it("スマートフォルダ作成後にタグ付けのキューだけが失敗したら、作成済みと知らせて手順に残る", async () => {
-    const user = userEvent.setup();
-    server.step = "interests";
-    server.failQueue = true;
-    renderApp("/welcome");
-
-    const group = await screen.findByRole("toolbar", { name: "Interests" });
-    await user.click(within(group).getByRole("button", { name: "Anime" }));
-    await user.click(footerButton("Finish"));
-
-    expect(
-      await screen.findByText(
-        /^Added the smart folders, but couldn't queue your videos for auto-tagging: /,
-      ),
-    ).toBeTruthy();
-    expect(await screen.findByText("Added 1 smart folder.")).toBeTruthy();
-    expect(
-      within(group).getByRole("button", { name: "Anime, already created" }),
-    ).toBeTruthy();
-    expect(server.writes).toEqual([]);
-
-    await user.click(footerButton("Finish"));
-    expect(await screen.findByText("Opened /")).toBeTruthy();
-    expect(server.picks).toEqual([["anime"]]);
-    expect(server.writes).toEqual(["done"]);
   });
 
   it("段階を書けなければ Alert を出して手順を残す", async () => {

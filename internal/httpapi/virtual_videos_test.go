@@ -19,8 +19,6 @@ type fakeVirtualVideos struct {
 	video domain.Video
 	err   error
 	calls []virtualCall
-	// linkFetch is the fetch LinkFetch reports, when set.
-	linkFetch *domain.LinkFetch
 }
 
 type virtualCall struct {
@@ -41,18 +39,6 @@ func (f *fakeVirtualVideos) Create(_ context.Context, title string) (domain.Vide
 func (f *fakeVirtualVideos) CreateFromLink(_ context.Context, title, link string) (domain.Video, error) {
 	f.calls = append(f.calls, virtualCall{op: "create-link", title: title, info: domain.WorkInfo{URLs: []string{link}}})
 	return f.video, f.err
-}
-
-func (f *fakeVirtualVideos) FinishLinkFetch(_ context.Context, key, _, failure string) error {
-	f.calls = append(f.calls, virtualCall{op: "finish", contentVersion: key, title: failure})
-	return nil
-}
-
-func (f *fakeVirtualVideos) LinkFetch(context.Context, string) (domain.LinkFetch, bool, error) {
-	if f.linkFetch == nil {
-		return domain.LinkFetch{}, false, nil
-	}
-	return *f.linkFetch, true, nil
 }
 
 func (f *fakeVirtualVideos) SaveTitle(_ context.Context, videoID int64, contentVersion, title string) (domain.Video, error) {
@@ -410,18 +396,16 @@ func (virtualVersions) Unbundle(context.Context, int64) (domain.Video, error) {
 
 func (virtualVersions) Dismiss(context.Context, [2]int64) error { return domain.ErrVirtualVideo }
 
-// A virtual video has no frames, so the frame position and every thumbnail edit start answer 409 virtual_video
-// before reaching the application, which these fakes would panic on.
+// A virtual video has no frames, so the frame position answers 409 virtual_video before reaching the
+// application, which this fake would panic on.
 func TestFrameThumbnailEndpointsRejectVirtualVideos(t *testing.T) {
 	handler := newTestServer(t, Options{
 		Videos:          &fakeLibrary{videos: map[int64]domain.Video{7: virtualVideo(7, "Moonlight")}},
-		ThumbnailPicker: unusedThumbnailPicker{}, ThumbnailEdits: unusedThumbnailEdits{},
+		ThumbnailPicker: unusedThumbnailPicker{},
 	})
 	want := wantError{status: http.StatusConflict, code: gen.ErrorCodeConflict, reason: reasonVirtualVideo}
 	for _, tc := range []struct{ method, target, body string }{
 		{http.MethodPut, "/api/videos/7/thumbnail-position", `{"positionMs":null}`},
-		{http.MethodPost, "/api/videos/7/thumbnail-edits", `{"source":"thumbnail"}`},
-		{http.MethodPost, "/api/videos/7/thumbnail-edits/image", `{}`},
 	} {
 		rec := jsonRequest(t, handler, tc.method, tc.target, tc.body)
 		assertErrorBody(t, tc.target, rec.Code, rec.Body.Bytes(), want)
@@ -429,8 +413,6 @@ func TestFrameThumbnailEndpointsRejectVirtualVideos(t *testing.T) {
 }
 
 type unusedThumbnailPicker struct{ ThumbnailPicker }
-
-type unusedThumbnailEdits struct{ ThumbnailEdits }
 
 type virtualOrganizer struct{ Organizer }
 

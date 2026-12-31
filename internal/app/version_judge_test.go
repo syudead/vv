@@ -452,3 +452,26 @@ func TestVersionJudgeLetsMatchingChaptersSkipTheClassifier(t *testing.T) {
 		t.Errorf("分類器に %d 回聞いた, want 0", len(classifier.requests))
 	}
 }
+
+type fakeClassifier struct {
+	mu       sync.Mutex
+	answers  map[string]float64
+	err      error
+	requests []domain.ClassifierRequest
+}
+
+func (c *fakeClassifier) Classify(_ context.Context, req domain.ClassifierRequest) (map[string]float64, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.requests = append(c.requests, req)
+	if c.err != nil {
+		return nil, c.err
+	}
+	out := map[string]float64{}
+	for _, q := range req.Questions {
+		if p, ok := c.answers[q.Key]; ok {
+			out[q.Key] = p
+		}
+	}
+	return out, nil
+}

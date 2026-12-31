@@ -3,7 +3,6 @@ import { Link } from "react-router";
 
 import type { AssistantLabel, AssistantProposal } from "../api/assistant";
 import { personImagePath } from "../api/credits";
-import { faceCropPath } from "../api/personFaces";
 import { errorText, t } from "../i18n";
 import { cn } from "@/lib/cn";
 import { PersonFace } from "../ui/PersonFace";
@@ -88,11 +87,10 @@ function NameBadge({
   );
 }
 
-/** A face's crop for a face appearance, a person's face for a person. */
+/** The face of a person label. */
 function faceSource(label: AssistantLabel): string | undefined {
   if (label.id === undefined || label.id <= 0) return undefined;
   if (label.kind === "person") return personImagePath(label.id);
-  if (label.kind === "faceAppearance") return faceCropPath(label.id);
   return undefined;
 }
 
@@ -177,11 +175,7 @@ function Value({
     case "item":
       return <Badge variant="secondary">{part.text}</Badge>;
     default:
-      return (
-        <span className={cn(part.long === true && "line-clamp-2 min-w-0 break-words")}>
-          {part.text}
-        </span>
-      );
+      return <span>{part.text}</span>;
   }
 }
 
@@ -191,7 +185,7 @@ function ChangeLine({
   selected,
 }: { step: StepFields; change: Change } & Marks) {
   const count = idCount(change);
-  const parts = valueParts(step, change);
+  const parts = valueParts(change);
   return (
     <div className="flex flex-wrap items-center gap-1 text-sm">
       <span className="text-muted-foreground">{argumentName(step, change.argument)}</span>
@@ -238,9 +232,6 @@ export function Changes({ step, selected }: { step: StepFields } & Marks) {
             <NameBadge key={name} name={name} kind="" created />
           ))}
         </div>
-      )}
-      {step.operation === "editVideoThumbnail" && (
-        <p className="text-xs text-muted-foreground">{t.assistant.card.restoreUndoes}</p>
       )}
     </>
   );

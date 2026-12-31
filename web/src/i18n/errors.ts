@@ -41,7 +41,6 @@ function requestText(error: RequestFailed): UiText {
   const details: ErrorDetails = {
     limit: error.limit,
     tagName: error.tagName,
-    host: error.host,
   };
   const entry =
     lookup(t.errors.reason, error.reason) ?? lookup(t.errors.code, error.code);

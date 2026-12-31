@@ -169,14 +169,14 @@ func smartCardSelect(index int, orderBy string, owner bool) string {
 		tags + ` from ` + m
 }
 
-// Union tags across matching videos; tentative is true only if every attachment is tentative, and folder tags use fixed join order.
+// Union tags across matching videos; folder tags use fixed join order.
 func smartCardTagsSQL(m string) string {
-	return `(select json_group_array(json_array(t.tag_id, tn.name, tg.tentative, t.manual, t.from_folder, t.unconfirmed))
-		from (select tag_id, max(manual) as manual, max(from_folder) as from_folder, min(unconfirmed) as unconfirmed from (
-				select vt.tag_id, 1 as manual, 0 as from_folder, vt.tentative as unconfirmed from video_tags vt
+	return `(select json_group_array(json_array(t.tag_id, tn.name, tg.tentative, t.manual, t.from_folder))
+		from (select tag_id, max(manual) as manual, max(from_folder) as from_folder from (
+				select vt.tag_id, 1 as manual, 0 as from_folder from video_tags vt
 				where vt.content_key in (select user_key from ` + m + ` where content_key <> '')
 				union all
-				select ftn.tag_id, 0, 1, 0 from tag_names ftn cross join video_folder_names vfn on vfn.name = ftn.name
+				select ftn.tag_id, 0, 1 from tag_names ftn cross join video_folder_names vfn on vfn.name = ftn.name
 				where vfn.video_id in (select id from ` + m + ` where content_key <> ''))
 			group by tag_id) t
 		join tag_names tn on tn.tag_id = t.tag_id and tn.canonical = 1
@@ -221,8 +221,8 @@ func decodeSmartCardTags(encoded string) ([]domain.VideoTag, error) {
 	tags := make([]domain.VideoTag, 0, len(rows))
 	for _, row := range rows {
 		var tag domain.VideoTag
-		var tentative, manual, fromFolder, unconfirmed int
-		fields := []any{&tag.ID, &tag.Name, &tentative, &manual, &fromFolder, &unconfirmed}
+		var tentative, manual, fromFolder int
+		fields := []any{&tag.ID, &tag.Name, &tentative, &manual, &fromFolder}
 		if len(row) != len(fields) {
 			return nil, fmt.Errorf("cannot read the smart folder tags: %d fields", len(row))
 		}
@@ -231,7 +231,7 @@ func decodeSmartCardTags(encoded string) ([]domain.VideoTag, error) {
 				return nil, fmt.Errorf("cannot read the smart folder tags: %w", err)
 			}
 		}
-		tag.Tentative, tag.Manual, tag.FromFolder, tag.Unconfirmed = tentative == 1, manual == 1, fromFolder == 1, unconfirmed == 1
+		tag.Tentative, tag.Manual, tag.FromFolder = tentative == 1, manual == 1, fromFolder == 1
 		tags = append(tags, tag)
 	}
 	domain.SortVideoTags(tags)

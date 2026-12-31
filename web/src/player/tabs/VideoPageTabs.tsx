@@ -13,12 +13,10 @@ import {
 } from "../thumbnailUpload/UploadEntry";
 import type { VirtualThumbnail } from "../virtualVideo/useVirtualThumbnail";
 import VirtualThumbnailPanel from "../virtualVideo/VirtualThumbnailPanel";
-import { approvedWorkPlugins } from "../workInfoFetch/fetchRules";
-import FetchDialog from "../workInfoFetch/FetchDialog";
-import { useApprovedPlugins } from "../workInfoFetch/useApprovedPlugins";
+import WorkInfo from "../WorkInfo";
 import FileMediaPanel from "./FileMediaPanel";
 import OverviewPanel from "./OverviewPanel";
-import PeoplePanel, { type SpanPlayer } from "./PeoplePanel";
+import PeoplePanel from "./PeoplePanel";
 import ThumbnailPanel from "./ThumbnailPanel";
 import { useThumbnailPosition } from "./useThumbnailPosition";
 import VersionsPanel, { type VersionsNavigation } from "./VersionsPanel";
@@ -32,18 +30,15 @@ import {
   tabFromSearch,
   type VideoTab,
 } from "./videoTabs";
-import WorkPanel from "./WorkPanel";
 
 export interface VideoPageTabsProps {
   video: Video;
   owner: boolean;
   /** Supplied only for owners while the player is visible. */
   capture: ThumbnailCapture | undefined;
-  /** The player's controls while it is shown, otherwise null. */
-  player: SpanPlayer;
   onChanged: (video: Video, mark: DetailMark) => void;
   onStale: () => void;
-  /** Suspend page shortcuts while the thumbnail preview or the fetch dialog is open. */
+  /** Suspend page shortcuts while the thumbnail preview is open. */
   onEditingChange: (open: boolean) => void;
   state: VideoTabState;
   versions: {
@@ -56,35 +51,29 @@ export interface VideoPageTabsProps {
 }
 
 /**
- * The tab memory of the page: the work-info plugin list, read once for the owner, and the selected
- * tab, kept while each video response has it and otherwise Overview. It lives above the loading
- * state, so it survives the moment between two videos.
+ * The tab memory of the page: the selected tab, kept while each video response has it and otherwise
+ * Overview. It lives above the loading state, so it survives the moment between two videos.
  *
  * The address's `tab` mirrors the selection, replaced in place, so leaving the page and coming
  * back reopens the tab. A navigation whose address has a `tab` selects it, or Overview for an
  * unknown name; one without, such as a link to another video, keeps the remembered tab and writes
- * it into the address. Only Work named by the first response's address waits for the plugin list,
- * which may add it.
+ * it into the address.
  */
 export function useVideoTabState(video: Video | undefined, owner: boolean) {
-  const { plugins, loaded, reload } = useApprovedPlugins(approvedWorkPlugins, owner);
-  const workPlugin = plugins.length > 0;
   const location = useLocation();
   const navigate = useNavigate();
   const addressTab = tabFromSearch(location.search);
   const [selected, setSelected] = useState<VideoTab>(addressTab ?? "overview");
   const [locationKey, setLocationKey] = useState(location.key);
-  const [checked, setChecked] = useState<{ video?: Video; loaded: boolean }>({ loaded });
+  const [checked, setChecked] = useState<Video | undefined>(undefined);
   let next = selected;
   if (locationKey !== location.key) {
     setLocationKey(location.key);
     if (hasTabParam(location.search)) next = addressTab ?? "overview";
   }
-  if (video !== undefined && (checked.video !== video || checked.loaded !== loaded)) {
-    setChecked({ video, loaded });
-    const awaitingWork =
-      next === "work" && owner && !loaded && checked.video === undefined;
-    if (!awaitingWork) next = nextTab(next, availableTabs(video, owner, workPlugin));
+  if (video !== undefined && checked !== video) {
+    setChecked(video);
+    next = nextTab(next, availableTabs(video, owner));
   }
   if (next !== selected) setSelected(next);
 
@@ -97,31 +86,27 @@ export function useVideoTabState(video: Video | undefined, owner: boolean) {
     );
   }, [hash, navigate, pathname, search, selected, state]);
 
-  return { plugins, reload, workPlugin, selected, select: setSelected };
+  return { selected, select: setSelected };
 }
 
 export type VideoTabState = ReturnType<typeof useVideoTabState>;
 
 /**
- * Operations that outlive a tab switch: the thumbnail sends, the upload preview and the work-info
- * fetch dialog. The panels that start them receive them as props; the dialogs render here. A
- * virtual video's upload and failure line are the page's, so the media frame shares them.
+ * Operations that outlive a tab switch: the thumbnail sends and the upload preview. The panels that
+ * start them receive them as props; the dialog renders here. A virtual video's upload and failure line are the page's, so the media frame shares them.
  */
 function useOperations({
   video,
-  capture,
   onChanged,
   onStale,
   onEditingChange,
   thumbnail: virtualThumbnail,
-}: Omit<VideoPageTabsProps, "owner" | "state" | "versions" | "player">) {
+}: Omit<VideoPageTabsProps, "owner" | "state" | "versions">) {
   const [ownFailure, setFailure] = useState<UiText | null>(null);
-  const [fetchOpen, setFetchOpen] = useState(false);
   const [videoId, setVideoId] = useState(video.id);
   if (videoId !== video.id) {
     setVideoId(video.id);
     setFailure(null);
-    setFetchOpen(false);
   }
   const virtual = virtualThumbnail.video !== undefined;
   const report = virtual ? virtualThumbnail.report : setFailure;
@@ -134,10 +119,10 @@ function useOperations({
     onStale,
   );
   const upload = virtual ? virtualThumbnail.upload : fileUpload;
-  const editing = fetchOpen || upload.preview !== null;
+  const editing = upload.preview !== null;
   const editingChange = useRef(onEditingChange);
   editingChange.current = onEditingChange;
-  // Page shortcuts wait while a dialog is open.
+  // Page shortcuts wait while the preview is open.
   useEffect(() => {
     if (!editing) return;
     editingChange.current(true);
@@ -148,12 +133,6 @@ function useOperations({
     failure,
     thumbnail,
     upload,
-    fetchOpen,
-    openFetch: () => {
-      capture?.pause();
-      setFetchOpen(true);
-    },
-    closeFetch: () => setFetchOpen(false),
   };
 }
 
@@ -191,7 +170,6 @@ function tabCount(tab: VideoTab, video: Video): number | undefined {
 }
 
 interface PanelContext {
-  workPlugin: boolean;
   operations: ReturnType<typeof useOperations>;
   strip: RefObject<HTMLDivElement | null>;
 }
@@ -200,22 +178,16 @@ interface PanelContext {
 function panel(
   tab: VideoTab,
   props: VideoPageTabsProps,
-  { workPlugin, operations, strip }: PanelContext,
+  { operations, strip }: PanelContext,
 ): ReactNode {
-  const { video, owner, player } = props;
+  const { video, owner } = props;
   switch (tab) {
     case "overview":
       return <OverviewPanel video={video} owner={owner} />;
     case "work":
-      return (
-        <WorkPanel
-          info={video.workInfo}
-          canFetch={workPlugin}
-          onFetch={operations.openFetch}
-        />
-      );
+      return <WorkInfo info={video.workInfo} />;
     case "people":
-      return <PeoplePanel video={video} player={player} />;
+      return <PeoplePanel video={video} />;
     case "versions":
       return (
         <VersionsPanel
@@ -254,8 +226,8 @@ function panel(
 /** The tab strip under the tags and the selected panel. */
 export default function VideoPageTabs(props: VideoPageTabsProps) {
   const { video, owner, state } = props;
-  const { plugins, reload, select } = state;
-  const tabs = availableTabs(video, owner, state.workPlugin);
+  const { select } = state;
+  const tabs = availableTabs(video, owner);
   const current = nextTab(state.selected, tabs);
   const operations = useOperations(props);
   const strip = useActiveTabInView(current);
@@ -280,22 +252,11 @@ export default function VideoPageTabs(props: VideoPageTabsProps) {
       </div>
       <TabsContent value={current}>
         {panel(current, props, {
-          workPlugin: state.workPlugin,
           operations,
           strip,
         })}
       </TabsContent>
-      {operations.fetchOpen && (
-        <FetchDialog
-          video={video}
-          plugins={plugins}
-          onReload={reload}
-          onApplied={props.onChanged}
-          onClose={operations.closeFetch}
-        />
-      )}
-      {/* A virtual video has no frames, so its preview frames the image without a touch-up. */}
-      <UploadPreviewDialog video={video} upload={upload} framingOnly={virtual} />
+      <UploadPreviewDialog video={video} upload={upload} />
       {virtual && (
         <ThumbnailUploadDialog
           open={props.thumbnail.picking}

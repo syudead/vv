@@ -321,3 +321,13 @@ func settleByProperties(result domain.VersionJudgeResult, leaning domain.Version
 func failedJudgement(err error) domain.VersionJudgeResult {
 	return domain.VersionJudgeResult{Verdict: domain.VersionFailed, Error: failureReason(err)}
 }
+
+const maxFailureReasonLength = 500
+
+func failureReason(err error) string {
+	reason := err.Error()
+	if len(reason) > maxFailureReasonLength {
+		reason = reason[:maxFailureReasonLength]
+	}
+	return reason
+}

@@ -42,35 +42,6 @@ func numberedSheetWriter(t *testing.T, sheets int) func(string) error {
 	}
 }
 
-func TestSeekFramesSpreadAcrossSheets(t *testing.T) {
-	store := New(t.TempDir())
-	if err := publishSeek(store, key, spriteLayout, numberedSheetWriter(t, 2)); err != nil {
-		t.Fatal(err)
-	}
-	frames, err := store.SeekFrames(key, 3)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// Even spacing selects indexes 25, 75, and 125 across two sheets.
-	want := []int{25, 75, 125}
-	if len(frames) != len(want) {
-		t.Fatalf("コマの数 = %d", len(frames))
-	}
-	for i, data := range frames {
-		img, err := jpeg.Decode(bytes.NewReader(data))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if b := img.Bounds(); b.Dx() != 32 || b.Dy() != 18 {
-			t.Fatalf("コマ %d の大きさ = %v", i, b)
-		}
-		gray := color.GrayModel.Convert(img.At(16, 9)).(color.Gray)
-		if diff := int(gray.Y) - want[i]; diff < -3 || diff > 3 {
-			t.Errorf("コマ %d の明るさ = %d, want %d", i, gray.Y, want[i])
-		}
-	}
-}
-
 func TestSeekFramePairsSideBySide(t *testing.T) {
 	const other = "ef56ab78:1234"
 	store := New(t.TempDir())
@@ -117,11 +88,5 @@ func TestSeekFramePairsErrors(t *testing.T) {
 	}
 	if _, err := store.SeekFramePairs(key, key, []domain.FramePair{{A: 150}}); err == nil {
 		t.Error("範囲外のコマで誤りにならない")
-	}
-}
-
-func TestSeekFramesWithoutSprite(t *testing.T) {
-	if _, err := New(t.TempDir()).SeekFrames(key, 8); !errors.Is(err, fs.ErrNotExist) {
-		t.Fatalf("err = %v", err)
 	}
 }

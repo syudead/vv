@@ -52,28 +52,19 @@ const (
 	AssistantArgPublic            AssistantArgument = "public"
 	AssistantArgModel             AssistantArgument = "model"
 	AssistantArgEncoder           AssistantArgument = "encoder"
-	AssistantArgProvider          AssistantArgument = "provider"
 	AssistantArgSort              AssistantArgument = "sort"
 	AssistantArgParentName        AssistantArgument = "parentName"
 	AssistantArgScope             AssistantArgument = "scope"
-	AssistantArgFetchID           AssistantArgument = "fetchId"
-	AssistantArgFields            AssistantArgument = "fields"
-	AssistantArgAtMs              AssistantArgument = "atMs"
-	AssistantArgInstruction       AssistantArgument = "instruction"
 )
 
 // AssistantAction is one catalog row: the only writes the assistant may propose and run.
 type AssistantAction struct {
 	// ID is the operationId, or operationId.action when the request picks one of several actions.
-	ID string
-	// Operation is empty for a composite row, which runs Stages instead.
+	ID        string
 	Operation string
 	// Schema rows take the operation's own path parameters and body, ids included, instead of a target and
 	// named arguments.
 	Schema bool
-	// Stages are the operations a composite row runs in order; Cleanup are those it calls when a stage fails.
-	Stages  []string
-	Cleanup []string
 	// Action is the variant the runner sends; empty for an operation with one action.
 	Action    string
 	Target    AssistantTarget
@@ -122,14 +113,6 @@ func schemaRow(id string, irreversible bool) AssistantAction {
 	return row
 }
 
-// editVideoThumbnail runs a ComfyUI edit session from start to apply; revertThumbnailImage undoes the result.
-var editVideoThumbnail = AssistantAction{
-	ID: "editVideoThumbnail", Target: AssistantTargetVideo,
-	Arguments: []AssistantArgument{AssistantArgAtMs, AssistantArgInstruction},
-	Stages:    []string{"startThumbnailEdit", "runThumbnailEdit", "applyThumbnailEdit"},
-	Cleanup:   []string{"cancelThumbnailEdit", "discardThumbnailEdit"},
-}
-
 const (
 	viaBatches, oneCall = true, false
 	cannotUndo, canUndo = true, false
@@ -144,7 +127,6 @@ var assistantCatalog = []AssistantAction{
 		AssistantArgDateKind, AssistantArgDate, AssistantArgPublic),
 	assistantRow("applyVideoEdits.remove", AssistantTargetVideos, viaBatches, canUndo,
 		AssistantArgTagNames, AssistantArgPersonNames, AssistantArgRole, AssistantArgOrganizationNames),
-	assistantRow("applyVideoCodeEdits", AssistantTargetVideos, viaBatches, canUndo, AssistantArgCode),
 	assistantRow("updateVideoVisibility", AssistantTargetVideos, viaBatches, canUndo, AssistantArgPublic),
 	assistantRow("updateFavorites", AssistantTargetVideosOrGroups, viaBatches, canUndo, AssistantArgEnabled),
 	assistantRow("setVideoDisplayName", AssistantTargetVideo, oneCall, canUndo, AssistantArgNewName),
@@ -153,9 +135,6 @@ var assistantCatalog = []AssistantAction{
 		AssistantArgDateKind, AssistantArgDate, AssistantArgURL),
 	assistantRow("setVideoThumbnailPosition", AssistantTargetVideo, oneCall, canUndo, AssistantArgNumber),
 	assistantRow("reprobeVideo", AssistantTargetVideo, oneCall, canUndo),
-	assistantRow("autoTagVideo", AssistantTargetVideo, oneCall, canUndo),
-	assistantRow("confirmVideoTag", AssistantTargetVideo, oneCall, canUndo, AssistantArgTagNames),
-	assistantRow("rejectVideoTag", AssistantTargetVideo, oneCall, cannotUndo, AssistantArgTagNames),
 	assistantRow("bundleVideos", AssistantTargetVideos, oneCall, canUndo),
 	assistantRow("makeRepresentativeVersion", AssistantTargetVideo, oneCall, canUndo),
 	assistantRow("unbundleVideo", AssistantTargetVideo, oneCall, canUndo),
@@ -163,8 +142,6 @@ var assistantCatalog = []AssistantAction{
 	assistantRow("rejudgeVersionCandidate", AssistantTargetVideoPair, oneCall, canUndo),
 	assistantRow("createVirtualVideo", AssistantTargetNone, oneCall, canUndo, AssistantArgName, AssistantArgURL),
 	assistantRow("mergeVirtualVideo", AssistantTargetVirtualVideo, oneCall, cannotUndo, AssistantArgNames),
-	assistantRow("applyWorkInfoFetch", AssistantTargetVideo, oneCall, canUndo, AssistantArgFetchID, AssistantArgFields),
-	editVideoThumbnail,
 	schemaRow("revertThumbnailImage", canUndo),
 	schemaRow("setVideoDetails", canUndo),
 	schemaRow("putVideoProgress", canUndo),
@@ -195,14 +172,6 @@ var assistantCatalog = []AssistantAction{
 	assistantRow("deletePerson", AssistantTargetPerson, oneCall, cannotUndo),
 	assistantRow("mergePeople", AssistantTargetPerson, oneCall, cannotUndo, AssistantArgNames),
 	assistantRow("deletePersonImage", AssistantTargetPerson, oneCall, cannotUndo),
-	assistantRow("confirmFaceCandidate", AssistantTargetPerson, oneCall, cannotUndo, AssistantArgNames),
-	assistantRow("dismissFaceCandidate", AssistantTargetPerson, oneCall, canUndo, AssistantArgNames),
-	assistantRow("reopenFaceCandidate", AssistantTargetPerson, oneCall, canUndo, AssistantArgNames),
-	assistantRow("applyPersonPluginFetch", AssistantTargetPerson, oneCall, canUndo,
-		AssistantArgFetchID, AssistantArgFields),
-	schemaRow("moveFaceAppearances", cannotUndo),
-	schemaRow("splitFaceAppearances", cannotUndo),
-	schemaRow("splitFaceAppearance", cannotUndo),
 	assistantRow("createOrganization", AssistantTargetNone, oneCall, canUndo,
 		AssistantArgNames, AssistantArgParentName),
 	assistantRow("updateOrganization", AssistantTargetOrganization, oneCall, canUndo,
@@ -233,15 +202,10 @@ var assistantCatalog = []AssistantAction{
 	assistantRow("deleteSmartFolder", AssistantTargetSmartFolder, oneCall, cannotUndo),
 
 	// Settings and scans
-	settingsRow("updateAutoTaggingSettings", AssistantArgName, AssistantArgEnabled, AssistantArgNumber),
-	assistantRow("startAutoTagging", AssistantTargetNone, oneCall, canUndo, AssistantArgScope),
 	settingsRow("updateVersionJudgingSettings", AssistantArgEnabled),
-	settingsRow("updateFaceRecognitionSettings", AssistantArgName, AssistantArgEnabled, AssistantArgNumber),
-	assistantRow("startFaceRecognition", AssistantTargetNone, oneCall, canUndo, AssistantArgScope),
 	settingsRow("updateAutoImportSettings", AssistantArgEnabled),
 	settingsRow("updateTranscodingSettings", AssistantArgEncoder),
 	settingsRow("updateOllamaSettings", AssistantArgName, AssistantArgURL, AssistantArgModel),
-	settingsRow("updateComfyUISettings", AssistantArgProvider, AssistantArgURL, AssistantArgModel),
 	assistantRow("startScan", AssistantTargetNone, oneCall, canUndo),
 	assistantRow("startRescan", AssistantTargetNone, oneCall, canUndo, AssistantArgScope),
 
@@ -255,10 +219,9 @@ var assistantCatalog = []AssistantAction{
 // remoteBoundary forwards or answers for a remote video. Every other video row refuses a remote video.
 var assistantRemoteVideoRows = map[string]bool{
 	"updateVideoTags.add": true, "updateVideoTags.remove": true, "applyVideoEdits.add": true,
-	"applyVideoEdits.remove": true, "applyVideoCodeEdits": true, "updateVideoVisibility": true,
+	"applyVideoEdits.remove": true, "updateVideoVisibility": true,
 	"setVideoDisplayName": true, "setVideoWorkInfo": true, "setVideoDetails": true, "setVideoThumbnailPosition": true,
-	"confirmVideoTag": true, "rejectVideoTag": true, "applyWorkInfoFetch": true, "makeRepresentativeVersion": true,
-	"unbundleVideo": true, "revertThumbnailImage": true, "editVideoThumbnail": true, "putVideoProgress": true,
+	"makeRepresentativeVersion": true, "unbundleVideo": true, "revertThumbnailImage": true, "putVideoProgress": true,
 }
 
 // RemoteVideos reports whether the row also acts on the peer's videos.
@@ -277,8 +240,6 @@ func LookupAssistantAction(id string) (AssistantAction, bool) {
 type AssistantCall struct {
 	// ActionID is the catalog row id; the runner refuses any other value before calling.
 	ActionID string
-	// Operation names the stage or cleanup a composite row calls; other rows leave it empty.
-	Operation string
 	// Path fills the operation's path parameters by name, such as "id" or "tagId".
 	Path  map[string]string
 	Query map[string]string

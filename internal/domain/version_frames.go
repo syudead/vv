@@ -109,3 +109,22 @@ func VersionVerdictFor(probability float64) VersionVerdict {
 		return VersionUndecided
 	}
 }
+
+// SpreadFrameIndexes selects ascending interval midpoints, or every frame when frameCount <= n.
+func SpreadFrameIndexes(frameCount, n int) []int {
+	if frameCount <= 0 || n <= 0 {
+		return nil
+	}
+	if frameCount <= n {
+		indexes := make([]int, frameCount)
+		for i := range indexes {
+			indexes[i] = i
+		}
+		return indexes
+	}
+	indexes := make([]int, n)
+	for i := range indexes {
+		indexes[i] = (2*i + 1) * frameCount / (2 * n)
+	}
+	return indexes
+}

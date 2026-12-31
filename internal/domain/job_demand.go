@@ -11,8 +11,6 @@ type JobResources struct {
 	CPU int
 	// Classifier slots allow one request to the classifier each.
 	Classifier int
-	// FaceLane slots allow one face-analysis, face-image or cast-rule job each.
-	FaceLane int
 }
 
 // MaxJobCPUSlots caps the CPU slots on a machine with many cores, because the heavy kinds are capped at one job each
@@ -32,12 +30,7 @@ var jobConcurrency = map[JobKind]int{
 	JobSeekThumbnail:     1,
 	JobPreview:           1,
 	JobFingerprint:       1,
-	JobAutoTag:           1,
 	JobVersionJudge:      1,
-	JobFace:              1,
-	JobFaceImage:         1,
-	JobFaceCast:          1,
-	JobQueueFaceImages:   1,
 	JobKeyframes:         2,
 	JobMediaInfo:         2,
 	JobFrameIndex:        1,
@@ -58,10 +51,6 @@ func JobConcurrency(kind JobKind) int {
 // JobClassifierSlots is 1 because a CPU-only classifier provider cannot serve parallel requests.
 const JobClassifierSlots = 1
 
-// JobFaceLaneSlots is 1 because the face helper answers one request at a time, and the cast rule must not interleave
-// with an analysis.
-const JobFaceLaneSlots = 1
-
 // JobDemand is the fixed demand a kind declares; a kind with no demand always fits.
 func JobDemand(kind JobKind) JobResources {
 	switch kind {
@@ -76,15 +65,6 @@ func JobDemand(kind JobKind) JobResources {
 	case JobFingerprint:
 		// Reads sprite frames from the data directory, not the source file.
 		return JobResources{CPU: 1}
-	case JobAutoTag:
-		// Sends generated thumbnails and seek frames, never the source file.
-		return JobResources{Classifier: 1}
-	case JobFace:
-		// ffmpeg decodes source frames for the face helper.
-		return JobResources{Read: 1, CPU: 1, FaceLane: 1}
-	case JobFaceImage, JobFaceCast:
-		// A stored face image for the helper, or people merged in the database.
-		return JobResources{FaceLane: 1}
 	case JobVersionJudge:
 		// Compares stored fingerprints and sends frames cut from the seek previews.
 		return JobResources{Classifier: 1}

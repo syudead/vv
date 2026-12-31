@@ -151,20 +151,6 @@ func thumbnailPosition(_ context.Context, d *planDraft) (bool, error) {
 	return true, nil
 }
 
-// videoTagPath names the one tag of the open video to confirm or reject.
-func videoTagPath(ctx context.Context, d *planDraft) (bool, error) {
-	if !d.need(len(d.args.TagNames) == 1) {
-		return false, nil
-	}
-	label, ok, err := d.t.one(ctx, domain.AssistantLabelTag, d.args.TagNames[0], valueName)
-	if !ok || err != nil {
-		return false, err
-	}
-	d.path("tagId", label.ID)
-	d.named(domain.AssistantArgTagNames, []domain.AssistantLabel{label})
-	return true, nil
-}
-
 func virtualVideo(_ context.Context, d *planDraft) (bool, error) {
 	if !d.need(d.args.Name != "" && d.args.URL != "") {
 		return false, nil
@@ -328,20 +314,6 @@ func updateCredit(organization bool) planBuilder {
 	}
 }
 
-// faceCandidate names the other person of a face candidate pair.
-func faceCandidate(ctx context.Context, d *planDraft) (bool, error) {
-	if !d.need(len(d.args.Names) == 1) {
-		return false, nil
-	}
-	other, ok, err := d.t.one(ctx, domain.AssistantLabelPerson, d.args.Names[0], valueName)
-	if !ok || err != nil {
-		return false, err
-	}
-	d.path("otherId", other.ID)
-	d.named(domain.AssistantArgNames, []domain.AssistantLabel{other})
-	return true, nil
-}
-
 func deleteCollections(_ context.Context, d *planDraft) (bool, error) {
 	groups, folders := []int64{}, []int64{}
 	for _, label := range d.plan.Targets.Labels {
@@ -411,45 +383,6 @@ func ollamaSettings(_ context.Context, d *planDraft) (bool, error) {
 		d.literal(domain.AssistantArgName, d.args.Name)
 		d.literal(domain.AssistantArgModel, d.args.Model)
 		changed = true
-	}
-	return d.need(changed), nil
-}
-
-// autoTaggingSettings maps the name argument to its field: use and automatic are switches, add and suggest are the
-// two probabilities.
-func autoTaggingSettings(_ context.Context, d *planDraft) (bool, error) {
-	switches := map[string]string{"use": "enabled", "automatic": "afterImport"}
-	thresholds := map[string]string{"add": "threshold", "suggest": "tentativeThreshold"}
-	d.literal(domain.AssistantArgName, d.args.Name)
-	if field, ok := switches[d.args.Name]; ok && d.args.Enabled != nil {
-		d.body(field, *d.args.Enabled)
-		d.literal(domain.AssistantArgEnabled, *d.args.Enabled)
-		return true, nil
-	}
-	if field, ok := thresholds[d.args.Name]; ok && d.args.Number != nil {
-		d.body(field, *d.args.Number)
-		d.literal(domain.AssistantArgNumber, *d.args.Number)
-		return true, nil
-	}
-	return d.need(false), nil
-}
-
-func comfyUISettings(_ context.Context, d *planDraft) (bool, error) {
-	changed := false
-	for _, field := range []struct {
-		arg   domain.AssistantArgument
-		name  string
-		value string
-	}{
-		{domain.AssistantArgProvider, "provider", d.args.Provider},
-		{domain.AssistantArgURL, "url", d.args.URL},
-		{domain.AssistantArgModel, "model", d.args.Model},
-	} {
-		if field.value != "" {
-			d.body(field.name, field.value)
-			d.literal(field.arg, field.value)
-			changed = true
-		}
 	}
 	return d.need(changed), nil
 }

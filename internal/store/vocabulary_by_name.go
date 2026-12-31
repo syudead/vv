@@ -325,15 +325,11 @@ func unnameCreditByName(ctx context.Context, tx *sql.Tx, t creditTables, name st
 func patchCreditByName(ctx context.Context, tx *sql.Tx, t creditTables, id int64, patch domain.CreditPatch) (
 	domain.VocabularyOutcome, []domain.Event, error,
 ) {
-	current, updated, changes, err := updateCreditInTx(ctx, tx, t, id, patch)
+	_, _, changes, err := updateCreditInTx(ctx, tx, t, id, patch)
 	if err != nil {
 		return domain.VocabularyOutcome{}, nil, err
 	}
-	events, err := queuePersonFace(ctx, tx, current, updated)
-	if err != nil {
-		return domain.VocabularyOutcome{}, nil, err
-	}
-	return domain.VocabularyOutcome{Changed: changes.any()}, events, nil
+	return domain.VocabularyOutcome{Changed: changes.any()}, nil, nil
 }
 
 func deleteCreditByName(ctx context.Context, tx *sql.Tx, t creditTables, name string) (domain.VocabularyOutcome, error) {
@@ -370,6 +366,6 @@ func mergeCreditsByName(ctx context.Context, tx *sql.Tx, t creditTables, into st
 	if len(ids) == 0 {
 		return domain.VocabularyOutcome{Changed: !found, Skipped: skipped}, nil, nil
 	}
-	_, events, err := mergeCreditsInTx(ctx, tx, t, target, ids)
-	return domain.VocabularyOutcome{Changed: true, Skipped: skipped}, events, err
+	_, err = mergeCreditsInTx(ctx, tx, t, target, ids)
+	return domain.VocabularyOutcome{Changed: true, Skipped: skipped}, nil, err
 }

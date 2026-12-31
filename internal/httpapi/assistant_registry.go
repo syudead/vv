@@ -41,7 +41,6 @@ type registryOperation struct {
 	Query       []registryQuery `json:"query"`
 	Parameters  json.RawMessage `json:"parameters"`
 	Body        bool            `json:"body"`
-	BodyType    string          `json:"bodyType"`
 	IDs         []registryID    `json:"ids"`
 
 	schemaOnce sync.Once
@@ -142,7 +141,7 @@ func (r *assistantRegistry) tools() []domain.AssistantTool {
 		tools = append(tools, tool)
 	}
 	for _, row := range domain.AssistantCatalog() {
-		op, ok := r.byID[row.Operations()[0]]
+		op, ok := r.byID[row.Operation]
 		if !ok {
 			continue
 		}

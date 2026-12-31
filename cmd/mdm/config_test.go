@@ -75,6 +75,31 @@ func TestVerifyReportsUncreatableThumbnailsDir(t *testing.T) {
 	}
 }
 
+func TestRemoveFaceRuntimeDeletesOnlyItsDirectory(t *testing.T) {
+	cfg := Config{DataDir: t.TempDir()}
+	for _, name := range []string{"face/models/model.onnx", "thumbnails/a.jpg"} {
+		path := filepath.Join(cfg.DataDir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The second call finds nothing, as on every start after the first.
+	for range 2 {
+		if err := cfg.removeFaceRuntime(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(cfg.DataDir, "face")); !os.IsNotExist(err) {
+		t.Errorf("the face directory remains: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(cfg.DataDir, "thumbnails", "a.jpg")); err != nil {
+		t.Errorf("a thumbnail is gone: %v", err)
+	}
+}
+
 func TestLoadConfigReadsTrustedProxies(t *testing.T) {
 	cfg, err := LoadConfig(envFrom(nil))
 	if err != nil {

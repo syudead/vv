@@ -120,11 +120,6 @@ export function tagsReflectChange(
   return manual === (action === "add");
 }
 
-/** Both tentative tags and unconfirmed automatic assignments display a tentative marker. */
-export function showsTentative(tag: VideoTag): boolean {
-  return tag.tentative || tag.unconfirmed === true;
-}
-
 export function isFolderOnly(tag: VideoTag): boolean {
   return tag.fromFolder && !tag.manual;
 }

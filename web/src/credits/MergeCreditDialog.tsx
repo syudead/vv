@@ -6,7 +6,6 @@ import {
   getCredit,
   isCreditGone,
   mergeCredits,
-  type Person,
 } from "../api/credits";
 import { errorText, t, type UiText } from "../i18n";
 import { DialogError } from "../ui/DialogError";
@@ -16,11 +15,6 @@ import { FormDialog } from "../ui/patterns/form-dialog";
 import { Spinner } from "../ui/shadcn/spinner";
 import { kindTexts } from "./creditRows";
 import { creditDisplayName } from "./displayName";
-import {
-  SimilarPeopleList,
-  suggestsByFace,
-  useSimilarPeople,
-} from "./person/SimilarPeopleList";
 import { useCreditTargetSearch } from "./useCreditTargetSearch";
 
 /**
@@ -56,10 +50,6 @@ export default function MergeCreditDialog({
     value,
   );
 
-  // Before a name is typed, people are offered by face, since a person may have no name yet; without any face
-  // data the names are listed as before.
-  const similar = useSimilarPeople(kind === "person" ? source.id : null, []);
-  const suggesting = suggestsByFace(value, similar);
   const canSubmit = target !== null && !pending;
 
   useEffect(() => {
@@ -152,27 +142,14 @@ export default function MergeCreditDialog({
           setTarget(null);
           setError(null);
         }}
-        choices={suggesting ? [] : options}
+        choices={options}
         exactChoice={exactOption}
         onSelect={selectTarget}
         chosenId={target === null ? undefined : String(target.id)}
-        searching={searching && !suggesting}
-        searchError={
-          suggesting || searchError === null ? null : texts.searchFailed(searchError)
-        }
-        emptyText={suggesting ? undefined : texts.noCandidates}
+        searching={searching}
+        searchError={searchError === null ? null : texts.searchFailed(searchError)}
+        emptyText={texts.noCandidates}
       />
-      {suggesting && (
-        <SimilarPeopleList
-          heading={t.credits.similarPeople.likePerson(creditDisplayName(source))}
-          similar={similar}
-          selectedId={target?.id}
-          onSelect={(person: Person) => {
-            setTarget(person);
-            setError(null);
-          }}
-        />
-      )}
       {target !== null && (
         <>
           <p className="text-sm text-muted-foreground">

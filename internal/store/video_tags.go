@@ -175,7 +175,7 @@ func tagsByContentKeys(ctx context.Context, q queryExecer, contentKeys []string)
 	}
 
 	rows, err := q.QueryContext(ctx, taggedUserKeysCTE(`select value from json_each(?)`)+`
-		select t.content_key, t.tag_id, tn.name, tg.tentative, max(t.manual), max(t.from_folder), min(t.unconfirmed),
+		select t.content_key, t.tag_id, tn.name, tg.tentative, max(t.manual), max(t.from_folder),
 		       `+tagKindColumns+`
 		  from tagged t
 		  join tag_names tn on tn.tag_id = t.tag_id and tn.canonical = 1
@@ -192,7 +192,7 @@ func tagsByContentKeys(ctx context.Context, q queryExecer, contentKeys []string)
 		var key string
 		var tag domain.VideoTag
 		var kind scannedTagKind
-		if err := rows.Scan(append([]any{&key, &tag.ID, &tag.Name, &tag.Tentative, &tag.Manual, &tag.FromFolder, &tag.Unconfirmed},
+		if err := rows.Scan(append([]any{&key, &tag.ID, &tag.Name, &tag.Tentative, &tag.Manual, &tag.FromFolder},
 			kind.targets()...)...); err != nil {
 			return nil, fmt.Errorf("cannot read item tags: %w", err)
 		}
@@ -220,11 +220,11 @@ func taggedUserKeysCTE(selected string) string {
 			  join videos v on v.content_key = m.content_key and v.content_key <> ''
 			 where b.user_key in (select content_key from selected)
 		),
-		tagged(content_key, tag_id, manual, from_folder, unconfirmed) as (
-			select vt.content_key, vt.tag_id, 1, 0, vt.tentative from video_tags vt
+		tagged(content_key, tag_id, manual, from_folder) as (
+			select vt.content_key, vt.tag_id, 1, 0 from video_tags vt
 			 where vt.content_key in (select content_key from selected)
 			union all
-			select k.user_key, folder_tn.tag_id, 0, 1, 0 from keyed_videos k
+			select k.user_key, folder_tn.tag_id, 0, 1 from keyed_videos k
 			  join video_folder_names vfn on vfn.video_id = k.video_id
 			  join tag_names folder_tn on folder_tn.name = vfn.name
 		)`

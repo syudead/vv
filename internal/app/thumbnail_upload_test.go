@@ -93,13 +93,6 @@ func TestCheckThumbnailUploadSize(t *testing.T) {
 	}
 }
 
-// Shared decoding must retain the edit-specific 8192 x 8192 limit.
-func TestCheckThumbnailEditImageKeepsItsPixelCap(t *testing.T) {
-	if err := checkThumbnailEditImage(pngHeaderSized(t, 8193, 8192)); !errors.Is(err, errThumbnailEditImageUnreadable) {
-		t.Fatalf("err = %v", err)
-	}
-}
-
 func TestUploadThumbnailImageAppliesAsUploaded(t *testing.T) {
 	video := sizedVideo(1, "a", 1920, 1080)
 	store := newFakeIngestStore(video)

@@ -102,8 +102,6 @@ type InterestStatus struct {
 
 type InterestPickResult struct {
 	Folders []SmartFolder
-
-	Queued int
 }
 
 // OnboardingChanged signals a setup progress change to owner clients.

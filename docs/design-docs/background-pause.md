@@ -4,7 +4,7 @@ The owner stops every scan and scheduled job with one switch and resumes them
 when they choose ([`app.BackgroundPause`](../../internal/app/background_pause.go)). The
 switch is the setting `settings.background.paused`, so a restart or a crash
 keeps it; an absent key is not paused. Streaming, live transcoding, the
-editing frame, link fetches and image search never pass through the scheduler
+frame picked for an image search and the search itself never pass through the scheduler
 and are not paused.
 
 The diagram shows what a pause request does, in order.
@@ -45,8 +45,7 @@ without waiting for the jobs to return.
 The desktop close prompt does not count queued jobs as busy while paused
 ([windows-app.md](windows-app.md#closing-second-launch-and-sign-out)): they
 wait for the resume, so closing interrupts nothing they do. The hardware
-encoder checks and the face runtime's model download are not paused; neither
-reads a media file.
+encoder checks are not paused, as they read no media file.
 
 ## Jobs
 
@@ -184,8 +183,6 @@ one group, and a domain test fails for a kind without one.
 | --- | --- | --- |
 | `scan` | The latest scan row | Files not yet read of a `running` or `paused` scan |
 | `import` | `probe`, `thumbnail`, `seek_thumbnail`, `preview`, `fingerprint` | Videos with an unfinished job of these kinds |
-| `auto_tag` | `auto_tag` | Unfinished jobs |
-| `face` | `face`, `face_image`, `face_cast`, `queue_face_images` | Unfinished jobs |
 | `version_judge` | `version_judge` | Unfinished jobs |
 | `backfill` | `keyframes`, `media_info`, `frame_index`, `queue_keyframes`, `queue_media_info`, `queue_frame_index`, `virtual_thumbnails` | Unfinished jobs |
 
@@ -198,7 +195,7 @@ kinds back (`app.JobPauser`), paused or not. The count read is
 | --- | --- | --- |
 | `import` counts videos, the other groups count jobs | Count jobs everywhere | A video's stages are queued one after another, so its job count rises while it progresses; a count of videos only falls |
 | Unfinished means `queued` or `running`, including a job waiting out a retry delay or parked under an unreadable folder | Count due jobs only | A job in a retry delay is still left to do |
-| A job that names a video the audience does not list is not counted; a job that names none is | Count every row | Counts leave a switched-off folder out. A video is named by `video_id`, or by content key for `auto_tag`, `face` and both keys of `version_judge` |
+| A job that names a video the audience does not list is not counted; a job that names none is | Count every row | Counts leave a switched-off folder out. A video is named by `video_id`, or by both content keys for `version_judge` |
 | A `queue_*` job counts as one until it runs and queues its per-video jobs | Run the queueing kinds during a pause | A pause runs nothing |
 | `featureOff` is reported also while not paused | A text on the feature's page only | A count that does not fall after a resume needs its reason where the count is |
 
@@ -207,17 +204,15 @@ first. `app.Scans` tracks them from the scheduler's `Started` and `Finished`
 callbacks and from the scanner's file reports; the scan status still shows only
 the newest import-stage job. A job stays listed until its handler returns, so a
 job a pause cancelled leaves the list when it has stopped. An entry carries its
-video, with its title, only when the audience lists it: an `auto_tag` or `face`
-job names its video by content key, and a `version_judge` job, which names two,
-is listed without one.
+video, with its title, only when the audience lists it; a `version_judge` job,
+which names two, is listed without one.
 
 ### Background event
 
 `domain.BackgroundChanged` reports that the status may have changed: the switch,
 a job starting or returning, the scan's registered file, a change to the
-held watch directories, a save of the auto-tagging, face recognition or
-duplicate judging switch and a face runtime becoming ready publish it, the last
-two because they move `featureOff` while a pause runs nothing.
+held watch directories and a save of the duplicate judging switch publish it,
+the last because it moves `featureOff` while a pause runs nothing.
 `cmd/mdm/events.go` also counts `JobsQueued`, `ProcessingChanged`,
 `ScanChanged` and `MediaFoldersChanged`, which follow a job row's commit, a
 scan's change or a folder change that moves the counts, and passes all of them

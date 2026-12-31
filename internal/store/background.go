@@ -2,14 +2,13 @@ package store
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 
 	"github.com/syudead/vv/internal/domain"
 )
 
 // keySubjectJobKinds are the kinds whose subject_key, and subject_key_b, are content keys of videos.
-const keySubjectJobKinds = `'auto_tag', 'face', 'version_judge'`
+const keySubjectJobKinds = `'version_judge'`
 
 // BackgroundRemaining counts the unfinished jobs, queued or running, of every job group: videos for the import group
 // and jobs for the others. A job waiting out a retry delay or parked under an unreadable folder is counted. A job that
@@ -51,31 +50,4 @@ func namesUnlistedVideo(audience domain.Audience) string {
 	return `(exists (select 1 from videos nv where nv.id = jobs.video_id and ` + unlisted + `) or ` +
 		`(jobs.kind in (` + keySubjectJobKinds + `) and exists (select 1 from videos nv where nv.content_key <> '' ` +
 		`and nv.content_key in (jobs.subject_key, jobs.subject_key_b) and ` + unlisted + `)))`
-}
-
-// VideoIDsByContentKey returns the id of the video holding each content key that has one.
-func (s *IngestStore) VideoIDsByContentKey(ctx context.Context, keys []string) (map[string]int64, error) {
-	ids := map[string]int64{}
-	if len(keys) == 0 {
-		return ids, nil
-	}
-	encoded, err := json.Marshal(keys)
-	if err != nil {
-		return nil, err
-	}
-	rows, err := s.db.sql.QueryContext(ctx, `select content_key, id from videos
-		where content_key <> '' and content_key in (select value from json_each(?))`, string(encoded))
-	if err != nil {
-		return nil, fmt.Errorf("cannot look up the videos by content key: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-	for rows.Next() {
-		var key string
-		var id int64
-		if err := rows.Scan(&key, &id); err != nil {
-			return nil, fmt.Errorf("cannot look up the videos by content key: %w", err)
-		}
-		ids[key] = id
-	}
-	return ids, rows.Err()
 }

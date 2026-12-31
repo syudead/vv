@@ -1,6 +1,6 @@
 package main
 
-// Check that mdm stays a static binary that starts on Alpine; see docs/design-docs/face-recognition.md.
+// Check that mdm stays a static binary that starts on Alpine.
 
 import (
 	"debug/elf"
@@ -45,7 +45,7 @@ func requireNoInterp(name string) error {
 	defer func() { _ = f.Close() }()
 	for _, prog := range f.Progs {
 		if prog.Type == elf.PT_INTERP {
-			return fmt.Errorf("%s has an INTERP header and needs a dynamic loader; something made mdm link libc (cgo, or purego outside cmd/mdm-face)", name)
+			return fmt.Errorf("%s has an INTERP header and needs a dynamic loader; something made mdm link libc (cgo, or a dependency that loads native code)", name)
 		}
 	}
 	return nil

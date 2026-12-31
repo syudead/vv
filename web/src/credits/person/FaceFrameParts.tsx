@@ -10,7 +10,7 @@ import {
 import { isCreditGone, type Person, uploadPersonImage } from "../../api/credits";
 import { t, type UiText } from "../../i18n";
 import { cn } from "../../lib/cn";
-import FittedBox from "../../player/thumbnailEdit/FittedBox";
+import FittedBox from "../../ui/FittedBox";
 import { Button } from "../../ui/shadcn/button";
 import { Slider } from "../../ui/shadcn/slider";
 import { encodeFaceFrame } from "./faceFrameImage";
@@ -28,7 +28,7 @@ import { faceUploadFailure } from "./faceUploadFailure";
 
 // The framing controls shared by choosing a face from videos and framing an uploaded image.
 
-const text = t.credits.personPage.face.picker;
+const text = t.credits.personPage.face.crop;
 
 /** Arrow keys move the frame by this share of the image's width. */
 const KEY_STEP = 0.01;

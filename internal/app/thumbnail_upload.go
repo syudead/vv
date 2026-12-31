@@ -5,11 +5,15 @@ import (
 	"context"
 	"errors"
 	"image"
+	_ "image/jpeg" // Decode uploads.
+	_ "image/png"
+
+	_ "golang.org/x/image/webp" // The standard library has no WebP decoder.
 
 	"github.com/syudead/vv/internal/domain"
 )
 
-// Validate uploaded images in memory, then apply them through the same Ingest path as generated images.
+// Validate uploaded images in memory before Ingest applies them.
 
 // Serialize all upload decoding and both fitting passes: a 120-megapixel PNG expands to 480 MB.
 type uploadGate chan struct{}
@@ -32,20 +36,6 @@ func (g uploadGate) acquire(ctx context.Context) (release func(), err error) {
 func (i *Ingest) UploadThumbnailImage(
 	ctx context.Context, videoID int64, contentKey string, image []byte,
 ) (domain.Video, error) {
-	return i.uploadThumbnailImage(ctx, videoID, contentKey, image, false)
-}
-
-// FillThumbnailImage uploads like UploadThumbnailImage only while the video has no applied image, checked under the
-// generation lock that every image write takes; otherwise it returns an error and writes nothing.
-func (i *Ingest) FillThumbnailImage(
-	ctx context.Context, videoID int64, contentKey string, image []byte,
-) (domain.Video, error) {
-	return i.uploadThumbnailImage(ctx, videoID, contentKey, image, true)
-}
-
-func (i *Ingest) uploadThumbnailImage(
-	ctx context.Context, videoID int64, contentKey string, image []byte, onlyEmpty bool,
-) (domain.Video, error) {
 	release, err := i.uploads.acquire(ctx)
 	if err != nil {
 		return domain.Video{}, err
@@ -55,7 +45,7 @@ func (i *Ingest) uploadThumbnailImage(
 	if err != nil {
 		return domain.Video{}, err
 	}
-	return i.applyThumbnailImage(ctx, videoID, contentKey, image, domain.ThumbnailImageUploaded, onlyEmpty)
+	return i.ApplyThumbnailImage(ctx, videoID, contentKey, image, domain.ThumbnailImageUploaded)
 }
 
 func checkThumbnailUpload(data []byte) error {
@@ -97,4 +87,29 @@ func animatedWebP(image []byte) bool {
 		return false
 	}
 	return bytes.Equal(image[12:16], []byte("VP8X")) && image[20]&animationBit != 0
+}
+
+var (
+	errImageUnreadable    = errors.New("the image cannot be decoded")
+	errImageTooManyPixels = errors.New("the image has too many pixels")
+)
+
+// decodeImage checks the header's dimensions before fully decoding a PNG, JPEG or WebP, so an oversized header cannot
+// exhaust memory and truncated data is refused.
+func decodeImage(data []byte, maxPixels int64) (image.Image, error) {
+	config, format, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || (format != "png" && format != "jpeg" && format != "webp") {
+		return nil, errImageUnreadable
+	}
+	if config.Width <= 0 || config.Height <= 0 {
+		return nil, errImageUnreadable
+	}
+	if int64(config.Width)*int64(config.Height) > maxPixels {
+		return nil, errImageTooManyPixels
+	}
+	decoded, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, errImageUnreadable
+	}
+	return decoded, nil
 }

@@ -517,15 +517,10 @@ func toAPITagRef(ref domain.TagRef) gen.TagRef {
 
 // Folder-only assignments still expose the tag's tentative state.
 func toAPIVideoTag(tag domain.VideoTag) gen.VideoTag {
-	out := gen.VideoTag{
+	return gen.VideoTag{
 		Id: tag.ID, Name: tag.Name, Manual: tag.Manual, FromFolder: tag.FromFolder, Tentative: tag.Tentative,
 		Kind: toAPITagKindRef(tag.Kind),
 	}
-	if tag.Unconfirmed {
-		unconfirmed := true
-		out.Unconfirmed = &unconfirmed
-	}
-	return out
 }
 
 // Normalize submitted names before comparing with stored canonical spelling to avoid misclassifying a canonical-name conflict as a synonym conflict.

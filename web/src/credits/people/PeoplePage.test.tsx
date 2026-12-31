@@ -72,11 +72,8 @@ function respond(method: string, url: URL, body: unknown): Response {
   }
   if (url.pathname === "/api/people" && method === "GET") {
     const page = server.pages.get(url.searchParams.get("cursor")) ?? { items: [] };
-    const provisional = url.searchParams.get("provisional");
     const items = page.items.filter(
-      (item) =>
-        (url.searchParams.get("favorite") !== "true" || item.favorite) &&
-        (provisional === null || String(item.provisional) === provisional),
+      (item) => url.searchParams.get("favorite") !== "true" || item.favorite,
     );
     return jsonResponse({
       ...page,
@@ -232,28 +229,6 @@ describe("PeoplePage", () => {
     const link = await screen.findByRole("link", { name: /#3/ });
     expect(link.getAttribute("href")).toBe("/people/3");
     expect(within(link).getByText("2 videos")).toBeTruthy();
-  });
-
-  it("keeps only unnamed people with the Name filter, says when there are none and clears it", async () => {
-    const user = userEvent.setup();
-    renderPage("/people?named=0");
-
-    expect(await screen.findByText("No unnamed people")).toBeTruthy();
-    expect(listRequests().at(-1)?.get("provisional")).toBe("true");
-
-    await user.click(screen.getByRole("button", { name: "Filter (1 applied)" }));
-    expect(screen.getByRole("combobox", { name: "Name" }).textContent).toBe("Unnamed");
-    await user.click(screen.getByRole("button", { name: "Clear filters" }));
-
-    await screen.findByRole("link", { name: /Person 1/ });
-    expect(listRequests().at(-1)?.has("provisional")).toBe(false);
-  });
-
-  it("asks for named people only when the URL keeps named=1", async () => {
-    renderPage("/people?named=1");
-
-    await screen.findByRole("link", { name: /Person 1/ });
-    expect(listRequests().at(-1)?.get("provisional")).toBe("false");
   });
 
   it("creates a person from the dialog and opens the new person's page", async () => {

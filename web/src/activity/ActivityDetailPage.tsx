@@ -26,9 +26,7 @@ import {
   type DetailOperations,
   EvidenceSection,
   PartOfSection,
-  PeopleSection,
   StagesSection,
-  TagsSection,
   TasksSection,
 } from "./ActivityDetailSections";
 import {
@@ -288,8 +286,6 @@ function Loaded({
       <EvidenceSection entry={entry} />
       <TasksSection entry={entry} ops={ops} now={now} listFrom={listFrom} />
       <StagesSection entry={entry} />
-      <TagsSection entry={entry} ops={ops} />
-      <PeopleSection entry={entry} ops={ops} here={here} />
       <PartOfSection entry={entry} listFrom={listFrom} />
     </RecordPage>
   );

@@ -87,10 +87,6 @@ function sentenceName(proposal: StepFields): string | undefined {
   return (
     changeName(changeOf(proposal, "newName")) ??
     changeName(changeOf(proposal, "name")) ??
-    // A move names the person the faces go to, which the body's targetId carries.
-    (proposal.operation === "moveFaceAppearances"
-      ? changeName(changeOf(proposal, "targetId"))
-      : undefined) ??
     proposal.targets.labels[0]?.name
   );
 }
@@ -182,22 +178,10 @@ export function moreTargets(proposal: StepFields): number {
   return Math.max(0, proposal.targets.count - proposal.targets.labels.length);
 }
 
-/** The field names the work-information and person editors give the fields a fetch applies. */
-function fetchFieldName(operation: string, argument: string): string | undefined {
-  const work: Readonly<Record<string, string>> = t.player.workInfoFetch.fields;
-  const person: Readonly<Record<string, string>> = t.credits.personPage.pluginFetch.items;
-  if (operation === "applyWorkInfoFetch") return work[argument];
-  if (operation === "applyPersonPluginFetch")
-    return person[argument] ?? person[`profile.${argument}`];
-  return undefined;
-}
-
 export function argumentName(proposal: StepFields, argument: string): string {
   const words = t.assistant.card;
   if (argument === "names" && proposal.impact !== undefined) return words.mergeFrom;
-  return (
-    fetchFieldName(proposal.operation, argument) ?? words.argument[argument] ?? argument
-  );
+  return words.argument[argument] ?? argument;
 }
 
 /**
@@ -207,14 +191,7 @@ export function argumentName(proposal: StepFields, argument: string): string {
 export type ValuePart =
   | { kind: "name"; name: string }
   | { kind: "item"; text: string }
-  | { kind: "text"; text: string; long?: boolean };
-
-/** Rows whose strings are fetched or typed text rather than names. */
-const textRows: ReadonlySet<string> = new Set([
-  "applyWorkInfoFetch",
-  "applyPersonPluginFetch",
-  "editVideoThumbnail",
-]);
+  | { kind: "text"; text: string };
 
 function switchText(argument: string, value: boolean): string {
   const words = t.assistant.card;
@@ -245,14 +222,9 @@ export function idCount(change: Change): string | undefined {
 }
 
 /** What a change line shows of its value; labels are drawn before it. */
-export function valueParts(step: StepFields, change: Change): ValuePart[] {
+export function valueParts(change: Change): ValuePart[] {
   const { argument, value } = change;
   if (value === undefined || idCount(change) !== undefined) return [];
-  const textRow = textRows.has(step.operation);
-  // A fetch applies an image as its index in the result; the card names it, since it shows no image.
-  if (textRow && (argument === "cover" || argument === "image")) {
-    return [{ kind: "text", text: t.assistant.card.newImage }];
-  }
   if (argument === "atMs" && typeof value === "number") {
     return [{ kind: "text", text: formatDuration(value) }];
   }
@@ -260,13 +232,11 @@ export function valueParts(step: StepFields, change: Change): ValuePart[] {
     return [{ kind: "text", text: switchText(argument, value) }];
   if (typeof value === "string") {
     if (value === "") return [];
-    return textRow
-      ? [{ kind: "text", text: value, long: true }]
-      : [{ kind: "name", name: value }];
+    return [{ kind: "name", name: value }];
   }
   if (Array.isArray(value)) {
     return value.map((item: unknown) =>
-      typeof item === "string" && !textRow
+      typeof item === "string"
         ? { kind: "name", name: item }
         : { kind: "item", text: itemText(item) },
     );

@@ -70,27 +70,6 @@ func (s *CreditStore) SetCreditImage(ctx context.Context, kind domain.CreditKind
 	})
 }
 
-// AddPersonImage stores a fitted face only when the person has none, so it never replaces one set since the caller
-// looked; it returns the new revision, or 0 when the person kept a face.
-func (s *CreditStore) AddPersonImage(ctx context.Context, id int64, image domain.PersonImage) (int64, error) {
-	added := false
-	person, err := s.changeCreditImage(ctx, domain.CreditPerson, id, func(tx *sql.Tx, _ creditTables) (bool, error) {
-		res, err := tx.ExecContext(ctx, `insert into person_images (person_id, image, width, height, updated_at)
-			 values (?, ?, ?, ?, ?) on conflict (person_id) do nothing`,
-			id, image.JPEG, image.Width, image.Height, time.Now().Unix())
-		if err != nil {
-			return false, err
-		}
-		n, err := res.RowsAffected()
-		added = n > 0
-		return added, err
-	})
-	if err != nil || !added {
-		return 0, err
-	}
-	return person.ImageRevision, nil
-}
-
 // DeletePersonImage removes the face; a person without one is returned unchanged.
 func (s *CreditStore) DeletePersonImage(ctx context.Context, id int64) (domain.Credit, error) {
 	return s.DeleteCreditImage(ctx, domain.CreditPerson, id)
@@ -142,33 +121,10 @@ func (s *CreditStore) changeCreditImage(ctx context.Context, kind domain.CreditK
 	if err != nil {
 		return domain.Credit{}, err
 	}
-	var events []domain.Event
-	if changed && kind == domain.CreditPerson {
-		if events, err = queuePersonFace(ctx, tx, domain.Credit{}, credit); err != nil {
-			return domain.Credit{}, err
-		}
-	}
-	if err := s.db.commitEvents(ctx, tx, events...); err != nil {
+	if err := s.db.commitEvents(ctx, tx); err != nil {
 		return domain.Credit{}, fmt.Errorf("cannot change the image of %s %d: %w", kind, id, err)
 	}
 	return credit, nil
-}
-
-// queuePersonFace queues a face_image job, in the write's transaction, for a person whose face the write set, replaced
-// or brought, or a provisional person with a face that it named, so the face is embedded and the face-image rule
-// applied. It returns the events to publish after commit.
-func queuePersonFace(ctx context.Context, tx *sql.Tx, before, after domain.Credit) ([]domain.Event, error) {
-	if after.ImageRevision == 0 {
-		return nil, nil
-	}
-	if after.ImageRevision != before.ImageRevision || before.Provisional && !after.Provisional {
-		return queueFaceImageJob(ctx, tx, after.ID)
-	}
-	return nil, nil
-}
-
-func bumpPersonImageRevision(ctx context.Context, tx *sql.Tx, id int64) error {
-	return bumpImageRevision(ctx, tx, creditTablesByKind[domain.CreditPerson], id)
 }
 
 func bumpImageRevision(ctx context.Context, tx *sql.Tx, t creditTables, id int64) error {
@@ -178,15 +134,14 @@ func bumpImageRevision(ctx context.Context, tx *sql.Tx, t creditTables, id int64
 	return nil
 }
 
-// fillMergedImage gives a target without an image the first image in sourceIDs order and returns that source, or
-// 0 when the target kept its image or no source had one; it must run before the sources are deleted.
-func fillMergedImage(ctx context.Context, tx *sql.Tx, t creditTables, targetID int64, sourceIDs []int64) (int64, error) {
+// fillMergedImage gives a target without an image the first image in sourceIDs order; it must run before the sources are deleted.
+func fillMergedImage(ctx context.Context, tx *sql.Tx, t creditTables, targetID int64, sourceIDs []int64) error {
 	withImage, err := creditsWithImages(ctx, tx, t, append([]int64{targetID}, sourceIDs...))
 	if err != nil {
-		return 0, err
+		return err
 	}
 	if withImage[targetID] {
-		return 0, nil
+		return nil
 	}
 	for _, sourceID := range sourceIDs {
 		if !withImage[sourceID] {
@@ -195,11 +150,11 @@ func fillMergedImage(ctx context.Context, tx *sql.Tx, t creditTables, targetID i
 		if _, err := tx.ExecContext(ctx, t.q(`insert into {images} ({id}, image, width, height, updated_at)
 			 select ?, image, width, height, ? from {images} where {id} = ?`),
 			targetID, time.Now().Unix(), sourceID); err != nil {
-			return 0, fmt.Errorf("cannot move the image to %s %d: %w", t.kind, targetID, err)
+			return fmt.Errorf("cannot move the image to %s %d: %w", t.kind, targetID, err)
 		}
-		return sourceID, bumpImageRevision(ctx, tx, t, targetID)
+		return bumpImageRevision(ctx, tx, t, targetID)
 	}
-	return 0, nil
+	return nil
 }
 
 func creditsWithImages(ctx context.Context, tx *sql.Tx, t creditTables, ids []int64) (map[int64]bool, error) {

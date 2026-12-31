@@ -28,7 +28,7 @@ func allSmartFolderIDs(ctx context.Context, tx *sql.Tx) ([]int64, error) {
 func changesMatches(events []domain.Event) bool {
 	for _, event := range events {
 		switch event.(type) {
-		case domain.GroupsChanged, domain.VideoBundleChanged, domain.AutoTagApplied, domain.VideoWorkInfoChanged:
+		case domain.GroupsChanged, domain.VideoBundleChanged, domain.VideoWorkInfoChanged:
 			return true
 		}
 	}

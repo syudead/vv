@@ -53,14 +53,9 @@ type AssistantArguments struct {
 	Public            *bool    `json:"public,omitempty"`
 	Model             string   `json:"model,omitempty"`
 	Encoder           string   `json:"encoder,omitempty"`
-	Provider          string   `json:"provider,omitempty"`
 	Sort              string   `json:"sort,omitempty"`
 	ParentName        string   `json:"parentName,omitempty"`
 	Scope             string   `json:"scope,omitempty"`
-	FetchID           string   `json:"fetchId,omitempty"`
-	Fields            []string `json:"fields,omitempty"`
-	AtMs              *int64   `json:"atMs,omitempty"`
-	Instruction       string   `json:"instruction,omitempty"`
 }
 
 // AssistantActionRequest is one catalog operation the owner confirms before it runs.

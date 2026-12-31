@@ -54,8 +54,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "addGroupItems",
@@ -109,7 +108,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -188,7 +186,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -257,7 +254,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -276,7 +272,7 @@
       "method": "POST",
       "path": "/api/assistant/review-runs/{id}/candidates/adopt",
       "summary": "Adopt review candidates",
-      "description": "Owner-only. Stores one approved proposal per chosen candidate, in the order of ids, each running the set's one operation: mergeTag or mergePeople into the member with more videos, or createGroup of the videos named by their common title. The assistant worker executes them like any approved proposal. skippedIds lists the ids that are not listed in the run or whose member no longer exists. A missing run returns 404 not_found.",
+      "description": "Owner-only. Stores one approved proposal per chosen candidate, in the order of ids, each running the set's one operation: mergeTag into the member with more videos, or createGroup of the videos named by their common title. The assistant worker executes them like any approved proposal. skippedIds lists the ids that are not listed in the run or whose member no longer exists. A missing run returns 404 not_found.",
       "owner": true,
       "response": "json",
       "pathParams": [
@@ -315,7 +311,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -325,581 +320,6 @@
         {
           "in": "body",
           "field": "/ids",
-          "kind": ""
-        }
-      ]
-    },
-    {
-      "operationId": "applyPeerFetchedPerson",
-      "method": "POST",
-      "path": "/api/peer/people/{id}/fetched-person",
-      "summary": "Apply a person the peer fetched for a person of this node",
-      "description": "Called by the peer with its credential, never by the screens; any other caller gets 404. The peer ran its own approved person plugin and checked it; this node applies the chosen items as it applies its own person page fetch, in one transaction: profile fields replace the stored values, and the names, external IDs and links append. The image is not an item here; the peer uploads it as the person's face. An item that is image or has no value in the request returns 400, and a missing person 404, both without writes. See docs/design-docs/peer-library.md.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "description": "The person the peer's owner chose from a fetch, narrowed to the chosen names, external IDs and links.",
-            "properties": {
-              "externalIds": {
-                "items": {
-                  "additionalProperties": false,
-                  "description": "One identifier from an external source.",
-                  "properties": {
-                    "source": {
-                      "type": "string"
-                    },
-                    "value": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "source",
-                    "value"
-                  ],
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              "items": {
-                "description": "The items to write, each with a value above; names, externalIds and profile.links write all the values sent.",
-                "items": {
-                  "description": "One applicable part of a fetched person; a profile item is one profile property.",
-                  "enum": [
-                    "image",
-                    "profile.gender",
-                    "profile.birthDate",
-                    "profile.deathDate",
-                    "profile.birthplace",
-                    "profile.heightCm",
-                    "profile.bustCm",
-                    "profile.waistCm",
-                    "profile.hipsCm",
-                    "profile.cup",
-                    "profile.bloodType",
-                    "profile.careerStartYear",
-                    "profile.careerEndYear",
-                    "profile.bio",
-                    "profile.links",
-                    "names",
-                    "externalIds"
-                  ],
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "name": {
-                "type": "string"
-              },
-              "names": {
-                "items": {
-                  "additionalProperties": false,
-                  "description": "One name of a person or organization.",
-                  "properties": {
-                    "language": {
-                      "description": "BCP 47 language tag, on any entry; omitted when absent.",
-                      "type": "string"
-                    },
-                    "name": {
-                      "description": "1-200 code points after trimming; unique within the list.",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "name"
-                  ],
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              "profile": {
-                "additionalProperties": false,
-                "description": "A person's profile; each property is omitted when unknown. Values out of range or format return 400 with a work_info_* reason and field profile.<name>.",
-                "properties": {
-                  "bio": {
-                    "description": "1-5,000 code points; line breaks are kept.",
-                    "type": "string"
-                  },
-                  "birthDate": {
-                    "description": "YYYY, YYYY-MM or YYYY-MM-DD, not after today in UTC.",
-                    "type": "string"
-                  },
-                  "birthplace": {
-                    "description": "1-200 code points.",
-                    "type": "string"
-                  },
-                  "bloodType": {
-                    "enum": [
-                      "A",
-                      "B",
-                      "O",
-                      "AB"
-                    ],
-                    "type": "string"
-                  },
-                  "bustCm": {
-                    "description": "30-300.",
-                    "type": "integer"
-                  },
-                  "careerEndYear": {
-                    "description": "1900-9999; not before careerStartYear.",
-                    "type": "integer"
-                  },
-                  "careerStartYear": {
-                    "description": "1900-9999.",
-                    "type": "integer"
-                  },
-                  "cup": {
-                    "description": "1-3 Latin letters, stored upper case.",
-                    "type": "string"
-                  },
-                  "deathDate": {
-                    "description": "Same format as birthDate; not before it at the precision both share.",
-                    "type": "string"
-                  },
-                  "gender": {
-                    "enum": [
-                      "female",
-                      "male",
-                      "other"
-                    ],
-                    "type": "string"
-                  },
-                  "heightCm": {
-                    "description": "50-300.",
-                    "type": "integer"
-                  },
-                  "hipsCm": {
-                    "description": "30-300.",
-                    "type": "integer"
-                  },
-                  "links": {
-                    "description": "HTTP(S) URLs in order, at most 20 and unique; omitted when empty.",
-                    "items": {
-                      "type": "string"
-                    },
-                    "type": "array"
-                  },
-                  "waistCm": {
-                    "description": "30-300.",
-                    "type": "integer"
-                  }
-                },
-                "type": "object"
-              }
-            },
-            "required": [
-              "name",
-              "names",
-              "externalIds",
-              "items"
-            ],
-            "type": "object"
-          },
-          "id": {
-            "description": "Person ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "person"
-        }
-      ]
-    },
-    {
-      "operationId": "applyPeerFetchedWorkInfo",
-      "method": "POST",
-      "path": "/api/peer/videos/{id}/fetched-work-info",
-      "summary": "Apply work information the peer fetched for a video of this node",
-      "description": "Called by the peer with its credential, never by the screens; any other caller gets 404. The peer ran its own approved plugin and checked it; this node applies the chosen values as it applies its own fetch: the title, tags as tentative assignments, and the detail fields merged into the stored work information with credits matched in the same transaction, then merges each same-person pair. A missing video, or one whose contentVersion has changed, returns 404 without writes. See docs/design-docs/peer-library.md.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "description": "The values the peer's owner chose from a fetch, narrowed to the chosen entries and values.",
-            "properties": {
-              "code": {
-                "type": "string"
-              },
-              "contentVersion": {
-                "description": "The video's contentVersion when the peer fetched for it.",
-                "type": "string"
-              },
-              "dates": {
-                "items": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "date": {
-                      "description": "Plugin-provided date; invalid formats remain in the result but are skipped when applying.",
-                      "type": "string"
-                    },
-                    "kind": {
-                      "description": "Date kind.",
-                      "enum": [
-                        "release",
-                        "recorded",
-                        "published"
-                      ],
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "kind",
-                    "date"
-                  ],
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              "description": {
-                "type": "string"
-              },
-              "detailFields": {
-                "description": "The detail fields to write; [] keeps the work information.",
-                "items": {
-                  "description": "Fetched fields applicable to the video, in comparison-row order.",
-                  "enum": [
-                    "title",
-                    "tags",
-                    "cover",
-                    "code",
-                    "description",
-                    "dates.release",
-                    "dates.recorded",
-                    "dates.published",
-                    "people.performer",
-                    "people.director",
-                    "people.photographer",
-                    "people.streamer",
-                    "organizations.maker",
-                    "organizations.label",
-                    "urls",
-                    "externalIds"
-                  ],
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "externalIds": {
-                "items": {
-                  "additionalProperties": false,
-                  "description": "One identifier from an external source.",
-                  "properties": {
-                    "source": {
-                      "type": "string"
-                    },
-                    "value": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "source",
-                    "value"
-                  ],
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              "organizations": {
-                "items": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "externalIds": {
-                      "items": {
-                        "additionalProperties": false,
-                        "description": "One identifier from an external source.",
-                        "properties": {
-                          "source": {
-                            "type": "string"
-                          },
-                          "value": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "source",
-                          "value"
-                        ],
-                        "type": "object"
-                      },
-                      "type": "array"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "profile": {
-                      "additionalProperties": false,
-                      "description": "An organization's profile; each property is omitted when unknown. Values out of range or format return 400 with a work_info_* reason and field organizationProfile.<name>.",
-                      "properties": {
-                        "bio": {
-                          "description": "1-5,000 code points; line breaks are kept.",
-                          "type": "string"
-                        },
-                        "dissolvedDate": {
-                          "description": "Same format as foundedDate; not before it at the precision both share.",
-                          "type": "string"
-                        },
-                        "foundedDate": {
-                          "description": "YYYY, YYYY-MM or YYYY-MM-DD, not after today in UTC.",
-                          "type": "string"
-                        },
-                        "links": {
-                          "description": "HTTP(S) URLs in order, at most 100 and unique; omitted when empty.",
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "location": {
-                          "description": "1-200 code points.",
-                          "type": "string"
-                        }
-                      },
-                      "type": "object"
-                    },
-                    "role": {
-                      "description": "Organization role in a video.",
-                      "enum": [
-                        "maker",
-                        "label"
-                      ],
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "role",
-                    "name",
-                    "externalIds"
-                  ],
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              "people": {
-                "items": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "externalIds": {
-                      "items": {
-                        "additionalProperties": false,
-                        "description": "One identifier from an external source.",
-                        "properties": {
-                          "source": {
-                            "type": "string"
-                          },
-                          "value": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "source",
-                          "value"
-                        ],
-                        "type": "object"
-                      },
-                      "type": "array"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "profile": {
-                      "additionalProperties": false,
-                      "description": "A person's profile; each property is omitted when unknown. Values out of range or format return 400 with a work_info_* reason and field profile.<name>.",
-                      "properties": {
-                        "bio": {
-                          "description": "1-5,000 code points; line breaks are kept.",
-                          "type": "string"
-                        },
-                        "birthDate": {
-                          "description": "YYYY, YYYY-MM or YYYY-MM-DD, not after today in UTC.",
-                          "type": "string"
-                        },
-                        "birthplace": {
-                          "description": "1-200 code points.",
-                          "type": "string"
-                        },
-                        "bloodType": {
-                          "enum": [
-                            "A",
-                            "B",
-                            "O",
-                            "AB"
-                          ],
-                          "type": "string"
-                        },
-                        "bustCm": {
-                          "description": "30-300.",
-                          "type": "integer"
-                        },
-                        "careerEndYear": {
-                          "description": "1900-9999; not before careerStartYear.",
-                          "type": "integer"
-                        },
-                        "careerStartYear": {
-                          "description": "1900-9999.",
-                          "type": "integer"
-                        },
-                        "cup": {
-                          "description": "1-3 Latin letters, stored upper case.",
-                          "type": "string"
-                        },
-                        "deathDate": {
-                          "description": "Same format as birthDate; not before it at the precision both share.",
-                          "type": "string"
-                        },
-                        "gender": {
-                          "enum": [
-                            "female",
-                            "male",
-                            "other"
-                          ],
-                          "type": "string"
-                        },
-                        "heightCm": {
-                          "description": "50-300.",
-                          "type": "integer"
-                        },
-                        "hipsCm": {
-                          "description": "30-300.",
-                          "type": "integer"
-                        },
-                        "links": {
-                          "description": "HTTP(S) URLs in order, at most 20 and unique; omitted when empty.",
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "waistCm": {
-                          "description": "30-300.",
-                          "type": "integer"
-                        }
-                      },
-                      "type": "object"
-                    },
-                    "role": {
-                      "description": "Person role in a video.",
-                      "enum": [
-                        "performer",
-                        "director",
-                        "photographer",
-                        "streamer"
-                      ],
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "role",
-                    "name",
-                    "externalIds"
-                  ],
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              "samePeople": {
-                "description": "Pairs of a position in people and a provisional performer of the video, with this node's person id.",
-                "items": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "at": {
-                      "description": "Position of a fetched performer in the result's people; it must also be in people.",
-                      "minimum": 0,
-                      "type": "integer"
-                    },
-                    "personId": {
-                      "description": "The unnamed performer of the video who is that fetched performer.",
-                      "format": "int64",
-                      "minimum": 1,
-                      "type": "integer"
-                    }
-                  },
-                  "required": [
-                    "at",
-                    "personId"
-                  ],
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              "tags": {
-                "description": "Normalized tag names to attach as tentative; [] keeps the tags.",
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "title": {
-                "description": "Present only when the title was chosen.",
-                "type": "string"
-              },
-              "urls": {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            },
-            "required": [
-              "contentVersion",
-              "tags",
-              "dates",
-              "people",
-              "organizations",
-              "urls",
-              "externalIds",
-              "detailFields",
-              "samePeople"
-            ],
-            "type": "object"
-          },
-          "id": {
-            "description": "Video ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "video"
-        },
-        {
-          "in": "body",
-          "field": "/samePeople/*/personId",
           "kind": ""
         }
       ]
@@ -970,236 +390,14 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
-    },
-    {
-      "operationId": "applyPersonPluginFetch",
-      "method": "POST",
-      "path": "/api/people/{id}/plugin-fetches/{fetchId}/apply",
-      "summary": "Apply selected items of a person fetch",
-      "description": "Owner-only. Atomically writes the selected profile fields, replacing stored values, and appends the chosen names, external IDs and links the person lacks, in the fetched order and up to 50, 20 and 100; a provisional person's first appended name becomes its display name; after commit, the image at imageIndex replaces the person's face. Invalid values, entries over the limits and external IDs another person holds are skipped, and no people are merged. A successful result is consumed. For a person of the paired node, this node rechecks its plugin, the peer writes the values, and the image is uploaded to the peer as the face; an unreachable peer returns 503 service_unavailable and keeps the result. An empty selection, aliases in the body, names, externalIds or profile.links in items, an item or value the result lacks, or image without an imageIndex among the kept images return 400 invalid_request. A person deleted or merged away returns 404 person_not_found. Expired, unknown or another person's results, or plugin replacement, revocation or deletion after the fetch, return 409 work_info_fetch_stale. These errors write nothing.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id",
-        "fetchId"
-      ],
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "externalIds": {
-                "description": "Fetched external IDs to append.",
-                "items": {
-                  "additionalProperties": false,
-                  "description": "One identifier from an external source.",
-                  "properties": {
-                    "source": {
-                      "type": "string"
-                    },
-                    "value": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "source",
-                    "value"
-                  ],
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              "imageIndex": {
-                "description": "The kept image that image applies; required with image.",
-                "minimum": 0,
-                "type": "integer"
-              },
-              "items": {
-                "description": "Profile fields other than links, and image, each with a value in the result; names, external IDs and links are chosen one by one below.",
-                "items": {
-                  "description": "One applicable part of a fetched person; a profile item is one profile property.",
-                  "enum": [
-                    "image",
-                    "profile.gender",
-                    "profile.birthDate",
-                    "profile.deathDate",
-                    "profile.birthplace",
-                    "profile.heightCm",
-                    "profile.bustCm",
-                    "profile.waistCm",
-                    "profile.hipsCm",
-                    "profile.cup",
-                    "profile.bloodType",
-                    "profile.careerStartYear",
-                    "profile.careerEndYear",
-                    "profile.bio",
-                    "profile.links",
-                    "names",
-                    "externalIds"
-                  ],
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "links": {
-                "description": "Fetched profile links to append.",
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "names": {
-                "description": "Spellings to append, each the name of one of the result's names.",
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            },
-            "required": [
-              "items"
-            ],
-            "type": "object"
-          },
-          "fetchId": {
-            "description": "Fetch result ID",
-            "maxLength": 64,
-            "minLength": 1,
-            "type": "string"
-          },
-          "id": {
-            "description": "Person ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "fetchId",
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "person"
-        },
-        {
-          "in": "path",
-          "field": "fetchId",
-          "kind": "workInfoFetch"
-        }
-      ]
-    },
-    {
-      "operationId": "applyThumbnailEdit",
-      "method": "POST",
-      "path": "/api/thumbnail-edits/{editId}/apply",
-      "summary": "Apply the successful output as the thumbnail",
-      "description": "No body. Fits output to the video aspect ratio, applies it, closes the session and returns Video. A non-succeeded run returns 409 thumbnail_edit_no_result. Missing or changed video content returns 409 content_changed and closes the session; unreadable output returns 409 thumbnail_image_invalid. Emits a video event after commit.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "editId"
-      ],
-      "parameters": {
-        "properties": {
-          "editId": {
-            "description": "Thumbnail-edit session ID",
-            "type": "string"
-          }
-        },
-        "required": [
-          "editId"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "editId",
-          "kind": "thumbnailEdit"
-        }
-      ]
-    },
-    {
-      "operationId": "applyVideoCodeEdits",
-      "method": "POST",
-      "path": "/api/video-code-edits",
-      "summary": "Write one code per selected video",
-      "description": "Owner-only. Replaces only the code of each item's user-data key, keeping the key's other work information, in one transaction. The code itself is last-write-wins. Errors write nothing and name the item in `field`: 400 invalid_request for no items, over 1,000 items, a repeated videoId (items[i].videoId) or a second item on a key an earlier item already writes (items[i].videoId); 400 work_info_empty, work_info_too_long or work_info_control_characters at items[i].code; 404 video_not_found at items[i].videoId for a missing, hidden or merged video; 409 content_changed at items[i].contentVersion when the video's contentVersion differs from the item's. A missing video is reported before a changed one. Emits the same events as setVideoWorkInfo for every video of each changed key and writes no activity. Uses `Cache-Control: no-store`. Items whose videoId is at or above 2^40 name the paired VVMDM's videos: the local items are applied first in one transaction, then the peer's in one forwarded request; applied counts both nodes and remote reports the peer's part, with the peer's video ids that were not changed when it failed.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "items": {
-                "description": "One item per row to write. A videoId listed twice, or two items on one user-data key, returns 400 invalid_request.",
-                "items": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "code": {
-                      "description": "The new code, with WorkInfo.code's rules: trimmed, 1–100 code points, no control characters.",
-                      "type": "string"
-                    },
-                    "contentVersion": {
-                      "description": "The row's video.contentVersion from summarizeVideoCodeEdits; another value returns 409 content_changed, as when SQLite reused a deleted video's ID.",
-                      "type": "string"
-                    },
-                    "videoId": {
-                      "description": "The row's shown video; a bundle member writes its bundle's key.",
-                      "format": "int64",
-                      "type": "integer"
-                    }
-                  },
-                  "required": [
-                    "videoId",
-                    "contentVersion",
-                    "code"
-                  ],
-                  "type": "object"
-                },
-                "maxItems": 1000,
-                "minItems": 1,
-                "type": "array"
-              }
-            },
-            "required": [
-              "items"
-            ],
-            "type": "object"
-          }
-        },
-        "required": [
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "body",
-          "field": "/items/*/videoId",
-          "kind": ""
-        }
-      ]
+      "body": true
     },
     {
       "operationId": "applyVideoEdits",
       "method": "POST",
       "path": "/api/video-edits",
       "summary": "Apply one bulk edit to selected videos",
-      "description": "Owner-only. Applies every present part to videoIds plus the current member videos of smartFolderIds, under the same 1–20,000 distinct-video limit as updateVideoTags, in one transaction; videos sharing a user-data key change together. tags.add attaches by ID or by name (resolving synonyms and creating a missing tag), tags.remove detaches manual attachments by ID; credits follows VideoCreditEdit; dates sets each listed kind, null clearing it; public sets visibility and ends guest streams of videos made private. Other values stay as they are. A request without any change returns 400 invalid_request. Errors write nothing: a missing tag returns 404 tag_not_found, a missing credit 404 person_not_found or organization_not_found, and an invalid value 400 with `field` at its location in the request, such as credits[0].ids[1] or dates[0].date. Emits the same events and activity as the single-part endpoints. Ids at or above 2^40 name the paired VVMDM's videos and smart folders: the request splits by node, applies the local part first in one transaction and then the peer's part in one forwarded request, and a smart folder of either node adds the other node's videos matching its rule. The limit counts both nodes' resolved videos together. Tags, people and organizations go to the other node by name, created there when missing; a provisional person, which has no name, with a target on the other node returns 400 invalid_request with provisional_person_remote at its field. applied counts both nodes and remote reports the peer's part, with the peer's video ids that were not changed when it failed. merges run after the other parts in the same local transaction and only on this node: each source still provisional is merged into its into person as confirmFaceCandidate does, with undoActivityId when the merge can be undone; a source that no longer exists or has been named since is skipped and listed in skippedPersonIds. A missing into returns 404 person_not_found and a merge id at or above 2^40 returns 400 invalid_request with provisional_person_remote, both at merges[i]. See docs/design-docs/bulk-editing.md.",
+      "description": "Owner-only. Applies every present part to videoIds plus the current member videos of smartFolderIds, under the same 1–20,000 distinct-video limit as updateVideoTags, in one transaction; videos sharing a user-data key change together. tags.add attaches by ID or by name (resolving synonyms and creating a missing tag), tags.remove detaches manual attachments by ID; credits follows VideoCreditEdit; dates sets each listed kind, null clearing it; public sets visibility and ends guest streams of videos made private. Other values stay as they are. A request without any change returns 400 invalid_request. Errors write nothing: a missing tag returns 404 tag_not_found, a missing credit 404 person_not_found or organization_not_found, and an invalid value 400 with `field` at its location in the request, such as credits[0].ids[1] or dates[0].date. Emits the same events and activity as the single-part endpoints. Ids at or above 2^40 name the paired VVMDM's videos and smart folders: the request splits by node, applies the local part first in one transaction and then the peer's part in one forwarded request, and a smart folder of either node adds the other node's videos matching its rule. The limit counts both nodes' resolved videos together. Tags, people and organizations go to the other node by name, created there when missing; a provisional person, which has no name, with a target on the other node returns 400 invalid_request with provisional_person_remote at its field. applied counts both nodes and remote reports the peer's part, with the peer's video ids that were not changed when it failed. See docs/design-docs/bulk-editing.md.",
       "owner": true,
       "response": "json",
       "parameters": {
@@ -1280,36 +478,6 @@
                 "maxItems": 3,
                 "type": "array"
               },
-              "merges": {
-                "description": "Provisional people to merge into a person, at most one entry per into person; a source listed twice, or equal to an into, returns 400 work_info_duplicate at its field.",
-                "items": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "into": {
-                      "description": "The person the sources are merged into.",
-                      "format": "int64",
-                      "type": "integer"
-                    },
-                    "sourceIds": {
-                      "description": "Provisional people to merge into into.",
-                      "items": {
-                        "format": "int64",
-                        "type": "integer"
-                      },
-                      "maxItems": 20000,
-                      "minItems": 1,
-                      "type": "array"
-                    }
-                  },
-                  "required": [
-                    "into",
-                    "sourceIds"
-                  ],
-                  "type": "object"
-                },
-                "maxItems": 100,
-                "type": "array"
-              },
               "public": {
                 "description": "True makes the videos public, false private; omit to keep each video's visibility.",
                 "type": "boolean"
@@ -1379,13 +547,7 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
-        {
-          "in": "body",
-          "field": "/merges/*/sourceIds",
-          "kind": ""
-        },
         {
           "in": "body",
           "field": "/smartFolderIds",
@@ -1400,262 +562,6 @@
           "in": "body",
           "field": "/videoIds",
           "kind": ""
-        }
-      ]
-    },
-    {
-      "operationId": "applyWorkInfoFetch",
-      "method": "POST",
-      "path": "/api/videos/{id}/work-info-fetches/{fetchId}/apply",
-      "summary": "Apply selected fetched fields to a video",
-      "description": "Owner-only. Atomically saves selected fields: title as display name, tags as tentative assignments, others merged into work information. After commit, cover uses uploaded-image validation/application; failure preserves the thumbnail and reports skipped invalid. With coverByPage, cover is checked like the other fields but not applied. Invalid values, excess entries and ambiguous people/organizations are skipped. A successful result is consumed. Invalid or rejected tag names are reported in skippedTags without assignment. Optional tags selects fetched names and limits skippedTags to that selection. people, organizations, urls and externalIds append the chosen entries and values, and the linked people's empty profile fields fill from theirs. An empty selection, a field without a value, a role, urls or externalIds in fields, a position or value the result lacks, empty/unknown tag selections, tags without fields containing tags, or cover without a coverIndex among covers return 400 invalid_request. Missing video or mismatched result video returns 404 not_found. Expired/unknown results or plugin replacement, revocation or deletion after fetch return 409 work_info_fetch_stale. These errors write nothing. Emits a video event after commit.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id",
-        "fetchId"
-      ],
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "coverByPage": {
-                "description": "With cover in fields, validate and consume the result for the cover but leave the thumbnail to the page, which uploads its own framing of the cover through uploadThumbnailImage after this call succeeds. Ignored without cover in fields.",
-                "type": "boolean"
-              },
-              "coverIndex": {
-                "description": "The cover that cover applies, a position in the result's covers; required with cover.",
-                "minimum": 0,
-                "type": "integer"
-              },
-              "externalIds": {
-                "description": "Fetched external IDs to append.",
-                "items": {
-                  "additionalProperties": false,
-                  "description": "One identifier from an external source.",
-                  "properties": {
-                    "source": {
-                      "type": "string"
-                    },
-                    "value": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "source",
-                    "value"
-                  ],
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              "fields": {
-                "description": "Whole fields to apply: title, tags, code, description, dates and cover, each with a result value. People and organization roles, urls and externalIds are chosen value by value below.",
-                "items": {
-                  "description": "Fetched fields applicable to the video, in comparison-row order.",
-                  "enum": [
-                    "title",
-                    "tags",
-                    "cover",
-                    "code",
-                    "description",
-                    "dates.release",
-                    "dates.recorded",
-                    "dates.published",
-                    "people.performer",
-                    "people.director",
-                    "people.photographer",
-                    "people.streamer",
-                    "organizations.maker",
-                    "organizations.label",
-                    "urls",
-                    "externalIds"
-                  ],
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "organizations": {
-                "description": "Positions in the result's organizations to link in their roles, each once.",
-                "items": {
-                  "minimum": 0,
-                  "type": "integer"
-                },
-                "type": "array"
-              },
-              "people": {
-                "description": "Positions in the result's people to link in their roles, each once.",
-                "items": {
-                  "minimum": 0,
-                  "type": "integer"
-                },
-                "type": "array"
-              },
-              "samePeople": {
-                "description": "Unnamed performers of the video matched with chosen fetched performers. Each is merged into the person its entry links, in the same transaction, as confirming a face candidate does. An entry not in people or not a performer, or an entry or person named twice, returns 400 invalid_request. A person who is no longer an unnamed performer of the video, or whose entry is skipped, is left as it is; a merge the people's limits refuse is reported in skipped under the entry.",
-                "items": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "at": {
-                      "description": "Position of a fetched performer in the result's people; it must also be in people.",
-                      "minimum": 0,
-                      "type": "integer"
-                    },
-                    "personId": {
-                      "description": "The unnamed performer of the video who is that fetched performer.",
-                      "format": "int64",
-                      "minimum": 1,
-                      "type": "integer"
-                    }
-                  },
-                  "required": [
-                    "at",
-                    "personId"
-                  ],
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              "tags": {
-                "description": "Fetched tag names to attach when fields includes tags: a nonempty subset of result tags using their exact spelling. Omission attaches all fetched tags; an empty subset, unknown name or presence without tags in fields returns 400.",
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "urls": {
-                "description": "Fetched URLs to append.",
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            },
-            "required": [
-              "fields"
-            ],
-            "type": "object"
-          },
-          "fetchId": {
-            "description": "Fetch result ID",
-            "maxLength": 64,
-            "minLength": 1,
-            "type": "string"
-          },
-          "id": {
-            "description": "Video ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "fetchId",
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "video"
-        },
-        {
-          "in": "path",
-          "field": "fetchId",
-          "kind": "workInfoFetch"
-        },
-        {
-          "in": "body",
-          "field": "/samePeople/*/personId",
-          "kind": ""
-        }
-      ]
-    },
-    {
-      "operationId": "approveWorkInfoPlugin",
-      "method": "PUT",
-      "path": "/api/work-info-plugins/{id}/approval",
-      "summary": "Approve the module inspected by the owner",
-      "description": "Owner-only. digest must match the listed module. Missing plugin returns 404 not_found, changed digest returns 409 plugin_changed, and invalid plugins return 409 plugin_unusable; errors write nothing.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "digest": {
-                "description": "Digest observed in the list response.",
-                "type": "string"
-              }
-            },
-            "required": [
-              "digest"
-            ],
-            "type": "object"
-          },
-          "id": {
-            "description": "Work-info plugin ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "workInfoPlugin"
-        }
-      ]
-    },
-    {
-      "operationId": "autoTagVideo",
-      "method": "POST",
-      "path": "/api/videos/{id}/auto-tag",
-      "summary": "Queue auto-tagging for a video",
-      "description": "Requeues even after a completed judgement. Does not queue an in-progress judgement (`queued=false`). No request body; see docs/design-docs/auto-tagging.md.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "id": {
-            "description": "Video ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "video"
         }
       ]
     },
@@ -1711,7 +617,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -1766,7 +671,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -1777,37 +681,6 @@
           "in": "body",
           "field": "/videoIds",
           "kind": ""
-        }
-      ]
-    },
-    {
-      "operationId": "cancelThumbnailEdit",
-      "method": "POST",
-      "path": "/api/thumbnail-edits/{editId}/cancel",
-      "summary": "Cancel the active run",
-      "description": "No body. Cancels the active ComfyUI run and returns cancelled; otherwise returns current state. Does not change the thumbnail. Closed sessions return 404 thumbnail_edit_not_found.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "editId"
-      ],
-      "parameters": {
-        "properties": {
-          "editId": {
-            "description": "Thumbnail-edit session ID",
-            "type": "string"
-          }
-        },
-        "required": [
-          "editId"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "editId",
-          "kind": "thumbnailEdit"
         }
       ]
     },
@@ -1951,7 +824,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -1966,50 +838,11 @@
       ]
     },
     {
-      "operationId": "checkAutoTaggingClassifier",
-      "method": "POST",
-      "path": "/api/auto-tagging/check",
-      "summary": "Test the classifier with one question for auto-tagging",
-      "description": "Asks the current provider one short question and checks for a probability response, regardless of feature enablement. Model loading may take minutes. No body; see docs/design-docs/auto-tagging.md.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
-      "operationId": "checkComfyUI",
-      "method": "POST",
-      "path": "/api/settings/comfyui/check",
-      "summary": "Check the saved ComfyUI connection",
-      "description": "Checks self-hosted GET /system_stats or cloud GET /jobs?limit=1 with X-API-Key, then GET /object_info for required workflow node types and loader model files. Missing requirements return available=false and missing. Failure messages distinguish unreachable, non-ComfyUI, rejected key, unconfigured and missing files. Uses only the saved connection, never a request URL; no body.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
       "operationId": "checkOllama",
       "method": "POST",
       "path": "/api/settings/ollama/check",
       "summary": "Check the saved Ollama connection and model availability",
-      "description": "Uses only GET /api/version, GET /api/tags and, for a saved generation model, POST /api/show, without loading a model or running inference, so usually finishes in seconds. POST /api/auto-tagging/check tests classification. Uses the saved URL, never a request-supplied URL; no body. See docs/design-docs/ai-layer.md.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
-      "operationId": "clearPeople",
-      "method": "DELETE",
-      "path": "/api/people",
-      "summary": "Delete every person and all face data",
-      "description": "Owner-only. Deletes every person, with their names, credits on videos, faces and profiles, and every face appearance and candidate, in one transaction. Videos already analysed for faces are left to be analysed again, and while face recognition is on every video is queued. Smart folders whose rule names a person then match nothing. See docs/design-docs/face-recognition.md.",
+      "description": "Uses only GET /api/version, GET /api/tags and, for a saved generation model, POST /api/show, without loading a model or running inference, so usually finishes in seconds. Uses the saved URL, never a request-supplied URL; no body. See docs/design-docs/ai-layer.md.",
       "owner": true,
       "response": "json",
       "parameters": {
@@ -2029,52 +862,6 @@
         "properties": {},
         "type": "object"
       }
-    },
-    {
-      "operationId": "confirmFaceCandidate",
-      "method": "POST",
-      "path": "/api/people/{id}/face-candidates/{otherId}/confirm",
-      "summary": "Merge a face candidate pair",
-      "description": "Owner-only; no body. Merges otherId into id through the ordinary merge, or id into otherId when only otherId has a canonical name, and returns the merged person; the pair may be stored in either order. When the merged person had no canonical name and holds no external ID, the merge is recorded as a face_merge entry decided by the owner and undoActivityId names it, so undoActivity takes the merge back; a merged person with an external ID is merged without one, since the undo cannot restore the ID. No open pair of these two people returns 404 face_candidate_not_found; merge limits fail as mergePeople does.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id",
-        "otherId"
-      ],
-      "parameters": {
-        "properties": {
-          "id": {
-            "description": "Person ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "otherId": {
-            "description": "ID of the other person of the pair",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "otherId"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "person"
-        },
-        {
-          "in": "path",
-          "field": "otherId",
-          "kind": "person"
-        }
-      ]
     },
     {
       "operationId": "confirmPeerCertificate",
@@ -2114,7 +901,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -2153,52 +939,6 @@
           "in": "path",
           "field": "id",
           "kind": "tag"
-        }
-      ]
-    },
-    {
-      "operationId": "confirmVideoTag",
-      "method": "POST",
-      "path": "/api/videos/{id}/tags/{tagId}/confirm",
-      "summary": "Confirm an auto-assigned tag",
-      "description": "Converts an unconfirmed video tag (`VideoTag.unconfirmed`) to a normal assignment. No request body; see docs/design-docs/auto-tagging.md.",
-      "owner": true,
-      "response": "none",
-      "pathParams": [
-        "id",
-        "tagId"
-      ],
-      "parameters": {
-        "properties": {
-          "id": {
-            "description": "Video ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "tagId": {
-            "description": "Assigned video-tag ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "tagId"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "video"
-        },
-        {
-          "in": "path",
-          "field": "tagId",
-          "kind": "videoTag"
         }
       ]
     },
@@ -2269,8 +1009,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "createApiToken",
@@ -2302,8 +1041,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "createAssistantTurn",
@@ -2402,7 +1140,7 @@
                           "type": "integer"
                         },
                         "kind": {
-                          "description": "activity is an activity entry, named by its subject; faceAppearance is a face appearance, named by its video's title.",
+                          "description": "activity is an activity entry, named by its subject.",
                           "enum": [
                             "video",
                             "tag",
@@ -2413,8 +1151,7 @@
                             "group",
                             "smartFolder",
                             "folderRoot",
-                            "activity",
-                            "faceAppearance"
+                            "activity"
                           ],
                           "type": "string"
                         },
@@ -2552,7 +1289,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -2627,7 +1363,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -2669,8 +1404,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "createOrganization",
@@ -2851,7 +1585,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -3039,7 +1772,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -3079,8 +1811,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "createSmartFolder",
@@ -3213,7 +1944,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -3250,8 +1980,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "createTagKind",
@@ -3282,15 +2011,14 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "createVirtualVideo",
       "method": "POST",
       "path": "/api/virtual-videos",
       "summary": "Create a virtual video",
-      "description": "Owner-only. Creates a video with no file from a title, a link or both. The title follows the display-name rules; without a url it must not be empty after trimming, and an empty or whitespace-only title returns 400 invalid_title. A url must be an http or https URL of at most 2048 characters, or 400 invalid_request with field url; the video then holds it as its link, takes it as its title when none is given, and starts a fetch by link that fills the empty fields after the response (linkFetch running). Returns the GET detail shape with virtual=true. Emits a library change after commit, and a video event when the fetch ends.",
+      "description": "Owner-only. Creates a video with no file from a title, a link or both. The title follows the display-name rules; without a url it must not be empty after trimming, and an empty or whitespace-only title returns 400 invalid_title. A url must be an http or https URL of at most 2048 characters, or 400 invalid_request with field url; the video then holds it as its link, takes it as its title when none is given. Nothing is read from the link. Returns the GET detail shape with virtual=true. Emits a library change after commit.",
       "owner": true,
       "response": "json",
       "parameters": {
@@ -3304,7 +2032,7 @@
                 "type": "string"
               },
               "url": {
-                "description": "The video's link, http or https, at most 2048 characters; its fetch fills the empty fields.",
+                "description": "The video's link, http or https, at most 2048 characters.",
                 "type": "string"
               }
             },
@@ -3316,8 +2044,57 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
+    },
+    {
+      "operationId": "createWebhook",
+      "method": "POST",
+      "path": "/api/webhooks",
+      "summary": "Register a webhook receiver",
+      "description": "Owner-only. VVMDM posts the chosen video events to the URL, signed as Standard Webhooks defines. The receiver is told only what changes after it is registered. The signing key appears only in this response. Invalid values return 400 invalid_request with webhook_url_invalid, webhook_events_invalid or webhook_secret_invalid.",
+      "owner": true,
+      "response": "json",
+      "secret": true,
+      "parameters": {
+        "properties": {
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "events": {
+                "items": {
+                  "description": "A video entered the external API's video list, changed there or left it. An update is an edit of the display name, tags, visibility, thumbnail or work information, or new content of the same video.",
+                  "enum": [
+                    "video.added",
+                    "video.updated",
+                    "video.removed"
+                  ],
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "secret": {
+                "description": "Signing key: whsec_ followed by 24 to 64 bytes in base64. Generated when absent or empty.",
+                "type": "string"
+              },
+              "url": {
+                "description": "An http or https URL of at most 2048 characters without user information or a fragment; a LAN address is allowed.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "url",
+              "events"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      },
+      "body": true
     },
     {
       "operationId": "deleteApiToken",
@@ -3391,7 +2168,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -3790,11 +2566,11 @@
       ]
     },
     {
-      "operationId": "deleteWorkInfoPlugin",
+      "operationId": "deleteWebhook",
       "method": "DELETE",
-      "path": "/api/work-info-plugins/{id}",
-      "summary": "Delete a work-info plugin",
-      "description": "Owner-only; also deletes settings. Missing plugins return 404 not_found; the bundled plugin returns 409 plugin_builtin.",
+      "path": "/api/webhooks/{id}",
+      "summary": "Delete a webhook receiver",
+      "description": "Owner-only. Its waiting notices are dropped. Unknown IDs also return 204.",
       "owner": true,
       "response": "none",
       "pathParams": [
@@ -3803,7 +2579,7 @@
       "parameters": {
         "properties": {
           "id": {
-            "description": "Work-info plugin ID",
+            "description": "Webhook receiver ID",
             "format": "int64",
             "minimum": 1,
             "type": "integer"
@@ -3818,7 +2594,7 @@
         {
           "in": "path",
           "field": "id",
-          "kind": "workInfoPlugin"
+          "kind": "webhook"
         }
       ]
     },
@@ -3862,89 +2638,11 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
           "field": "id",
           "kind": "tag"
-        }
-      ]
-    },
-    {
-      "operationId": "discardThumbnailEdit",
-      "method": "DELETE",
-      "path": "/api/thumbnail-edits/{editId}",
-      "summary": "Discard a thumbnail-edit session",
-      "description": "Cancels any active ComfyUI run before discarding the session. Returns 204 even for closed or missing sessions; does not change the thumbnail. Called on discard and page exit.",
-      "owner": true,
-      "response": "none",
-      "pathParams": [
-        "editId"
-      ],
-      "parameters": {
-        "properties": {
-          "editId": {
-            "description": "Thumbnail-edit session ID",
-            "type": "string"
-          }
-        },
-        "required": [
-          "editId"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "editId",
-          "kind": "thumbnailEdit"
-        }
-      ]
-    },
-    {
-      "operationId": "dismissFaceCandidate",
-      "method": "POST",
-      "path": "/api/people/{id}/face-candidates/{otherId}/dismiss",
-      "summary": "Dismiss a face candidate pair",
-      "description": "Owner-only; no body. Marks the open pair of id and otherId, in either order, dismissed; a later analysis or face image never offers it again. No open pair of these two people returns 404 face_candidate_not_found.",
-      "owner": true,
-      "response": "none",
-      "pathParams": [
-        "id",
-        "otherId"
-      ],
-      "parameters": {
-        "properties": {
-          "id": {
-            "description": "Person ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "otherId": {
-            "description": "ID of the other person of the pair",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "otherId"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "person"
-        },
-        {
-          "in": "path",
-          "field": "otherId",
-          "kind": "person"
         }
       ]
     },
@@ -3984,7 +2682,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -4025,19 +2722,6 @@
           "kind": "group"
         }
       ]
-    },
-    {
-      "operationId": "downloadFaceRuntime",
-      "method": "POST",
-      "path": "/api/face-recognition/download",
-      "summary": "Download the face runtime and the recognizer's model again",
-      "description": "Owner-only; no body. Downloads what is absent or does not match its hash, after a failure for example, and returns 202 with the settings. While off returns 409 face_recognition_off; where no runtime is published returns 409 face_recognition_unsupported.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
     },
     {
       "operationId": "executeAssistantProposal",
@@ -4082,142 +2766,11 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
           "field": "id",
           "kind": "assistantProposal"
-        }
-      ]
-    },
-    {
-      "operationId": "fetchPersonWithPlugin",
-      "method": "POST",
-      "path": "/api/people/{id}/plugin-fetches",
-      "summary": "Fetch a person's information with a person plugin",
-      "description": "Owner-only. Runs approved person plugin pluginId's fetch once and retains the result in memory for ten minutes without changing the person. source and id come together, from a search candidate; link fetches by that link and returns 400 person_link_unsupported before running when its host matches none of the plugin's domains. With neither, VV sends the person's first stored external ID, in (source, value) order, whose source the plugin declares; without one, the person's only link the plugin handles, after keeping once links that differ only in scheme, host case or a trailing slash; it returns 409 person_link_ambiguous with the choices in links when several remain, and 409 person_external_id_missing when there is no such ID or link, both before running. For a person of the paired node, this node's plugin runs and the peer gives the person's IDs and links; the result's images and apply are answered here too. Missing person returns 404 person_not_found; missing plugin 404 not_found; a work-info plugin 409 plugin_kind_mismatch; only one of source and id, an undeclared source, an id outside 1–200 characters after trimming, a link that is not an http or https URL, link with source or id, or a link the plugin no longer handles when it runs 400 invalid_request. See Run failures in docs/design-docs/work-info-plugins.md.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "id": {
-                "description": "A search candidate's id; requires source and excludes link.",
-                "type": "string"
-              },
-              "link": {
-                "description": "An http or https link to fetch by, the person's or one the owner typed; excludes source and id. Its host must be one of the plugin's domains or end with a dot and one of them.",
-                "type": "string"
-              },
-              "pluginId": {
-                "format": "int64",
-                "type": "integer"
-              },
-              "source": {
-                "description": "A search candidate's source; requires id and excludes link.",
-                "type": "string"
-              }
-            },
-            "required": [
-              "pluginId"
-            ],
-            "type": "object"
-          },
-          "id": {
-            "description": "Person ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "person"
-        },
-        {
-          "in": "body",
-          "field": "/pluginId",
-          "kind": ""
-        }
-      ]
-    },
-    {
-      "operationId": "fetchWorkInfo",
-      "method": "POST",
-      "path": "/api/videos/{id}/work-info-fetches",
-      "summary": "Fetch video work information with a plugin",
-      "description": "Owner-only. Runs approved pluginId fetch once with a trimmed 1–200 character id from search or owner input, or with a link. Even URL-shaped IDs are passed unchanged; VV does not fetch them as URLs. A link must be an http or https URL (else 400 invalid_request) that one of the plugin's domains matches (else 400 work_info_link_unsupported), checked before the plugin runs; both or neither of id and link is 400 invalid_request. Retains the result in memory for ten minutes and returns 201 without changing the video. Missing/invalid id returns 400 invalid_request. Includes title only if it passes display-name rules. People and organizations carry their fetch-time match. Missing video returns 404 not_found; a person plugin returns 409 plugin_kind_mismatch; undeclared fetch returns 409 operation_unsupported. See Run failures in docs/design-docs/work-info-plugins.md.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "description": "Exactly one of id and link.",
-            "properties": {
-              "id": {
-                "description": "Work ID, such as a product code: 1-200 characters after trimming. Even URL-shaped values pass unchanged as IDs; the plugin builds request URLs.",
-                "type": "string"
-              },
-              "link": {
-                "description": "An http or https link one of the plugin's domains matches; the plugin fetches by url.",
-                "type": "string"
-              },
-              "pluginId": {
-                "description": "Approved plugin.",
-                "format": "int64",
-                "type": "integer"
-              }
-            },
-            "required": [
-              "pluginId"
-            ],
-            "type": "object"
-          },
-          "id": {
-            "description": "Video ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "video"
-        },
-        {
-          "in": "body",
-          "field": "/pluginId",
-          "kind": ""
         }
       ]
     },
@@ -4529,19 +3082,6 @@
       }
     },
     {
-      "operationId": "getAutoTaggingSettings",
-      "method": "GET",
-      "path": "/api/settings/auto-tagging",
-      "summary": "Return auto-tagging settings and queue counts",
-      "description": "Includes enablement (off by default), automatic classification after import and two probability thresholds. Connection settings live at /api/settings/ollama; see docs/design-docs/ai-layer.md.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
       "operationId": "getBackgroundWork",
       "method": "GET",
       "path": "/api/background",
@@ -4555,70 +3095,11 @@
       }
     },
     {
-      "operationId": "getComfyUISettings",
-      "method": "GET",
-      "path": "/api/settings/comfyui",
-      "summary": "Return the ComfyUI connection",
-      "description": "Connection for thumbnail editing, either self-hosted or Comfy Cloud, stored separately from the feature. Never returns the API key; apiKeySet indicates presence. Unconfigured connections return 200 without provider. Uses Cache-Control: no-store; see docs/design-docs/ai-layer.md.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
       "operationId": "getCurrentScan",
       "method": "GET",
       "path": "/api/scans/current",
       "summary": "Return the latest scan state",
       "description": "Returns the active scan if any, otherwise the most recently completed scan",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
-      "operationId": "getFaceAppearanceCrop",
-      "method": "GET",
-      "path": "/api/face-appearances/{id}/crop",
-      "summary": "Return a face appearance's crop",
-      "description": "Owner-only. Returns the appearance's face crop as JPEG with `Cache-Control: private, max-age=86400`, since a crop is never rewritten and a new appearance gets a new ID. A missing appearance, one whose person was deleted, or one without a crop returns 404 not_found.",
-      "owner": true,
-      "response": "image",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "id": {
-            "description": "Face appearance ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": ""
-        }
-      ]
-    },
-    {
-      "operationId": "getFaceRecognitionSettings",
-      "method": "GET",
-      "path": "/api/settings/face-recognition",
-      "summary": "Return face recognition settings, the runtime state and queue counts",
-      "description": "Owner-only. The runtime state is read from the files under the data folder and the running download, never stored; while downloading, poll this resource for the progress. See docs/design-docs/face-recognition.md.",
       "owner": true,
       "response": "json",
       "parameters": {
@@ -4837,7 +3318,7 @@
       "method": "GET",
       "path": "/api/settings/ollama",
       "summary": "Return the Ollama connection",
-      "description": "Ollama base URL and model for the Clef classifier, stored separately from feature settings such as auto-tagging. Returns defaults when unset; see docs/design-docs/ai-layer.md.",
+      "description": "Ollama base URL and model for the Clef classifier, stored separately from feature settings such as duplicate judging. Returns defaults when unset; see docs/design-docs/ai-layer.md.",
       "owner": true,
       "response": "json",
       "parameters": {
@@ -5057,59 +3538,6 @@
       ]
     },
     {
-      "operationId": "getPersonPluginFetchImage",
-      "method": "GET",
-      "path": "/api/people/{id}/plugin-fetches/{fetchId}/images/{index}",
-      "summary": "Return one of a person fetch's images",
-      "description": "Owner-only. Returns the image at index among those VV fetched from the plugin's URLs and kept with the result. Missing, expired or another person's results return 404 not_found; an index outside the kept images returns 404 person_image_not_found. Uses Cache-Control: no-store.",
-      "owner": true,
-      "response": "image",
-      "pathParams": [
-        "id",
-        "fetchId",
-        "index"
-      ],
-      "parameters": {
-        "properties": {
-          "fetchId": {
-            "description": "Fetch result ID",
-            "maxLength": 64,
-            "minLength": 1,
-            "type": "string"
-          },
-          "id": {
-            "description": "Person ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "index": {
-            "description": "Zero-based index among the kept images",
-            "minimum": 0,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "fetchId",
-          "index"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "person"
-        },
-        {
-          "in": "path",
-          "field": "fetchId",
-          "kind": "workInfoFetch"
-        }
-      ]
-    },
-    {
       "operationId": "getPlaylist",
       "method": "GET",
       "path": "/api/playlists/{id}",
@@ -5196,20 +3624,6 @@
           "kind": "playlist"
         }
       ]
-    },
-    {
-      "operationId": "getPluginProxySettings",
-      "method": "GET",
-      "path": "/api/settings/plugin-proxy",
-      "summary": "Return the work-info plugin proxy URL",
-      "description": "Returns the saved URL or an empty string for no proxy. Available on all builds, unlike /api/settings/network.",
-      "owner": true,
-      "response": "json",
-      "secret": true,
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
     },
     {
       "operationId": "getRelatedVideos",
@@ -5432,112 +3846,6 @@
       }
     },
     {
-      "operationId": "getThumbnailEdit",
-      "method": "GET",
-      "path": "/api/thumbnail-edits/{editId}",
-      "summary": "Return the thumbnail-edit session state",
-      "description": "Polls ComfyUI for an active run and retrieves successful output before responding. Reads renew the session heartbeat; five minutes without a read cancels and closes it. Runs exceeding ten minutes after submission are cancelled and marked failed/timed_out. Closed sessions return 404 thumbnail_edit_not_found. Uses Cache-Control: no-store.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "editId"
-      ],
-      "parameters": {
-        "properties": {
-          "editId": {
-            "description": "Thumbnail-edit session ID",
-            "type": "string"
-          }
-        },
-        "required": [
-          "editId"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "editId",
-          "kind": "thumbnailEdit"
-        }
-      ]
-    },
-    {
-      "operationId": "getThumbnailEditFrame",
-      "method": "GET",
-      "path": "/api/thumbnail-edits/{editId}/frame",
-      "summary": "Return the editing frame as PNG",
-      "description": "Returns the starting frame at ThumbnailEdit.frameWidth/frameHeight, the dimensions required for masks. Reads renew the heartbeat. Closed sessions return 404 thumbnail_edit_not_found. Uses Cache-Control: no-store.",
-      "owner": true,
-      "response": "image",
-      "pathParams": [
-        "editId"
-      ],
-      "parameters": {
-        "properties": {
-          "editId": {
-            "description": "Thumbnail-edit session ID",
-            "type": "string"
-          }
-        },
-        "required": [
-          "editId"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "editId",
-          "kind": "thumbnailEdit"
-        }
-      ]
-    },
-    {
-      "operationId": "getThumbnailEditReadiness",
-      "method": "GET",
-      "path": "/api/thumbnail-edits/readiness",
-      "summary": "Return thumbnail-edit readiness",
-      "description": "Used by the video page to enable editing. connection means a saved ComfyUI connection exists, not that its connection test passed.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
-      "operationId": "getThumbnailEditResult",
-      "method": "GET",
-      "path": "/api/thumbnail-edits/{editId}/result",
-      "summary": "Return the successful run's output image",
-      "description": "Returns the original ComfyUI output before fitting it to the video's aspect ratio. Without a successful run returns 409 thumbnail_edit_no_result; closed sessions return 404 thumbnail_edit_not_found. Uses Cache-Control: no-store.",
-      "owner": true,
-      "response": "image",
-      "pathParams": [
-        "editId"
-      ],
-      "parameters": {
-        "properties": {
-          "editId": {
-            "description": "Thumbnail-edit session ID",
-            "type": "string"
-          }
-        },
-        "required": [
-          "editId"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "editId",
-          "kind": "thumbnailEdit"
-        }
-      ]
-    },
-    {
       "operationId": "getTranscodeStart",
       "method": "GET",
       "path": "/api/videos/{id}/transcode-start",
@@ -5666,7 +3974,7 @@
       "method": "GET",
       "path": "/api/videos/{id}/frame",
       "summary": "Return a frame of the video",
-      "description": "Owner-only. Extracts positionMs as PNG with the long edge capped at maxEdge px (2048 when left out), never enlarged, for framing a person's face from a video, which the page crops and sends as the person's face, and for an image search's matched frames. A position outside the video returns 400 thumbnail_position_out_of_range, an unreadable file 404 file_unavailable, and a position without a decodable frame 409 thumbnail_frame_unavailable.",
+      "description": "Owner-only. Extracts positionMs as PNG with the long edge capped at maxEdge px (2048 when left out), never enlarged, for an image search's matched frames. A position outside the video returns 400 thumbnail_position_out_of_range, an unreadable file 404 file_unavailable, and a position without a decodable frame 409 thumbnail_frame_unavailable.",
       "owner": true,
       "response": "image",
       "pathParams": [
@@ -5959,145 +4267,6 @@
       ]
     },
     {
-      "operationId": "getWorkInfoFetchCover",
-      "method": "GET",
-      "path": "/api/videos/{id}/work-info-fetches/{fetchId}/covers/{index}",
-      "summary": "Return one of the fetched cover images",
-      "description": "Owner-only. Returns the cover at index among those VV fetched from the plugin's URLs and retained with the result, keeping the browser from contacting external sites. Missing, expired or mismatched-video results, or an index outside covers, return 404 not_found. Uses Cache-Control: no-store.",
-      "owner": true,
-      "response": "image",
-      "pathParams": [
-        "id",
-        "fetchId",
-        "index"
-      ],
-      "parameters": {
-        "properties": {
-          "fetchId": {
-            "description": "Fetch result ID",
-            "maxLength": 64,
-            "minLength": 1,
-            "type": "string"
-          },
-          "id": {
-            "description": "Video ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "index": {
-            "description": "Position in the result's covers",
-            "minimum": 0,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "fetchId",
-          "index"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "video"
-        },
-        {
-          "in": "path",
-          "field": "fetchId",
-          "kind": "workInfoFetch"
-        }
-      ]
-    },
-    {
-      "operationId": "getWorkInfoFetchPersonImage",
-      "method": "GET",
-      "path": "/api/videos/{id}/work-info-fetches/{fetchId}/people/{index}/image",
-      "summary": "Return a fetched person's image",
-      "description": "Owner-only. Returns the image VV fetched for the person at index in the result's people, kept with the result like the cover. Missing, expired or mismatched-video results return 404 not_found; an index without a kept image, or outside people, returns 404 person_image_not_found. Uses Cache-Control: no-store.",
-      "owner": true,
-      "response": "image",
-      "pathParams": [
-        "id",
-        "fetchId",
-        "index"
-      ],
-      "parameters": {
-        "properties": {
-          "fetchId": {
-            "description": "Fetch result ID",
-            "maxLength": 64,
-            "minLength": 1,
-            "type": "string"
-          },
-          "id": {
-            "description": "Video ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "index": {
-            "description": "Position in the result's people",
-            "minimum": 0,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "fetchId",
-          "index"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "video"
-        },
-        {
-          "in": "path",
-          "field": "fetchId",
-          "kind": "workInfoFetch"
-        }
-      ]
-    },
-    {
-      "operationId": "getWorkInfoPluginLastRun",
-      "method": "GET",
-      "path": "/api/work-info-plugins/{id}/last-run",
-      "summary": "Read stderr from the latest work-info plugin run",
-      "description": "Owner-only. Returns the first 64 KiB of the current module's latest stderr, replacing that run's secret-setting values with [secret]. No retained run returns {}. Replaced modules show only subsequent runs. Missing plugins return 404 not_found.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "id": {
-            "description": "Work-info plugin ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "workInfoPlugin"
-        }
-      ]
-    },
-    {
       "operationId": "issuePairingCode",
       "method": "POST",
       "path": "/api/peer/code",
@@ -6171,13 +4340,11 @@
                 "import",
                 "scan",
                 "duplicate_check",
-                "auto_tagging",
                 "work_info",
                 "tags",
                 "versions",
                 "media_folders",
                 "organize",
-                "face_recognition",
                 "assistant"
               ],
               "type": "string"
@@ -6340,39 +4507,6 @@
         },
         "type": "object"
       }
-    },
-    {
-      "operationId": "listFaceCandidates",
-      "method": "GET",
-      "path": "/api/people/{id}/face-candidates",
-      "summary": "List a person's face candidates",
-      "description": "Owner-only. Open (not dismissed) face candidate pairs the person takes part in, and the people the live ranking of listSimilarPeople puts at or over the recognizer's Candidate threshold when one of the two is provisional and no pair row exists, highest similarity first, each as the other person; confirming or dismissing such a person stores the pair first. Missing person returns 404 person_not_found.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "id": {
-            "description": "Person ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "person"
-        }
-      ]
     },
     {
       "operationId": "listFolderVideos",
@@ -7071,7 +5205,7 @@
       "method": "GET",
       "path": "/api/organizations",
       "summary": "List organizations",
-      "description": "Owner-only. q substring-matches any of the names, ordered by sort. limit enables pagination with nextCursor; otherwise returns all matches. favorite keeps favorite organizations; provisional returns 400 invalid_request.",
+      "description": "Owner-only. q substring-matches any of the names, ordered by sort. limit enables pagination with nextCursor; otherwise returns all matches. favorite keeps favorite organizations.",
       "owner": true,
       "response": "json",
       "query": [
@@ -7094,10 +5228,6 @@
         {
           "name": "favorite",
           "explode": true
-        },
-        {
-          "name": "provisional",
-          "explode": true
         }
       ],
       "parameters": {
@@ -7116,10 +5246,6 @@
             "maximum": 200,
             "minimum": 1,
             "type": "integer"
-          },
-          "provisional": {
-            "description": "People only: true keeps provisional people (no canonical name), false keeps named people; omit for both. Combined with q and favorite by AND, and total counts the matches. Any value on an organization list returns 400 invalid_request.",
-            "type": "boolean"
           },
           "q": {
             "description": "Normalized, trimmed query; nonempty queries substring-match any of the names",
@@ -7193,7 +5319,7 @@
       "method": "GET",
       "path": "/api/people",
       "summary": "List people",
-      "description": "Owner-only. q substring-matches any of the names, ordered by sort. limit enables pagination with nextCursor; otherwise returns all matches. favorite=true keeps only favorite people, and provisional keeps only provisional or only named people. Provisional people follow every named person in natural-name order, including as the tie-break of the other sorts.",
+      "description": "Owner-only. q substring-matches any of the names, ordered by sort. limit enables pagination with nextCursor; otherwise returns all matches. favorite=true keeps only favorite people. Provisional people follow every named person in natural-name order, including as the tie-break of the other sorts.",
       "owner": true,
       "response": "json",
       "query": [
@@ -7216,10 +5342,6 @@
         {
           "name": "favorite",
           "explode": true
-        },
-        {
-          "name": "provisional",
-          "explode": true
         }
       ],
       "parameters": {
@@ -7238,10 +5360,6 @@
             "maximum": 200,
             "minimum": 1,
             "type": "integer"
-          },
-          "provisional": {
-            "description": "People only: true keeps provisional people (no canonical name), false keeps named people; omit for both. Combined with q and favorite by AND, and total counts the matches. Any value on an organization list returns 400 invalid_request.",
-            "type": "boolean"
           },
           "q": {
             "description": "Normalized, trimmed query; nonempty queries substring-match any of the names",
@@ -7265,72 +5383,6 @@
         },
         "type": "object"
       }
-    },
-    {
-      "operationId": "listPersonAppearances",
-      "method": "GET",
-      "path": "/api/people/{id}/appearances",
-      "summary": "List a person's face appearances",
-      "description": "Owner-only. The person's appearances that are not dropped. sort newest (default) puts the newest video (by added time) first, then by descending appearance ID; appearances whose content key no video has follow every appearance with a video. sort leastSimilar puts the appearances least like the person's other faces first, then any that cannot be compared in the newest order; sort mostSimilar puts the most alike first, with the same tail. Each appearance carries its similarity when it can be compared. limit enables pagination with nextCursor; otherwise returns all. Missing person returns 404 person_not_found; an unreadable cursor, or one from another sort, returns 400 invalid_request with reason invalid_cursor.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "query": [
-        {
-          "name": "sort",
-          "explode": true
-        },
-        {
-          "name": "cursor",
-          "explode": true
-        },
-        {
-          "name": "limit",
-          "explode": true
-        }
-      ],
-      "parameters": {
-        "properties": {
-          "cursor": {
-            "description": "Opaque nextCursor from the previous response; ignored without limit",
-            "type": "string"
-          },
-          "id": {
-            "description": "Person ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "limit": {
-            "description": "Page size; omit for all appearances without nextCursor",
-            "maximum": 200,
-            "minimum": 1,
-            "type": "integer"
-          },
-          "sort": {
-            "description": "newest (default), leastSimilar or mostSimilar",
-            "enum": [
-              "newest",
-              "leastSimilar",
-              "mostSimilar"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "person"
-        }
-      ]
     },
     {
       "operationId": "listPlaylists",
@@ -7414,70 +5466,6 @@
         "properties": {},
         "type": "object"
       }
-    },
-    {
-      "operationId": "listSimilarPeople",
-      "method": "GET",
-      "path": "/api/people/{id}/similar-people",
-      "summary": "List people whose faces look like some of a person's faces",
-      "description": "Owner-only. Ranks the other people by how close their faces are to the mean of the listed appearances of id, or of all of its appearances without appearanceId: each person is compared by the face image's vector and by the mean of their faces in videos, whichever is closer, most similar first. Each item carries the face count, up to four appearances with a crop and the title of the first appearance's video, so unnamed people can be told apart. Appearances id lacks are ignored; with none left the list is empty. Missing person returns 404 person_not_found.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "query": [
-        {
-          "name": "appearanceId",
-          "explode": true
-        },
-        {
-          "name": "limit",
-          "explode": true
-        }
-      ],
-      "parameters": {
-        "properties": {
-          "appearanceId": {
-            "description": "Appearances of the person to compare; repeat for several",
-            "items": {
-              "format": "int64",
-              "minimum": 1,
-              "type": "integer"
-            },
-            "maxItems": 200,
-            "type": "array"
-          },
-          "id": {
-            "description": "Person ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "limit": {
-            "description": "At most this many people; default 8",
-            "maximum": 50,
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "person"
-        },
-        {
-          "in": "path",
-          "field": "appearanceId",
-          "kind": ""
-        }
-      ]
     },
     {
       "operationId": "listSmartFolderCards",
@@ -7754,39 +5742,6 @@
         "properties": {},
         "type": "object"
       }
-    },
-    {
-      "operationId": "listVideoFaceAppearances",
-      "method": "GET",
-      "path": "/api/videos/{id}/face-appearances",
-      "summary": "List the people face recognition found in a video",
-      "description": "Owner-only. analysed is true once the face analysis of the video's content key is done; while it is queued or running, after a failure, and without an analysis it is false and items is empty. items are the content key's appearances that are not dropped and whose person still exists, in order of their first span's start, then by appearance ID. A missing video returns 404 video_not_found.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "id": {
-            "description": "Video ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "video"
-        }
-      ]
     },
     {
       "operationId": "listVideoGroupMembers",
@@ -8318,69 +6273,11 @@
       }
     },
     {
-      "operationId": "listWorkInfoFillTargets",
-      "method": "POST",
-      "path": "/api/work-info-fill-targets",
-      "summary": "List the videos a selection fill searches for",
-      "description": "Owner-only. Resolves videoIds plus the current member videos of smartFolderIds under the same 1–20,000 distinct-video limit as updateVideoTags and returns, in request order, the first video of each user-data key with its title and the words a fill searches with: the key's work code, or the title without one. With read VVMDMs' videos or smart folders in the selection, this node's targets come first, then each link's in slot order in their remote ids; a link that does not answer returns 503 with peer_unreachable.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "smartFolderIds": {
-                "description": "Smart-folder IDs resolved at request time to their current member videos and added to videoIds, as in VideoTagsSummaryRequest. Missing folders are ignored.",
-                "items": {
-                  "format": "int64",
-                  "type": "integer"
-                },
-                "maxItems": 20000,
-                "type": "array"
-              },
-              "videoIds": {
-                "description": "Video IDs to fill. May be empty when smartFolderIds is not.",
-                "items": {
-                  "format": "int64",
-                  "type": "integer"
-                },
-                "maxItems": 20000,
-                "type": "array"
-              }
-            },
-            "required": [
-              "videoIds"
-            ],
-            "type": "object"
-          }
-        },
-        "required": [
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "body",
-          "field": "/smartFolderIds",
-          "kind": ""
-        },
-        {
-          "in": "body",
-          "field": "/videoIds",
-          "kind": ""
-        }
-      ]
-    },
-    {
-      "operationId": "listWorkInfoPlugins",
+      "operationId": "listWebhooks",
       "method": "GET",
-      "path": "/api/work-info-plugins",
-      "summary": "List work-info plugins",
-      "description": "Owner-only. Lists work-info and person plugins together, told apart by kind; sorts by name then filename, placing unreadable names last. Secret settings return only set, not values. Plugin changes emit no events; settings and video pages refetch the list.",
+      "path": "/api/webhooks",
+      "summary": "List the webhook receivers",
+      "description": "Oldest first, without the signing keys. Requires an owner session and ignores Bearer credentials.",
       "owner": true,
       "response": "json",
       "parameters": {
@@ -8424,8 +6321,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "logout",
@@ -8474,152 +6370,6 @@
       ]
     },
     {
-      "operationId": "matchPeerCredits",
-      "method": "POST",
-      "path": "/api/peer/credit-matches",
-      "summary": "Match fetched people or organizations against this node's",
-      "description": "Called by the peer with its credential, never by the screens; any other caller gets 404. Matches each entry as a work-info fetch of this node would, by external ID first, then by any of the folded names, and returns the matches in entry order with this node's ids. The peer shows them while its owner chooses what to apply to a video of this node. See docs/design-docs/peer-library.md.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "entries": {
-                "items": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "externalIds": {
-                      "items": {
-                        "additionalProperties": false,
-                        "description": "One identifier from an external source.",
-                        "properties": {
-                          "source": {
-                            "type": "string"
-                          },
-                          "value": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "source",
-                          "value"
-                        ],
-                        "type": "object"
-                      },
-                      "type": "array"
-                    },
-                    "name": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "name",
-                    "externalIds"
-                  ],
-                  "type": "object"
-                },
-                "maxItems": 200,
-                "type": "array"
-              },
-              "kind": {
-                "enum": [
-                  "person",
-                  "organization"
-                ],
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind",
-              "entries"
-            ],
-            "type": "object"
-          }
-        },
-        "required": [
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json"
-    },
-    {
-      "operationId": "matchProvisionalPeople",
-      "method": "POST",
-      "path": "/api/video-edits/provisional-matches",
-      "summary": "Tell which provisional performers of selected videos are which added people",
-      "description": "Owner-only. Resolves videoIds plus the current member videos of smartFolderIds as summarizeVideoEdits does, reading this node's videos only. Lists each provisional person credited as a performer of a resolved video: alone is true when the person is the only provisional performer of at least one of those videos, coPerformers lists the other provisional performers they share a video with, and similarTo lists the personIds whose face, or the mean of whose faces in videos, reaches the recognizer's merge threshold against the mean of the provisional person's faces, most similar first, leaving out the person themself and a pair the owner dismissed; personIds may list the provisional performers themselves, so the editor can follow one face to another. Items are in ID order. Missing personIds are ignored. Uses `Cache-Control: no-store`. See docs/design-docs/bulk-editing.md.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "personIds": {
-                "description": "The people being added, whose faces similarTo compares.",
-                "items": {
-                  "format": "int64",
-                  "type": "integer"
-                },
-                "maxItems": 100,
-                "type": "array"
-              },
-              "smartFolderIds": {
-                "description": "Smart-folder IDs resolved to their current member videos, as in VideoEditRequest.",
-                "items": {
-                  "format": "int64",
-                  "type": "integer"
-                },
-                "maxItems": 20000,
-                "type": "array"
-              },
-              "videoIds": {
-                "description": "Video IDs to read. May be empty when smartFolderIds is not.",
-                "items": {
-                  "format": "int64",
-                  "type": "integer"
-                },
-                "maxItems": 20000,
-                "type": "array"
-              }
-            },
-            "required": [
-              "videoIds",
-              "personIds"
-            ],
-            "type": "object"
-          }
-        },
-        "required": [
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "body",
-          "field": "/personIds",
-          "kind": ""
-        },
-        {
-          "in": "body",
-          "field": "/smartFolderIds",
-          "kind": ""
-        },
-        {
-          "in": "body",
-          "field": "/videoIds",
-          "kind": ""
-        }
-      ]
-    },
-    {
       "operationId": "mergeOrganizations",
       "method": "POST",
       "path": "/api/organizations/{id}/merge",
@@ -8663,7 +6413,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -8721,7 +6470,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -8781,7 +6529,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -8846,7 +6593,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -8857,102 +6603,6 @@
           "in": "body",
           "field": "/videoId",
           "kind": ""
-        }
-      ]
-    },
-    {
-      "operationId": "moveFaceAppearances",
-      "method": "POST",
-      "path": "/api/people/{id}/appearances/move",
-      "summary": "Move face appearances to another person",
-      "description": "Owner-only. For \"Move to person\": in one transaction moves the listed appearances of id to targetId, with each video's performer credit of id unless another appearance of id in the same work still links it; a target already credited keeps its own credit, and the response's restoreCredits lists those works with the position id's credit had. Passing them back as restoreCredits with the reverse move (Undo) keeps the original target's credit in those works and puts id's back at its position. Returns the target and restoreCredits. A provisional id left with no credit and no face that is not dropped, and holding no external ID, is merged into targetId as a face_merge entry decided by the owner, which undoActivityId names; Undo takes that merge back before the reverse move. Missing person or target returns 404 person_not_found; targetId equal to id returns 400 invalid_request; any appearance that is dropped or linked to another person returns 404 face_appearance_not_found and moves none.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "appearanceIds": {
-                "items": {
-                  "format": "int64",
-                  "minimum": 1,
-                  "type": "integer"
-                },
-                "maxItems": 200,
-                "minItems": 1,
-                "type": "array",
-                "uniqueItems": true
-              },
-              "restoreCredits": {
-                "description": "The restoreCredits of the move this request undoes.",
-                "items": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "position": {
-                      "description": "The position the credit had among the work's performers.",
-                      "minimum": 0,
-                      "type": "integer"
-                    },
-                    "workKey": {
-                      "description": "An opaque key of the work.",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "workKey",
-                    "position"
-                  ],
-                  "type": "object"
-                },
-                "maxItems": 200,
-                "type": "array"
-              },
-              "targetId": {
-                "format": "int64",
-                "minimum": 1,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "appearanceIds",
-              "targetId"
-            ],
-            "type": "object"
-          },
-          "id": {
-            "description": "Person ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "person"
-        },
-        {
-          "in": "body",
-          "field": "/appearanceIds",
-          "kind": "faceAppearance"
-        },
-        {
-          "in": "body",
-          "field": "/targetId",
-          "kind": "person"
         }
       ]
     },
@@ -9002,7 +6652,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -9068,7 +6717,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -9133,7 +6781,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -9222,7 +6869,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -9297,7 +6943,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -9372,7 +7017,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -9446,7 +7090,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -9502,7 +7145,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -9545,8 +7187,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "pairPeer",
@@ -9586,8 +7227,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "peerHandshake",
@@ -9607,7 +7247,7 @@
       "method": "POST",
       "path": "/api/onboarding/interests",
       "summary": "Create tags and smart folders for selected interests",
-      "description": "Creates or reuses interest tags and ordinary root smart folders in one transaction.\nExisting root folders with the same tag rule are reused. Untyped tags receive Genre.\nWhen auto-tagging is enabled, queues the library and returns its count as `queued`.\n",
+      "description": "Creates or reuses interest tags and ordinary root smart folders in one transaction.\nExisting root folders with the same tag rule are reused. Untyped tags receive Genre.\n",
       "owner": true,
       "response": "json",
       "parameters": {
@@ -9635,8 +7275,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "promoteTagSynonym",
@@ -9678,7 +7317,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -9734,7 +7372,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -9849,7 +7486,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -9902,7 +7538,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -9950,52 +7585,6 @@
       ]
     },
     {
-      "operationId": "rejectVideoTag",
-      "method": "POST",
-      "path": "/api/videos/{id}/tags/{tagId}/reject",
-      "summary": "Reject an auto-assigned tag",
-      "description": "Removes the tentative tag and prevents auto-tagging from assigning it to this video again. No request body; see docs/design-docs/auto-tagging.md.",
-      "owner": true,
-      "response": "none",
-      "pathParams": [
-        "id",
-        "tagId"
-      ],
-      "parameters": {
-        "properties": {
-          "id": {
-            "description": "Video ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "tagId": {
-            "description": "Assigned video-tag ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "tagId"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "video"
-        },
-        {
-          "in": "path",
-          "field": "tagId",
-          "kind": "videoTag"
-        }
-      ]
-    },
-    {
       "operationId": "rejudgeVersionCandidate",
       "method": "POST",
       "path": "/api/version-candidates/rejudge",
@@ -10031,7 +7620,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -10086,7 +7674,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -10237,7 +7824,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -10288,7 +7874,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -10337,7 +7922,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -10386,58 +7970,11 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
           "field": "id",
           "kind": "tagKind"
-        }
-      ]
-    },
-    {
-      "operationId": "reopenFaceCandidate",
-      "method": "POST",
-      "path": "/api/people/{id}/face-candidates/{otherId}/reopen",
-      "summary": "Take back the dismissal of a face candidate pair",
-      "description": "Owner-only; no body. For undoing \"Not the same\": marks the dismissed pair of id and otherId, in either order, open again, so it is offered as before. No dismissed pair of these two people returns 404 face_candidate_not_found.",
-      "owner": true,
-      "response": "none",
-      "pathParams": [
-        "id",
-        "otherId"
-      ],
-      "parameters": {
-        "properties": {
-          "id": {
-            "description": "Person ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "otherId": {
-            "description": "ID of the other person of the pair",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "otherId"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "person"
-        },
-        {
-          "in": "path",
-          "field": "otherId",
-          "kind": "person"
         }
       ]
     },
@@ -10479,7 +8016,7 @@
       "method": "POST",
       "path": "/api/activity/{id}/retry",
       "summary": "Retry an activity operation",
-      "description": "Owner-only. Starts a retry with 202, creating a new record and closing this one; version_judgement instead keeps its record and returns to running. import requeues failed stages; scan starts a manual scan of all folders. Missing record returns 404 not_found; unavailable retry, a pipeline record or missing subject returns 409 activity_not_retryable; active scans return scan_in_progress; disabled auto-tagging returns auto_tagging_off; face_analysis queues the video again, and disabled face recognition returns face_recognition_off.",
+      "description": "Owner-only. Starts a retry with 202, creating a new record and closing this one; version_judgement instead keeps its record and returns to running. import requeues failed stages; scan starts a manual scan of all folders. Missing record returns 404 not_found; unavailable retry, a pipeline record or missing subject returns 409 activity_not_retryable; active scans return scan_in_progress.",
       "owner": true,
       "response": "none",
       "pathParams": [
@@ -10553,84 +8090,6 @@
       }
     },
     {
-      "operationId": "revokeWorkInfoPluginApproval",
-      "method": "DELETE",
-      "path": "/api/work-info-plugins/{id}/approval",
-      "summary": "Revoke work-info plugin approval",
-      "description": "Owner-only. Missing plugins return 404 not_found; already-unapproved plugins return 200.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "id": {
-            "description": "Work-info plugin ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "workInfoPlugin"
-        }
-      ]
-    },
-    {
-      "operationId": "runThumbnailEdit",
-      "method": "POST",
-      "path": "/api/thumbnail-edits/{editId}/runs",
-      "summary": "Run thumbnail editing in ComfyUI",
-      "description": "Accepts optional multipart prompt (up to 4000 characters), mask (PNG matching frame dimensions) and reference (PNG/JPEG/WebP up to 20 MiB). Cancels an active run, snapshots the current connection, uploads inputs and submits the workflow, returning the queued session with 202. Invalid masks or references return 400 thumbnail_edit_mask_invalid or thumbnail_edit_reference_invalid before uploading anything. A removed connection returns 409 thumbnail_edit_not_ready. Upload/submission failure returns 502 provider_failed with a reason such as unreachable and marks the session failed with that reason.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "editId"
-      ],
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "prompt": {
-                "description": "Owner's instruction; when omitted with a painted mask, use vv's default instruction.",
-                "maxLength": 4000,
-                "type": "string"
-              }
-            },
-            "type": "object"
-          },
-          "editId": {
-            "description": "Thumbnail-edit session ID",
-            "type": "string"
-          }
-        },
-        "required": [
-          "editId",
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "multipart/form-data",
-      "ids": [
-        {
-          "in": "path",
-          "field": "editId",
-          "kind": "thumbnailEdit"
-        }
-      ]
-    },
-    {
       "operationId": "searchByImage",
       "method": "POST",
       "path": "/api/image-search",
@@ -10642,104 +8101,6 @@
         "properties": {},
         "type": "object"
       }
-    },
-    {
-      "operationId": "searchPeopleWithPlugin",
-      "method": "POST",
-      "path": "/api/work-info-plugins/{id}/person-search",
-      "summary": "Search for people with a person plugin",
-      "description": "Owner-only. Runs an approved person plugin's search once and returns candidates, each an external ID (source and id) with a name, a page URL and an optional plain-text description. Trimmed query must be 1–200 characters or returns 400 invalid_request. A work-info plugin returns 409 plugin_kind_mismatch; the other errors are searchWorkInfo's.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "query": {
-                "description": "Search query: 1-200 characters after trimming.",
-                "type": "string"
-              }
-            },
-            "required": [
-              "query"
-            ],
-            "type": "object"
-          },
-          "id": {
-            "description": "Work-info plugin ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "workInfoPlugin"
-        }
-      ]
-    },
-    {
-      "operationId": "searchWorkInfo",
-      "method": "POST",
-      "path": "/api/work-info-plugins/{id}/search",
-      "summary": "Search for works with a work-info plugin",
-      "description": "Owner-only. Runs an approved plugin's search once and returns candidate ID, page URL, title and optional plain-text description. Trimmed query must be 1–200 characters or returns 400 invalid_request. A person plugin returns 409 plugin_kind_mismatch; undeclared search returns 409 operation_unsupported. See Run failures in docs/design-docs/work-info-plugins.md for execution errors.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "query": {
-                "description": "Search query: 1-200 characters after trimming.",
-                "type": "string"
-              }
-            },
-            "required": [
-              "query"
-            ],
-            "type": "object"
-          },
-          "id": {
-            "description": "Work-info plugin ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "workInfoPlugin"
-        }
-      ]
     },
     {
       "operationId": "setBackgroundPause",
@@ -10770,8 +8131,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "setFolderGrouping",
@@ -10828,7 +8188,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -10876,7 +8235,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -10930,7 +8288,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -10983,7 +8340,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -11198,7 +8554,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -11261,7 +8616,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -11314,7 +8668,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -11510,7 +8863,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -11526,151 +8878,6 @@
           "in": "body",
           "field": "/people/*/person/id",
           "kind": "person"
-        }
-      ]
-    },
-    {
-      "operationId": "setWorkInfoPluginEnabled",
-      "method": "PUT",
-      "path": "/api/work-info-plugins/{id}/enabled",
-      "summary": "Switch a plugin on or off",
-      "description": "Owner-only. A switched-off plugin keeps its approval, settings and link order, but every run returns 409 plugin_disabled, link fetches skip it, and results fetched before switching off can no longer be applied. Switching on again needs no new approval. The bundled plugin can be switched off too. Missing plugins return 404 not_found; repeating the current state returns 200 without changes.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "enabled": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "enabled"
-            ],
-            "type": "object"
-          },
-          "id": {
-            "description": "Work-info plugin ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "workInfoPlugin"
-        }
-      ]
-    },
-    {
-      "operationId": "setWorkInfoPluginLinkOrder",
-      "method": "PUT",
-      "path": "/api/work-info-plugins/link-order",
-      "summary": "Set the order in which plugins are tried for a link",
-      "description": "Owner-only. pluginIds names every work-info plugin that declares domains, the bundled one included, once each, first tried first; otherwise 409 link_order_changed without writes. Returns the plugin list.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "pluginIds": {
-                "items": {
-                  "format": "int64",
-                  "type": "integer"
-                },
-                "type": "array"
-              }
-            },
-            "required": [
-              "pluginIds"
-            ],
-            "type": "object"
-          }
-        },
-        "required": [
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "body",
-          "field": "/pluginIds",
-          "kind": ""
-        }
-      ]
-    },
-    {
-      "operationId": "setWorkInfoPluginSettings",
-      "method": "PUT",
-      "path": "/api/work-info-plugins/{id}/settings",
-      "summary": "Save work-info plugin settings",
-      "description": "Owner-only. Updates each supplied values key; null or empty strings clear it, omitted keys remain. Approval is unchanged. Undeclared keys or values over 2000 characters return 400 invalid_request; missing plugins return 404 not_found; invalid plugins return 409 plugin_unusable. Errors write nothing. Secret settings return only set.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "values": {
-                "additionalProperties": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "description": "Map of keys to new values; null deletes a value, omitted keys remain unchanged.",
-                "type": "object"
-              }
-            },
-            "required": [
-              "values"
-            ],
-            "type": "object"
-          },
-          "id": {
-            "description": "Work-info plugin ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "workInfoPlugin"
         }
       ]
     },
@@ -11708,191 +8915,14 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
-    },
-    {
-      "operationId": "splitFaceAppearance",
-      "method": "POST",
-      "path": "/api/people/{id}/appearances/{appearanceId}/split",
-      "summary": "Split a face appearance into a new person",
-      "description": "Owner-only; no body. For \"Not this person\": in one transaction creates a provisional person whose face is the appearance's crop, moves the appearance to it, moves the video's performer credit of id to it unless another appearance of id in the same work still links that credit, and dismisses the pair of the two people so no automatic rule or candidate joins them again. Returns the new person. Missing person returns 404 person_not_found; an appearance that is dropped or linked to another person returns 404 face_appearance_not_found.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id",
-        "appearanceId"
-      ],
-      "parameters": {
-        "properties": {
-          "appearanceId": {
-            "description": "ID of the face appearance",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          },
-          "id": {
-            "description": "Person ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "appearanceId"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "person"
-        },
-        {
-          "in": "path",
-          "field": "appearanceId",
-          "kind": "faceAppearance"
-        }
-      ]
-    },
-    {
-      "operationId": "splitFaceAppearances",
-      "method": "POST",
-      "path": "/api/people/{id}/appearances/split",
-      "summary": "Split several face appearances into one new person",
-      "description": "Owner-only. For \"Not this person\" on a selection: as splitFaceAppearance, with every listed appearance moving to one new provisional person whose face is the first appearance's crop, in one transaction. Returns the new person. Missing person returns 404 person_not_found; any appearance that is dropped or linked to another person returns 404 face_appearance_not_found and splits none.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "appearanceIds": {
-                "items": {
-                  "format": "int64",
-                  "minimum": 1,
-                  "type": "integer"
-                },
-                "maxItems": 200,
-                "minItems": 1,
-                "type": "array",
-                "uniqueItems": true
-              }
-            },
-            "required": [
-              "appearanceIds"
-            ],
-            "type": "object"
-          },
-          "id": {
-            "description": "Person ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "person"
-        },
-        {
-          "in": "body",
-          "field": "/appearanceIds",
-          "kind": "faceAppearance"
-        }
-      ]
-    },
-    {
-      "operationId": "startAutoTagging",
-      "method": "POST",
-      "path": "/api/auto-tagging/runs",
-      "summary": "Queue library videos for classification",
-      "description": "missing queues videos without a successful judgement, including failures; all queues every video not currently being judged. Returns the queued count.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "scope": {
-                "enum": [
-                  "missing",
-                  "all"
-                ],
-                "type": "string"
-              }
-            },
-            "required": [
-              "scope"
-            ],
-            "type": "object"
-          }
-        },
-        "required": [
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json"
-    },
-    {
-      "operationId": "startFaceRecognition",
-      "method": "POST",
-      "path": "/api/face-recognition/runs",
-      "summary": "Queue library videos for face analysis",
-      "description": "Owner-only. missing, the only scope, queues videos never analysed or whose analysis failed; an analysed video is analysed again only by a recognizer switch. Returns the queued count. Videos queued while the runtime is not ready wait for it. While off returns 409 face_recognition_off. See docs/design-docs/face-recognition.md.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "scope": {
-                "enum": [
-                  "missing"
-                ],
-                "type": "string"
-              }
-            },
-            "required": [
-              "scope"
-            ],
-            "type": "object"
-          }
-        },
-        "required": [
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "startRescan",
       "method": "POST",
       "path": "/api/scans/rescan",
       "summary": "Start a force rescan",
-      "description": "Owner-only. Starts a manual scan in force mode over the library, one media folder or one video: every video in the scope is read again and its probe, thumbnail, seek thumbnail, preview and fingerprint are rebuilt even when the file is unchanged, and auto-tagging and face analysis run on it again while each feature is on. A running watch scan is superseded first. A running manual scan or force rescan, or a paused scan, returns 409 scan_in_progress, and while background work is paused the new rescan is answered in the state paused. No media folder returns 409 media_folders_not_configured, a missing folder or video returns 404 not_found, and an unknown scope or a target that does not match it returns 400 invalid_request. Responds immediately while the rescan runs in the background.",
+      "description": "Owner-only. Starts a manual scan in force mode over the library, one media folder or one video: every video in the scope is read again and its probe, thumbnail, seek thumbnail, preview and fingerprint are rebuilt even when the file is unchanged. A running watch scan is superseded first. A running manual scan or force rescan, or a paused scan, returns 409 scan_in_progress, and while background work is paused the new rescan is answered in the state paused. No media folder returns 409 media_folders_not_configured, a missing folder or video returns 404 not_found, and an unknown scope or a target that does not match it returns 400 invalid_request. Responds immediately while the rescan runs in the background.",
       "owner": true,
       "response": "json",
       "parameters": {
@@ -11932,7 +8962,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -11967,100 +8996,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
-    },
-    {
-      "operationId": "startThumbnailEdit",
-      "method": "POST",
-      "path": "/api/videos/{id}/thumbnail-edits",
-      "summary": "Start thumbnail editing from a frame or the current thumbnail",
-      "description": "Owner-only. For source=frame, extracts positionMs as PNG with the video's long edge capped at 2048 px. For source=thumbnail, uses the original applied image (long edge at most 2048 px), otherwise the explicit thumbnail frame or the automatic job position, falling back to the first frame. Returns a ready session with 201; it retains its starting image. Cancels any prior ComfyUI run for this video before closing its session. Missing/out-of-range frame position returns 400 thumbnail_position_out_of_range; other position/location errors follow the thumbnail-position endpoint. Needs no ComfyUI configuration, so the page can read the starting image to frame it; runs return 409 thumbnail_edit_not_ready without one. Unavailable frame or saved image returns 409 thumbnail_frame_unavailable. A virtual video returns 409 virtual_video. Sessions are memory-only and emit no events.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "positionMs": {
-                "description": "Required only for frame: frame position in milliseconds, nonnegative and below duration. Ignored for thumbnail.",
-                "format": "int64",
-                "type": "integer"
-              },
-              "source": {
-                "description": "Editing source: frame uses the selected video frame; thumbnail uses the current thumbnail; image uses an image sent to startThumbnailEditFromImage and is refused by startThumbnailEdit.",
-                "enum": [
-                  "frame",
-                  "thumbnail",
-                  "image"
-                ],
-                "type": "string"
-              }
-            },
-            "required": [
-              "source"
-            ],
-            "type": "object"
-          },
-          "id": {
-            "description": "Video ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "video"
-        }
-      ]
-    },
-    {
-      "operationId": "startThumbnailEditFromImage",
-      "method": "POST",
-      "path": "/api/videos/{id}/thumbnail-edits/image",
-      "summary": "Start thumbnail editing from an image the page sends",
-      "description": "Owner-only. Starts a session whose starting image is the sent PNG, JPEG or WebP of at most 20 MiB and 8192 × 8192 pixels, such as the framing a thumbnail preview drew; it needs no readable media file, and source is image. Otherwise behaves like startThumbnailEdit: a ready session with 201 that replaces any prior session for the video. An oversized image returns 400 thumbnail_upload_too_large with limit; an unreadable one 400 thumbnail_upload_invalid. A virtual video returns 409 virtual_video. Runs need a ComfyUI configuration.",
-      "owner": true,
-      "response": "json",
-      "pathParams": [
-        "id"
-      ],
-      "parameters": {
-        "properties": {
-          "id": {
-            "description": "Video ID",
-            "format": "int64",
-            "minimum": 1,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "type": "object"
-      },
-      "ids": [
-        {
-          "in": "path",
-          "field": "id",
-          "kind": "video"
-        }
-      ]
+      "body": true
     },
     {
       "operationId": "stopAssistantTurn",
@@ -12141,64 +9077,6 @@
       ]
     },
     {
-      "operationId": "summarizeVideoCodeEdits",
-      "method": "POST",
-      "path": "/api/video-code-edits/summary",
-      "summary": "List the code rows of selected videos",
-      "description": "Owner-only. Resolves videoIds plus the current member videos of smartFolderIds, as summarizeVideoEdits does, under a limit of 1–1,000 distinct videos counted before bundling; over it returns 400 too_many_videos with limit 1000. Returns one row per user-data key of the resolved videos in the library, in the order the videos were first listed. A row's video is the owner list item of the key's shown video (a bundle's representative) and code the key's current code, absent when there is none. Uses `Cache-Control: no-store`. Ids at or above 2^40 name the paired VVMDM's videos and smart folders: the request splits by node and reads each node's rows, and a smart folder of either node adds the other node's videos matching its rule. The limit counts both nodes' resolved videos together. This node's rows come first; when the peer does not answer, the rows cover this node's videos only.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "smartFolderIds": {
-                "description": "Smart-folder IDs resolved at request time to their current member videos (the saved rule plus every ancestor rule, groups expanded to their videos) and added to videoIds. Missing folders are ignored.",
-                "items": {
-                  "format": "int64",
-                  "type": "integer"
-                },
-                "maxItems": 20000,
-                "type": "array"
-              },
-              "videoIds": {
-                "description": "Video IDs to summarize. May be empty when smartFolderIds is not.",
-                "items": {
-                  "format": "int64",
-                  "type": "integer"
-                },
-                "maxItems": 20000,
-                "type": "array"
-              }
-            },
-            "required": [
-              "videoIds"
-            ],
-            "type": "object"
-          }
-        },
-        "required": [
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json",
-      "ids": [
-        {
-          "in": "body",
-          "field": "/smartFolderIds",
-          "kind": ""
-        },
-        {
-          "in": "body",
-          "field": "/videoIds",
-          "kind": ""
-        }
-      ]
-    },
-    {
       "operationId": "summarizeVideoEdits",
       "method": "POST",
       "path": "/api/video-edits/summary",
@@ -12242,7 +9120,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -12300,7 +9177,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -12392,7 +9268,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -12507,7 +9382,7 @@
       "method": "POST",
       "path": "/api/activity/{id}/undo",
       "summary": "Undo an automatic decision",
-      "description": "Owner-only. Reverts the decision and returns an owner undo record. If the owner already changed state, outcome is already_reverted. Undoing a face_merge also dismisses the face candidate pair of its two people. Missing activity, a tag not assigned by its auto_tag action or a link not made by its face_analysis action returns 404 not_found. Unsupported (including pipeline records), already-undone records/tags/links return 409 activity_not_undoable.",
+      "description": "Owner-only. Reverts the decision and returns an owner undo record. If the owner already changed state, outcome is already_reverted. Missing activity returns 404 not_found. Unsupported (including pipeline records) and already-undone records return 409 activity_not_undoable.",
       "owner": true,
       "response": "json",
       "pathParams": [
@@ -12515,23 +9390,6 @@
       ],
       "parameters": {
         "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "appearanceId": {
-                "description": "Link to undo on a face_analysis record; omitted, every link not yet undone. Unused for other kinds.",
-                "format": "int64",
-                "minimum": 1,
-                "type": "integer"
-              },
-              "tagId": {
-                "description": "Tag to undo on an auto_tag record; unused for other kinds.",
-                "format": "int64",
-                "type": "integer"
-              }
-            },
-            "type": "object"
-          },
           "id": {
             "description": "Activity record ID",
             "format": "int64",
@@ -12539,28 +9397,15 @@
           }
         },
         "required": [
-          "id",
-          "body"
+          "id"
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
           "field": "id",
           "kind": "activity"
-        },
-        {
-          "in": "body",
-          "field": "/appearanceId",
-          "kind": "faceAppearance"
-        },
-        {
-          "in": "body",
-          "field": "/tagId",
-          "kind": "tag"
         }
       ]
     },
@@ -12632,8 +9477,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "updateAutoImportSettings",
@@ -12663,143 +9507,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
-    },
-    {
-      "operationId": "updateAutoTaggingSettings",
-      "method": "PUT",
-      "path": "/api/settings/auto-tagging",
-      "summary": "Save auto-tagging settings",
-      "description": "Validates and saves without starting a judgement. Enabling resumes queued work.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "afterImport": {
-                "type": "boolean"
-              },
-              "enabled": {
-                "type": "boolean"
-              },
-              "tentativeThreshold": {
-                "description": "Greater than zero and at most threshold; equal values disable tentative assignment.",
-                "format": "double",
-                "type": "number"
-              },
-              "threshold": {
-                "description": "Greater than zero and at most one.",
-                "format": "double",
-                "type": "number"
-              }
-            },
-            "required": [
-              "enabled",
-              "afterImport",
-              "threshold",
-              "tentativeThreshold"
-            ],
-            "type": "object"
-          }
-        },
-        "required": [
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json"
-    },
-    {
-      "operationId": "updateComfyUISettings",
-      "method": "PUT",
-      "path": "/api/settings/comfyui",
-      "summary": "Save the ComfyUI connection",
-      "description": "Omitted apiKey preserves the saved key; an empty string clears it. Self-hosted requires a valid HTTP(S) URL or returns 400 invalid_request with comfyui_url_invalid. Cloud requires a supplied or saved key or returns comfyui_api_key_missing. Errors do not save. Cloud ignores url and retains the saved URL.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "apiKey": {
-                "description": "Comfy Cloud API key; omission preserves the stored key, an empty string deletes it.",
-                "type": "string"
-              },
-              "model": {
-                "description": "Thumbnail editing model, selecting a bundled workflow set: flux2_klein_4b is FLUX.2 [klein] 4B (default); qwen_image_edit_2511 uses Qwen-Image-Edit-2511 with the four-step Lightning LoRA.",
-                "enum": [
-                  "flux2_klein_4b",
-                  "qwen_image_edit_2511"
-                ],
-                "type": "string"
-              },
-              "provider": {
-                "description": "ComfyUI provider: self_hosted for the owner's instance, cloud for Comfy Cloud.",
-                "enum": [
-                  "self_hosted",
-                  "cloud"
-                ],
-                "type": "string"
-              },
-              "url": {
-                "description": "Required for self_hosted: HTTP or HTTPS base URL.",
-                "type": "string"
-              }
-            },
-            "required": [
-              "provider"
-            ],
-            "type": "object"
-          }
-        },
-        "required": [
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json"
-    },
-    {
-      "operationId": "updateFaceRecognitionSettings",
-      "method": "PUT",
-      "path": "/api/settings/face-recognition",
-      "summary": "Save face recognition settings",
-      "description": "Owner-only. Turning it on starts the download of the runtime and the recognizer's model when they are absent or do not match their hashes; turning it off cancels a running download. A changed recognizer increases face.generation, deletes the old recognizer's vectors and queues again every video whose analysis is done or failed; a video never analysed waits for runs with missing. An unknown recognizer returns 400 invalid_request.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "enabled": {
-                "type": "boolean"
-              },
-              "recognizer": {
-                "description": "sface_int8 or arcface_r50; another value returns 400 invalid_request.",
-                "type": "string"
-              }
-            },
-            "required": [
-              "enabled",
-              "recognizer"
-            ],
-            "type": "object"
-          }
-        },
-        "required": [
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "updateFavorites",
@@ -12871,7 +9579,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -12945,7 +9652,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -12982,8 +9688,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "updateOllamaSettings",
@@ -13023,8 +9728,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "updateOnboarding",
@@ -13061,8 +9765,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "updateOrganization",
@@ -13311,7 +10014,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -13362,7 +10064,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -13618,7 +10319,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "path",
@@ -13631,39 +10331,6 @@
           "kind": ""
         }
       ]
-    },
-    {
-      "operationId": "updatePluginProxySettings",
-      "method": "PUT",
-      "path": "/api/settings/plugin-proxy",
-      "summary": "Save the work-info plugin proxy URL",
-      "description": "Validates and saves url; an empty string disables the proxy. New runs use the saved value; active runs retain their starting value. Missing or invalid url returns 400 invalid_request without writing.",
-      "owner": true,
-      "response": "json",
-      "secret": true,
-      "parameters": {
-        "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "url": {
-                "description": "URL to save, following PluginProxySettings.url; empty string disables the proxy",
-                "type": "string"
-              }
-            },
-            "required": [
-              "url"
-            ],
-            "type": "object"
-          }
-        },
-        "required": [
-          "body"
-        ],
-        "type": "object"
-      },
-      "body": true,
-      "bodyType": "application/json"
     },
     {
       "operationId": "updateTranscodingSettings",
@@ -13702,8 +10369,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "updateVersionJudgingSettings",
@@ -13733,8 +10399,7 @@
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "application/json"
+      "body": true
     },
     {
       "operationId": "updateVideoTags",
@@ -13803,7 +10468,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -13871,7 +10535,6 @@
         "type": "object"
       },
       "body": true,
-      "bodyType": "application/json",
       "ids": [
         {
           "in": "body",
@@ -13886,11 +10549,76 @@
       ]
     },
     {
+      "operationId": "updateWebhook",
+      "method": "PUT",
+      "path": "/api/webhooks/{id}",
+      "summary": "Change a webhook receiver",
+      "description": "Owner-only. Replaces the URL, the events and the switch; the signing key stays. A running retry uses the new values. Invalid values return the reasons createWebhook returns.",
+      "owner": true,
+      "response": "json",
+      "pathParams": [
+        "id"
+      ],
+      "parameters": {
+        "properties": {
+          "body": {
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "events": {
+                "items": {
+                  "description": "A video entered the external API's video list, changed there or left it. An update is an edit of the display name, tags, visibility, thumbnail or work information, or new content of the same video.",
+                  "enum": [
+                    "video.added",
+                    "video.updated",
+                    "video.removed"
+                  ],
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url",
+              "events",
+              "enabled"
+            ],
+            "type": "object"
+          },
+          "id": {
+            "description": "Webhook receiver ID",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ],
+        "type": "object"
+      },
+      "body": true,
+      "ids": [
+        {
+          "in": "path",
+          "field": "id",
+          "kind": "webhook"
+        }
+      ]
+    },
+    {
       "operationId": "uploadOrganizationImage",
       "method": "PUT",
       "path": "/api/organizations/{id}/image",
       "summary": "Set an organization's logo from an uploaded image",
-      "description": "Owner-only. Takes, fits and stores the image as uploadPersonImage does, with the same limits and errors, and returns Organization with a new imageRevision. No face recognition runs on a logo. Missing organization returns 404 organization_not_found.",
+      "description": "Owner-only. Takes, fits and stores the image as uploadPersonImage does, with the same limits and errors, and returns Organization with a new imageRevision. Missing organization returns 404 organization_not_found.",
       "owner": true,
       "response": "json",
       "pathParams": [
@@ -13923,7 +10651,7 @@
       "method": "PUT",
       "path": "/api/people/{id}/image",
       "summary": "Set a person's face from an uploaded image",
-      "description": "Owner-only. Accepts multipart `image` (PNG, JPEG or static WebP) under the thumbnail upload's limits: 64 MiB with 1 MiB additional multipart overhead, and 120 million pixels. Fits it to at most 800 px on its long side, stores it as JPEG, replacing any earlier face, and returns Person with a new imageRevision. A body over the byte limit returns 413 person_image_too_large with limit. Unsupported, animated, unreadable or over-pixel images return 400 person_image_invalid. The image is stored whatever face recognition finds in it. Missing person returns 404 person_not_found. Errors write nothing. After the body arrives, fitting continues despite disconnect, with a five-minute limit.",
+      "description": "Owner-only. Accepts multipart `image` (PNG, JPEG or static WebP) under the thumbnail upload's limits: 64 MiB with 1 MiB additional multipart overhead, and 120 million pixels. Fits it to at most 800 px on its long side, stores it as JPEG, replacing any earlier face, and returns Person with a new imageRevision. A body over the byte limit returns 413 person_image_too_large with limit. Unsupported, animated, unreadable or over-pixel images return 400 person_image_invalid. Missing person returns 404 person_not_found. Errors write nothing. After the body arrives, fitting continues despite disconnect, with a five-minute limit.",
       "owner": true,
       "response": "json",
       "pathParams": [
@@ -13964,20 +10692,6 @@
       ],
       "parameters": {
         "properties": {
-          "body": {
-            "additionalProperties": false,
-            "properties": {
-              "contentVersion": {
-                "description": "Video contentVersion held by the UI when the preview opened.",
-                "maxLength": 64,
-                "type": "string"
-              }
-            },
-            "required": [
-              "contentVersion"
-            ],
-            "type": "object"
-          },
           "id": {
             "description": "Video ID",
             "format": "int64",
@@ -13986,13 +10700,10 @@
           }
         },
         "required": [
-          "id",
-          "body"
+          "id"
         ],
         "type": "object"
       },
-      "body": true,
-      "bodyType": "multipart/form-data",
       "ids": [
         {
           "in": "path",
@@ -14000,19 +10711,6 @@
           "kind": "video"
         }
       ]
-    },
-    {
-      "operationId": "uploadWorkInfoPlugin",
-      "method": "POST",
-      "path": "/api/work-info-plugins",
-      "summary": "Add a work-info plugin or replace one with the same name",
-      "description": "Owner-only. Accepts one multipart module (WebAssembly up to 16 MiB), inspects without execution and saves its filename. A matching manifest name replaces the existing row with 200, whatever either kind; otherwise creates with 201. Replacement resets approval, takes kind, sources and domains from the new manifest and preserves values only for keys declared by the new manifest. A work-info plugin new to the link order is placed just before the bundled plugin, and a replacement keeps its place. A manifest named vv.link returns 409 plugin_builtin without writes. Unusable modules are saved with state=invalid and problem. Missing/multiple modules return 400 invalid_request; oversized modules return 413 plugin_too_large with limit, without writing.",
-      "owner": true,
-      "response": "json",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
     }
   ]
 }

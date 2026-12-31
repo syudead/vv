@@ -39,12 +39,6 @@ func (s *server) splitVideoEdit(w http.ResponseWriter, r *http.Request, edit dom
 			parts.local = &local
 		}
 	}
-	if len(edit.Merges) > 0 {
-		if parts.local == nil {
-			parts.local = &domain.VideoEdit{}
-		}
-		parts.local.Merges = edit.Merges
-	}
 	for _, link := range sel.links {
 		part := linkEdit{selectionLink: link}
 		peer, err := translateEdit(edit, s.linkEditVocabulary(r, link.slot, entries))
@@ -114,13 +108,13 @@ func (s *server) editOnPeer(r *http.Request, parts videoEditParts, out *gen.Vide
 	}
 }
 
-// rewriteRemoteVideoEditResponse leaves out what editOnPeer does not report from a link: its merges, skipped people
-// and remote part, which a request of this node never gives the link.
+// rewriteRemoteVideoEditResponse leaves out what editOnPeer does not report from a link: its remote part,
+// which a request of this node never gives the link.
 func rewriteRemoteVideoEditResponse(answer *gen.VideoEditResponse, join domain.VocabularyJoin) {
 	for i := range answer.Tags {
 		rewriteRemoteTagRef(&answer.Tags[i], join)
 	}
-	answer.Merged, answer.SkippedPersonIds, answer.Remote = nil, nil, nil
+	answer.Remote = nil
 }
 
 // videoEditRequestOf is edit as the request the link takes for its part.

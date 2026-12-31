@@ -14,10 +14,9 @@ import (
 	"github.com/syudead/vv/internal/domain"
 	"github.com/syudead/vv/internal/password"
 	"github.com/syudead/vv/internal/store"
-	"github.com/syudead/vv/internal/wasmplugin"
 )
 
-// Shared exit codes for account and plugin subcommands.
+// Shared exit codes for account subcommands.
 const (
 	exitAccountOK    = 0
 	exitAccountError = 1 // Database access failure.
@@ -28,16 +27,8 @@ const accountUsage = `Usage:
   mdm                                 start the server
   mdm account set-username <NAME>     change the username
   mdm account set-password            reset the password (read from standard input)
-  mdm plugin pack <module.wasm> <manifest.json>
-                                      check a work-info plugin manifest and write it into the module
-  mdm plugin run <module.wasm> <operation> <input> [--set KEY=VALUE]... [--proxy URL] [--source SOURCE] [--url]
-                                      run a work-info or person plugin once as VVMDM would; <operation>
-                                      is search (input: the words or the person's name) or fetch
-                                      (input: the work's or the person's ID; a person plugin's fetch
-                                      needs --source, or --url to take the input as a link); after --,
-                                      every argument is positional, so words may start with --
 
-Account settings are read only from MDM_DATA_DIR; plugin commands do not read it. The password is never taken from arguments or environment variables.
+Account settings are read only from MDM_DATA_DIR. The password is never taken from arguments or environment variables.
 If standard input is a terminal, the password is asked for twice; otherwise the first line is used as the password.`
 
 // accountEnv supplies replaceable host dependencies.
@@ -49,8 +40,6 @@ type accountEnv struct {
 	// ReadHidden reads a terminal line without echo; nil means non-terminal input.
 	ReadHidden func() ([]byte, error)
 	Now        func() time.Time
-	// PluginRuntime defaults to production networking; tests can replace resolution and dialing.
-	PluginRuntime wasmplugin.Options
 }
 
 type accountFailure struct {
@@ -76,8 +65,6 @@ func notConfiguredFailure() *accountFailure {
 func runCommand(ctx context.Context, args []string, env accountEnv) int {
 	var failure *accountFailure
 	switch {
-	case len(args) > 0 && args[0] == "plugin":
-		failure = runPlugin(ctx, args[1:], env)
 	case len(args) == 0 || args[0] != "account":
 		failure = usageFailure("Unknown command: %s", strings.Join(args, " "))
 	case len(args) == 1:

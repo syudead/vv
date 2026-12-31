@@ -153,24 +153,6 @@ func TestAutoImportDefaultsToOnAndRoundTrips(t *testing.T) {
 	}
 }
 
-func TestWorkInfoPluginProxyURLRoundTrip(t *testing.T) {
-	db := migratedDB(t)
-	ctx := context.Background()
-	settings := db.Settings()
-
-	if got, err := settings.WorkInfoPluginProxyURL(ctx); err != nil || got != "" {
-		t.Fatalf("保存の前 = (%q, %v), want \"\"", got, err)
-	}
-	for _, want := range []string{"http://user:pass@proxy.example:3128", ""} {
-		if err := settings.SaveWorkInfoPluginProxyURL(ctx, want); err != nil {
-			t.Fatal(err)
-		}
-		if got, err := settings.WorkInfoPluginProxyURL(ctx); err != nil || got != want {
-			t.Fatalf("%q を保存したあと = (%q, %v)", want, got, err)
-		}
-	}
-}
-
 // The pause survives a restart, and a database that never saved it is not paused.
 func TestBackgroundPausedDefaultsToOffAndRoundTrips(t *testing.T) {
 	db := migratedDB(t)

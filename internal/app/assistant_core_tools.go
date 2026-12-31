@@ -44,8 +44,7 @@ var navigationKinds = []string{
 }
 
 var settingsPages = []string{
-	"scan", "library", "auto-tagging", "face-recognition", "connections", "plugins", "conversion", "network",
-	"pairing", "account", "api", "danger-zone",
+	"scan", "library", "connections", "conversion", "network", "pairing", "account", "api",
 }
 
 var videoSorts = []domain.VideoSort{
@@ -118,8 +117,8 @@ var builtinTools = sync.OnceValue(func() map[string]*builtinTool {
 			"the video watched last that is still in progress."},
 			run: (*turnLoop).openPage},
 		{definition: domain.ToolDefinition{Name: toolStartReview, Description: "Start a background review of the " +
-			"whole library: tags finds pairs of duplicate or similar tags to merge, people the same person under " +
-			"several entries, works videos of the same work. The owner adopts or rejects its candidates on the " +
+			"whole library: tags finds pairs of duplicate or similar tags to merge, works videos of " +
+			"the same work. The owner adopts or rejects its candidates on the " +
 			"review list. It only merges or groups. To remove tags the request describes (unused, meaningless, " +
 			"invalid or badly named), read them with listTags, judge them yourself, and propose batchTags.reject " +
 			"for tentative tags and batchTags.delete for confirmed ones, which find_tools loads."},
@@ -143,8 +142,7 @@ var builtinTools = sync.OnceValue(func() map[string]*builtinTool {
 		}),
 		toolVideoStats: statsSchema(),
 		toolStartReview: object([]string{"kind"}, map[string]*jsonschema.Schema{
-			"kind": oneOf("What to review.", enumOf(domain.AssistantReviewTags, domain.AssistantReviewPeople,
-				domain.AssistantReviewWorks)),
+			"kind": oneOf("What to review.", enumOf(domain.AssistantReviewTags, domain.AssistantReviewWorks)),
 		}),
 	}
 	out := make(map[string]*builtinTool, len(tools))

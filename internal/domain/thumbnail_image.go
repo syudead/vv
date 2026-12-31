@@ -31,6 +31,7 @@ func ThumbnailImageAspect(video Video) float64 {
 type ThumbnailImageOrigin string
 
 const (
+	// ThumbnailImageGenerated marks an image an earlier version generated; it is still shown.
 	ThumbnailImageGenerated ThumbnailImageOrigin = "generated"
 	ThumbnailImageUploaded  ThumbnailImageOrigin = "uploaded"
 )
@@ -42,14 +43,7 @@ func (o ThumbnailImageOrigin) Valid() bool {
 type AppliedThumbnailImage struct {
 	// Image is the same 640px-long-edge JPEG published as the representative thumbnail.
 	Image []byte
-	// Source preserves the same crop at up to 2048px for subsequent editing.
+	// Source preserves the same crop at up to 2048px for the poster.
 	Source []byte
 	Origin ThumbnailImageOrigin
-}
-
-// CurrentThumbnailSelection reads the image and position from one snapshot to avoid mixing concurrent uploads, position changes, or resets.
-type CurrentThumbnailSelection struct {
-	// Image falls back to the representative thumbnail for old rows without a source and is nil without an applied image.
-	Image      []byte
-	PositionMs *int64
 }

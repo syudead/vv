@@ -91,9 +91,8 @@ A video with a probe pending is left to the import. Nothing polls for this
 work: a file that changes later is read again by the import's probe, and a
 version bump is picked up at the next startup.
 
-Two background tasks stay outside the scheduler, because neither reads a
-media file: the hardware encoder checks, whose answer live transcoding needs,
-and the face runtime's start, which downloads missing model files.
+The hardware encoder checks, whose answer live transcoding needs, stay outside
+the scheduler, because they read no media file.
 
 | Rejected | Why |
 | --- | --- |

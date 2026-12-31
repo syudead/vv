@@ -54,7 +54,6 @@ Shared prebuilt fixtures reduce repeated build and runtime compilation costs.
 | Purpose | Fixture |
 | --- | --- |
 | CLI argument validation | Minimal valid input reaching validation |
-| Plugin request handling | Small WASM reading the request and exercising relevant imports |
 | Toolchain compatibility | Dedicated test building source with that toolchain |
 | Prebuilt binary maintenance | Source and reproducible regeneration command beside the binary |
 | Ordering and deduplication | A few distinct values, ties and duplicates with exact expected results |

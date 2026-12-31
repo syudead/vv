@@ -21,8 +21,6 @@ const (
 	envLogLevel = "MDM_LOG_LEVEL"
 	// Unset trusts loopback and private proxies; "none" disables forwarded headers.
 	envTrustedProxies = "MDM_TRUSTED_PROXIES"
-	// Empty uses the bundled workflow model; overrides allow compatible variants.
-	envComfyUIDiffusionModel = "MDM_COMFYUI_DIFFUSION_MODEL"
 )
 
 const (
@@ -59,8 +57,6 @@ type Config struct {
 	LogLevel string
 	// Empty disables forwarded headers; unset uses defaultTrustedProxies.
 	TrustedProxies []netip.Prefix
-	// Empty leaves the workflow model unchanged.
-	ComfyUIDiffusionModel string
 }
 
 var logLevels = map[string]slog.Level{
@@ -77,8 +73,6 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 		Addr:     valueOr(getenv(envAddr), defaultAddr),
 		DataDir:  valueOr(getenv(envDataDir), defaultDataDir),
 		LogLevel: valueOr(getenv(envLogLevel), defaultLogLevel),
-
-		ComfyUIDiffusionModel: strings.TrimSpace(getenv(envComfyUIDiffusionModel)),
 	}
 
 	var problems []error
@@ -153,7 +147,6 @@ func (c Config) LogAttrs() []slog.Attr {
 		slog.String(envDataDir, c.DataDir),
 		slog.String(envLogLevel, c.LogLevel),
 		slog.String(envTrustedProxies, formatPrefixes(c.TrustedProxies)),
-		slog.String(envComfyUIDiffusionModel, c.ComfyUIDiffusionModel),
 	}
 }
 
@@ -219,6 +212,12 @@ func (c Config) ThumbnailsDir() string {
 
 func (c Config) SearchUploadsDir() string {
 	return filepath.Join(c.DataDir, searchUploadsDirName)
+}
+
+// removeFaceRuntime deletes the runtime and models that releases with face recognition downloaded, a few hundred
+// megabytes nothing reads any more.
+func (c Config) removeFaceRuntime() error {
+	return os.RemoveAll(filepath.Join(c.DataDir, "face"))
 }
 
 func checkReadableDir(path string) error {

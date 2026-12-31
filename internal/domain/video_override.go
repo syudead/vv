@@ -101,3 +101,15 @@ func CheckThumbnailPosition(video Video, positionMs int64) error {
 	}
 	return nil
 }
+
+// TruncateRunes keeps the first n code points of s.
+func TruncateRunes(s string, n int) string {
+	i := 0
+	for pos := range s {
+		if i == n {
+			return s[:pos]
+		}
+		i++
+	}
+	return s
+}

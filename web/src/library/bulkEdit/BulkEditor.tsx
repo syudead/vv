@@ -1,14 +1,9 @@
 import { FolderSearch, Layers, Plus } from "lucide-react";
-import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
-import { undoActivity } from "../../api/activity";
-import { createNamedCredit, updateCredit } from "../../api/credits";
+import { createNamedCredit } from "../../api/credits";
 import { currentTags, revalidateTags, subscribeTags, type Tag } from "../../api/tags";
-import {
-  applyVideoEdits,
-  type VideoEditResponse,
-  type VideoEditSummary,
-} from "../../api/videoEdits";
+import { applyVideoEdits, type VideoEditSummary } from "../../api/videoEdits";
 import {
   type WorkDateKind,
   workOrganizationRoles,
@@ -44,8 +39,6 @@ import {
   emptyDraft,
   type FieldId,
   fieldOf,
-  nameOnApply,
-  namesToApply,
   newCredits,
   pickValue,
   presentCredits,
@@ -55,18 +48,8 @@ import {
   setPublic,
   tagKey,
   unpickValue,
-  withNamesOnApply,
 } from "./draft";
-import MergeField from "./MergeField";
-import {
-  buildMerges,
-  cycleMerge,
-  type MergeCandidate,
-  type MergeTarget,
-  performerField,
-} from "./merges";
 import { useEditSummary } from "./useEditSummary";
-import { useMergeState } from "./useMergeState";
 import ValueField from "./ValueField";
 import VisibilityField from "./VisibilityField";
 
@@ -136,8 +119,8 @@ export default function BulkEditor({
   const [failure, setFailure] = useState<UiText | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const created = useRef(new Map<string, number>());
-  // Names already given on an earlier Apply that failed later, so a retry does not rename again.
-  const named = useRef(new Map<number, string>());
+  // The peer may drop its videos from the list while the editor is open, which loses their names.
+  const [openedTargets] = useState(targets);
 
   const included = targets.filter((target) => !excluded.has(target.key));
   const includedKey = included.map((target) => target.key).join(",");
@@ -151,21 +134,11 @@ export default function BulkEditor({
         : undefined;
   const present = useMemo(
     () =>
-      summary === undefined
-        ? new Map<FieldId, PresentValue[]>()
-        : withNamesOnApply(presentMap(summary), draft.names),
-    [summary, draft.names],
+      summary === undefined ? new Map<FieldId, PresentValue[]>() : presentMap(summary),
+    [summary],
   );
-  const mergeState = useMergeState(draft, summary, editTargets, includedKey);
-  const { targets: targetsToMerge, candidates, merges } = mergeState;
-  const lines =
-    summary === undefined
-      ? []
-      : [
-          ...changeLines(draft, summary, present),
-          ...mergeLines(candidates, targetsToMerge, merges),
-        ];
-  const ready = state.kind === "ready" && included.length > 0 && !mergeState.loading;
+  const lines = summary === undefined ? [] : changeLines(draft, summary, present);
+  const ready = state.kind === "ready" && included.length > 0;
 
   function requestClose() {
     if (pending) return;
@@ -174,12 +147,6 @@ export default function BulkEditor({
   }
 
   async function send(current: VideoEditSummary) {
-    // An unnamed person picked by face with a typed name is named first, as the details editor does on Save.
-    for (const { id, name } of namesToApply(draft)) {
-      if (named.current.get(id) === name) continue;
-      await updateCredit("person", id, { name });
-      named.current.set(id, name);
-    }
     for (const entry of newCredits(draft)) {
       if (created.current.has(entry.key)) continue;
       const credit = await createNamedCredit(entry.kind, entry.name);
@@ -191,14 +158,11 @@ export default function BulkEditor({
       present,
       created.current,
     );
-    const mergeParts = buildMerges(merges, targetsToMerge, created.current);
-    if (mergeParts.length > 0) changes.merges = mergeParts;
     const result = await applyVideoEdits(editTargets, changes, removedTags);
     return {
-      result,
       applied: result.applied,
       removedTagIds: removedTags.map((tag) => tag.id),
-      partial: remotePartial(result.remote, videoTitleIn(included), "changed"),
+      partial: remotePartial(result.remote, videoTitleIn(openedTargets), "changed"),
     };
   }
 
@@ -207,10 +171,9 @@ export default function BulkEditor({
     setPending(true);
     setFailure(null);
     send(state.summary).then(
-      ({ result, applied, removedTagIds, partial }) => {
+      ({ applied, removedTagIds, partial }) => {
         // A partial answer names the peer's failures in a dialog instead of a toast.
-        if (partial === null || result.merged !== undefined)
-          showAppliedToast(toast, result, applied);
+        if (partial === null) toast(b.applied(applied));
         onApplied(removedTagIds, partial);
         onClose();
       },
@@ -231,26 +194,6 @@ export default function BulkEditor({
           draft,
           disabled: pending,
           onChange: setDraft,
-          mergeField: mergeState.shown && (
-            <MergeField
-              candidates={candidates}
-              targets={targetsToMerge}
-              merges={merges}
-              total={summary.total}
-              loading={mergeState.loading}
-              disabled={pending}
-              onCycle={(candidate) =>
-                setDraft((current) =>
-                  cycleMerge(
-                    current,
-                    candidate.id,
-                    merges.get(candidate.id),
-                    targetsToMerge,
-                  ),
-                )
-              }
-            />
-          ),
         });
   return (
     <>
@@ -482,8 +425,6 @@ interface FieldProps {
   draft: BulkDraft;
   disabled: boolean;
   onChange: (change: (draft: BulkDraft) => BulkDraft) => void;
-  /** Drawn right after the Performers field. */
-  mergeField: ReactNode;
 }
 
 /** Tags and people fill the first panel, organizations, dates and visibility the second. */
@@ -493,7 +434,6 @@ function fieldPanels({
   draft,
   disabled,
   onChange,
-  mergeField,
 }: FieldProps): FormPagePanel[] {
   const b = t.library.bulkEdit;
   const valueField = (id: FieldId, legend: UiText, picker: ReactNode) => (
@@ -517,23 +457,14 @@ function fieldPanels({
       entry.label,
       <CreditPicker
         kind={entry.kind}
-        offerUnnamed={entry.id === "person:performer"}
         label={entry.add}
         chips={pickedChips(draft, entry.id)}
         unsaved={unsavedNames(draft, entry.kind)}
         disabled={disabled}
         onAdd={(chip) =>
-          onChange((current) => {
-            const picked = pickValue(
-              current,
-              entry.id,
-              pickedCredit(chip),
-              present.get(entry.id) ?? [],
-            );
-            return !isNewChip(chip) && chip.naming === true
-              ? nameOnApply(picked, chip.id, chip.name)
-              : picked;
-          })
+          onChange((current) =>
+            pickValue(current, entry.id, pickedCredit(chip), present.get(entry.id) ?? []),
+          )
         }
       />,
     );
@@ -556,18 +487,7 @@ function fieldPanels({
               }
             />,
           )}
-          {roleEntries
-            .filter((entry) => entry.kind === "person")
-            .map((entry) =>
-              entry.id === performerField ? (
-                <Fragment key={entry.id}>
-                  {creditField(entry)}
-                  {mergeField}
-                </Fragment>
-              ) : (
-                creditField(entry)
-              ),
-            )}
+          {roleEntries.filter((entry) => entry.kind === "person").map(creditField)}
         </>
       ),
     },
@@ -606,9 +526,8 @@ function pickedCredit(chip: Chip) {
     ? { key: `new:${chip.newKey}`, label: chip.name, newName: chip.name }
     : {
         key: creditKey(chip.id),
-        label: chip.naming === true ? chip.name : creditDisplayName(chip),
+        label: creditDisplayName(chip),
         id: chip.id,
-        ...(chip.provisional === true && { provisional: true as const }),
       };
 }
 
@@ -682,64 +601,6 @@ function TagPicker({
   );
 }
 
-/** One change line per unnamed performer Apply merges, in candidate order. */
-function mergeLines(
-  candidates: readonly MergeCandidate[],
-  targets: readonly MergeTarget[],
-  merges: ReadonlyMap<number, string>,
-): ChangeLine[] {
-  return candidates.flatMap((candidate): ChangeLine[] => {
-    const target = targets.find((item) => item.key === merges.get(candidate.id));
-    return target === undefined
-      ? []
-      : [
-          {
-            field: performerField,
-            label: candidate.label,
-            target: target.label,
-            action: "merge",
-            videos: candidate.count,
-          },
-        ];
-  });
-}
-
-/** The applied toast says what the merges did and offers to undo the ones that can be. */
-function showAppliedToast(
-  toast: ReturnType<typeof useToast>,
-  result: VideoEditResponse,
-  applied: number,
-) {
-  const b = t.library.bulkEdit;
-  const merged = result.merged ?? [];
-  if (merged.length === 0 && result.skippedPersonIds === undefined) {
-    toast(b.applied(applied));
-    return;
-  }
-  const undoIds = merged.flatMap((item) =>
-    item.undoActivityId === undefined ? [] : [item.undoActivityId],
-  );
-  toast(
-    b.appliedWithMerges(
-      applied,
-      merged.length,
-      result.skippedPersonIds?.length ?? 0,
-      merged.length - undoIds.length,
-    ),
-    undoIds.length === 0
-      ? undefined
-      : {
-          action: {
-            label: b.undoMerges,
-            run: async () => {
-              // Newest first, so each undo finds the state its merge left.
-              for (const id of [...undoIds].reverse()) await undoActivity(id);
-            },
-          },
-        },
-  );
-}
-
 function fieldLabel(field: ChangeLine["field"]): UiText {
   const b = t.library.bulkEdit;
   if (field === "tags") return b.tags;
@@ -765,7 +626,5 @@ function changeText(line: ChangeLine): UiText {
       return b.changePublic(line.videos);
     case "private":
       return b.changePrivate(line.videos);
-    case "merge":
-      return b.changeMerge(line.label, line.target ?? "", line.videos);
   }
 }

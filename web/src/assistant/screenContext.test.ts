@@ -6,7 +6,7 @@ describe("routeOf", () => {
   it("ルートの種類と ID を、id を持つ画面だけ ID 付きで返す", () => {
     expect(routeOf("/")).toEqual({ kind: "library" });
     expect(routeOf("/videos/12")).toEqual({ kind: "video", id: 12 });
-    expect(routeOf("/people/3/faces")).toEqual({ kind: "person", id: 3 });
+    expect(routeOf("/people/3/edit")).toEqual({ kind: "person", id: 3 });
     expect(routeOf("/people")).toEqual({ kind: "people" });
     expect(routeOf("/organizations/5")).toEqual({ kind: "organization", id: 5 });
     expect(routeOf("/smart-folders/8")).toEqual({ kind: "smartFolder", id: 8 });

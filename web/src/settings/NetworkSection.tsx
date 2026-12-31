@@ -1,111 +1,48 @@
 import { TriangleAlert } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
 
 import {
   getNetworkSettings,
-  getPluginProxySettings,
-  RequestFailed,
   updateNetworkSettings,
   type NetworkSettings,
 } from "../api/client";
-import { errorText, t, type UiText } from "../i18n";
+import { t, type UiText } from "../i18n";
 import { ErrorState } from "../ui/patterns/error-state";
 import { FormRow } from "../ui/patterns/form-row";
 import { PageSection } from "../ui/patterns/page-section";
 import { Alert, AlertDescription, AlertTitle } from "../ui/shadcn/alert";
 import { Switch } from "../ui/shadcn/switch";
 
-import { PluginProxyRow } from "./PluginProxyRow";
 import { SaveStatus } from "./SaveStatus";
+import { useLoad } from "./useLoad";
 import { useSwitchSave } from "./useSwitchSave";
 
-/** absent means the desktop-only endpoint returned 404. */
-type Load<T> =
-  | { kind: "loading" }
-  | { kind: "loaded"; value: T }
-  | { kind: "absent" }
-  | { kind: "failed"; reason: UiText };
-
-const LOADING = { kind: "loading" } as const;
-
-function useLoad<T>(
-  get: (signal?: AbortSignal) => Promise<T>,
-  absentOn404: boolean,
-): [Load<T>, (signal?: AbortSignal) => Promise<void>, (value: T) => void] {
-  const [state, setState] = useState<Load<T>>(LOADING);
-  const load = useCallback(
-    async (signal?: AbortSignal) => {
-      setState(LOADING);
-      try {
-        const value = await get(signal);
-        setState({ kind: "loaded", value });
-      } catch (failure) {
-        if (signal?.aborted) return;
-        if (absentOn404 && failure instanceof RequestFailed && failure.status === 404) {
-          setState({ kind: "absent" });
-          return;
-        }
-        setState({ kind: "failed", reason: errorText(failure) });
-      }
-    },
-    [get, absentOn404],
-  );
-  useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
-  const set = useCallback((value: T) => setState({ kind: "loaded", value }), []);
-  return [state, load, set];
-}
-
-/**
- * Network 404 means a non-desktop build; proxy settings remain available. Show independent load
- * failures per row and rollback the optimistic LAN toggle on save failure.
- */
+/** A 404 means a build other than the desktop app. Roll back the optimistic toggle when a save fails. */
 export default function NetworkSection() {
   const text = t.settings.network;
   const [network, loadNetwork, setNetwork] = useLoad(getNetworkSettings, true);
-  const [proxy, loadProxy] = useLoad(getPluginProxySettings, false);
   const settings = network.kind === "loaded" ? network.value : null;
 
   const { saving, saveError, toggle } = useSwitchSave<NetworkSettings>({
     settings,
     current: (saved) => saved.lanAccess,
     save: updateNetworkSettings,
-    saved: setNetwork,
+    saved: (saved) => setNetwork(() => saved),
     saveFailed: text.saveFailed,
   });
 
-  const anyLoaded = network.kind === "loaded" || proxy.kind === "loaded";
-  const anyLoading = network.kind === "loading" || proxy.kind === "loading";
-  const failure = firstFailure(network, proxy);
-  if (!anyLoaded && (anyLoading || failure === null)) return null;
-
-  const errorState = (reason: UiText, retry: () => void) => (
-    <div>
-      <ErrorState
-        title={text.loadFailed(reason)}
-        retryLabel={t.common.retry}
-        onRetry={retry}
-      />
-    </div>
-  );
-
-  if (!anyLoaded && failure !== null) {
-    return (
-      <PageSection title={text.heading} description={text.description}>
-        {errorState(failure, () => {
-          if (network.kind === "failed") void loadNetwork();
-          void loadProxy();
-        })}
-      </PageSection>
-    );
-  }
+  if (network.kind === "loading") return null;
 
   return (
     <PageSection title={text.heading} description={text.description}>
-      {network.kind === "failed" && errorState(network.reason, () => void loadNetwork())}
+      {network.kind === "failed" && (
+        <div>
+          <ErrorState
+            title={text.loadFailed(network.reason)}
+            retryLabel={t.common.retry}
+            onRetry={() => void loadNetwork()}
+          />
+        </div>
+      )}
       {network.kind === "absent" && (
         <p className="text-sm text-muted-foreground">{text.notDesktop}</p>
       )}
@@ -118,17 +55,8 @@ export default function NetworkSection() {
           toggle={toggle}
         />
       )}
-      {proxy.kind === "loaded" && <PluginProxyRow initialURL={proxy.value.url} />}
-      {proxy.kind === "failed" && errorState(proxy.reason, () => void loadProxy())}
     </PageSection>
   );
-}
-
-function firstFailure(...loads: Load<unknown>[]): UiText | null {
-  for (const load of loads) {
-    if (load.kind === "failed") return load.reason;
-  }
-  return null;
 }
 
 function LANAccess({

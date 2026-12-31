@@ -20,7 +20,7 @@ func newOnboardingFixture(t *testing.T) *onboardingFixture {
 	t.Helper()
 	f := &onboardingFixture{}
 	f.env = newAuthEnvWith(t, t.TempDir(), func(db *store.DB) Options {
-		return Options{Onboarding: app.NewOnboarding(db.Onboarding(), nil)}
+		return Options{Onboarding: app.NewOnboarding(db.Onboarding())}
 	})
 	f.owner = f.env.setup()
 	return f
@@ -91,8 +91,8 @@ func TestOnboardingInterestsBecomeFolders(t *testing.T) {
 		t.Fatalf("POST status = %d: %s", rec.Code, rec.Body)
 	}
 	result := decode[gen.InterestPickResult](t, rec)
-	if len(result.Folders) != 2 || result.Queued != 0 {
-		t.Fatalf("result = %+v, want 2 folders and nothing queued", result)
+	if len(result.Folders) != 2 {
+		t.Fatalf("result = %+v, want 2 folders", result)
 	}
 	anime := result.Folders[0]
 	if anime.Name != "Anime" || anime.Id <= 0 {

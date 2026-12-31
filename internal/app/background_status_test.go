@@ -10,21 +10,10 @@ import (
 
 type fakeBackgroundCounts struct {
 	remaining map[domain.BackgroundGroup]int
-	keys      map[string]int64
 }
 
 func (f fakeBackgroundCounts) BackgroundRemaining(context.Context, domain.Audience) (map[domain.BackgroundGroup]int, error) {
 	return f.remaining, nil
-}
-
-func (f fakeBackgroundCounts) VideoIDsByContentKey(_ context.Context, keys []string) (map[string]int64, error) {
-	ids := map[string]int64{}
-	for _, key := range keys {
-		if id, ok := f.keys[key]; ok {
-			ids[key] = id
-		}
-	}
-	return ids, nil
 }
 
 type fakeBackgroundScans struct {
@@ -66,7 +55,7 @@ func newBackgroundStatusRig() *backgroundStatusRig {
 	return &backgroundStatusRig{
 		scans: NewScans(ScansOptions{Logger: discardLogger()}),
 		counts: fakeBackgroundCounts{
-			remaining: map[domain.BackgroundGroup]int{}, keys: map[string]int64{"key-shown": 1, "key-off": 2},
+			remaining: map[domain.BackgroundGroup]int{},
 		},
 		videos: fakeBackgroundVideos{1: {ID: 1, Title: "Shown"}, 2: {ID: 2, Title: "Off", FolderOff: true}},
 	}
@@ -85,17 +74,17 @@ func (r *backgroundStatusRig) read(t *testing.T) domain.BackgroundWork {
 	return work
 }
 
-// A running auto_tag job is listed with the video its content key names until its handler returns; a job whose video
+// A running job is listed with its video until its handler returns; a job whose video
 // lies only under a switched-off folder is listed without it.
 func TestBackgroundStatusListsRunningJobsWithTheirVideos(t *testing.T) {
 	rig := newBackgroundStatusRig()
-	shown := domain.Job{ID: 10, Kind: domain.JobAutoTag, ContentKey: "key-shown"}
+	shown := domain.Job{ID: 10, Kind: domain.JobProbe, VideoID: 1, LocationPath: fixturePath("/media/on/shown.mp4")}
 	off := domain.Job{ID: 11, Kind: domain.JobProbe, VideoID: 2, LocationPath: fixturePath("/media/off/clip.mp4")}
 	rig.scans.JobStarted(shown)
 	rig.scans.JobStarted(off)
 
 	want := []domain.BackgroundActivity{
-		{Group: domain.BackgroundAutoTag, Kind: "auto_tag", Video: &domain.BackgroundVideo{ID: 1, Title: "Shown"}},
+		{Group: domain.BackgroundImport, Kind: "probe", Video: &domain.BackgroundVideo{ID: 1, Title: "Shown"}, FileName: "shown.mp4"},
 		{Group: domain.BackgroundImport, Kind: "probe", FileName: "clip.mp4"},
 	}
 	if got := rig.read(t).Running; !reflect.DeepEqual(got, want) {
@@ -104,18 +93,18 @@ func TestBackgroundStatusListsRunningJobsWithTheirVideos(t *testing.T) {
 
 	rig.scans.JobFinished(shown)
 	if got := rig.read(t).Running; !reflect.DeepEqual(got, want[1:]) {
-		t.Fatalf("running after the auto_tag job = %+v, want %+v", got, want[1:])
+		t.Fatalf("running after the finished job = %+v, want %+v", got, want[1:])
 	}
 }
 
 // A group whose feature holds its kinds back says so, so a count that does not fall after a resume is explained.
 func TestBackgroundStatusMarksAGroupWhoseFeatureIsOff(t *testing.T) {
 	rig := newBackgroundStatusRig()
-	rig.counts.remaining[domain.BackgroundAutoTag] = 3
-	rig.off = map[domain.JobKind]bool{domain.JobAutoTag: true}
+	rig.counts.remaining[domain.BackgroundVersionJudge] = 3
+	rig.off = map[domain.JobKind]bool{domain.JobVersionJudge: true}
 
 	want := domain.EmptyBackgroundGroups()
-	want[2] = domain.BackgroundGroupStatus{Group: domain.BackgroundAutoTag, Remaining: 3, FeatureOff: true}
+	want[2] = domain.BackgroundGroupStatus{Group: domain.BackgroundVersionJudge, Remaining: 3, FeatureOff: true}
 	if got := rig.read(t).Groups; !reflect.DeepEqual(got, want) {
 		t.Fatalf("groups = %+v, want %+v", got, want)
 	}

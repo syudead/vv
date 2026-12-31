@@ -48,20 +48,15 @@ func TestAssistantWorkSetsGroupPartsAndCodesButNotCopies(t *testing.T) {
 }
 
 func TestAssistantReviewPlanMergesIntoTheMoreUsedMember(t *testing.T) {
-	for _, c := range []struct {
-		kind   AssistantReviewKind
-		action string
-	}{{AssistantReviewTags, "mergeTag"}, {AssistantReviewPeople, "mergePeople"}} {
-		plan, err := AssistantReviewPlan(c.kind, []AssistantReviewMember{
-			{ID: 1, Name: "selfy", Count: 2}, {ID: 2, Name: "selfie", Count: 9},
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if plan.ActionID != c.action || plan.Call.Path["id"] != "2" ||
-			!slices.Equal(plan.Call.Body["sourceIds"].([]int64), []int64{1}) || plan.Targets.Labels[0].Name != "selfie" {
-			t.Errorf("%s plan = %+v, want %s into 2 from 1", c.kind, plan, c.action)
-		}
+	plan, err := AssistantReviewPlan(AssistantReviewTags, []AssistantReviewMember{
+		{ID: 1, Name: "selfy", Count: 2}, {ID: 2, Name: "selfie", Count: 9},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.ActionID != "mergeTag" || plan.Call.Path["id"] != "2" ||
+		!slices.Equal(plan.Call.Body["sourceIds"].([]int64), []int64{1}) || plan.Targets.Labels[0].Name != "selfie" {
+		t.Errorf("plan = %+v, want mergeTag into 2 from 1", plan)
 	}
 	tie := AssistantReviewDestination([]AssistantReviewMember{{ID: 7, Count: 3}, {ID: 4, Count: 3}})
 	if tie != 1 {

@@ -1,7 +1,7 @@
 # Use the external API
 
 With an API token, an external tool such as a scraper reads the video list,
-starts scans, and sets tags, display names, cover thumbnails and work
+starts scans, and sets tags, display names, cover images and work
 information through
 `/api/v1` or the MCP server at `/mcp`. Authentication and visibility follow
 [the authentication design](../design-docs/authentication.md).
@@ -132,7 +132,7 @@ done
 
 | Case | Behaviour |
 | --- | --- |
-| New videos after a scan | Not tracked; read the list again from the start |
+| New videos after a scan | Not reported in the list; read it again from the start, or register a [webhook](#webhooks) |
 | Videos added, removed or moved while paging | The next request still succeeds; videos can be missed or repeated |
 | A video removed | It disappears from the list; no field reports the removal |
 | A video left only outside registered folders | Treated as removed |
@@ -150,8 +150,49 @@ To check whether a video you hold still exists, [look it up](#look-up-one-video)
 | `tags.manual` | Tags added by hand |
 | `tags.fromFolder` | Tags derived from ancestor folder names |
 | `tags.tentative` | Tentative tags ([Add tags as tentative tags](#add-tags-as-tentative-tags)) |
+| `hasImage` | Whether an uploaded image replaces the frame as the cover ([Set the cover image](#set-the-cover-image)) |
 | `updatedAt` | Last edit of display name, tags, visibility or cover thumbnail, including through this API; equals `addedAt` if never edited; a request that changes nothing leaves it |
 | `fileCreatedAt` | Creation time of the primary location's file; its mtime when the file system has none |
+
+## Webhooks
+
+VVMDM posts a request to your URL when a video enters the list, changes or
+leaves it, so a tool need not read the list on a schedule.
+
+1. Open Settings, API, press "Add webhook", enter the URL and choose the
+   events. A LAN address or `http://localhost:…` is accepted.
+2. Copy the signing key (`whsec_…`) into the receiver. It is shown only once;
+   you can also enter a key of your own (24 to 64 bytes in Base64 after
+   `whsec_`).
+
+```http
+POST /hook
+content-type: application/json
+webhook-id: msg_2KWPBgLlAfxdpx2AI54pPJ85f4W
+webhook-timestamp: 1791871200
+webhook-signature: v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=
+
+{"type":"video.added","timestamp":"2026-10-13T06:00:00Z","data":{"id":12,"contentKey":"…"}}
+```
+
+| Event           | Sent when                                                           |
+| --------------- | ------------------------------------------------------------------- |
+| `video.added`   | The video enters `GET /api/v1/videos`                               |
+| `video.updated` | Its `updatedAt` or `contentKey` changes, including through this API |
+| `video.removed` | It leaves the list; a lookup of its `id` may return `404`           |
+
+- The format is [Standard Webhooks](https://www.standardwebhooks.com/); its
+  libraries check the signature. Without one, compute HMAC-SHA256 over
+  `{webhook-id}.{webhook-timestamp}.{body}` with the Base64-decoded part of the
+  key after `whsec_`, and compare it with the Base64 after `v1,`.
+- Answer `2xx` within 10 seconds and do slow work afterwards. Any other answer
+  is retried after 5 seconds, 30 seconds and 2 minutes, then dropped. `410`
+  switches the webhook off.
+- A retry has the same `webhook-id`; skip an id you have handled.
+- A write through this API also causes `video.updated`. Write only values that
+  differ, or a receiver that writes on every update never stops.
+- Notices are not kept across a restart of VVMDM. Read the list once when the
+  receiver starts to catch up.
 
 ## Look up one video
 
@@ -530,6 +571,28 @@ before `index` are applied, and that item and the rest are not. To continue,
 fix or drop the item at `index` and resend from `index` on; resending an applied
 item only regenerates it at the same position.
 
+## Set the cover image
+
+`POST /api/v1/video-images` puts an image in place of a video's thumbnail,
+fitted to the thumbnail's shape.
+
+```sh
+jq -n --rawfile image <(base64 -w0 cover.jpg) \
+  '{ video: { contentKey: "…" }, image: $image }' |
+  curl -X POST -H "Authorization: Bearer $TOKEN" \
+    -H "Content-Type: application/json" -d @- "$BASE/api/v1/video-images"
+```
+
+- `image` is the file in standard Base64: a PNG, JPEG or still WebP of at most
+  120 megapixels, whose Base64 fits in the 32 MiB body (a file of about
+  24 MiB). Anything else returns `400` with `image_invalid`, or
+  `image_too_large` and the pixel count as `limit`.
+- One request sets one video; an unknown video returns `404`
+  (`video_not_found`).
+- `hasImage` in the list tells whether a video has such an image. Remove it by
+  [setting a position](#change-the-cover-thumbnail-position), with
+  `positionMs: null` for the automatic frame.
+
 ## Set work information
 
 A video's work information is its code, description, dates, people,
@@ -598,7 +661,7 @@ update.
 | --- | --- | --- |
 | List | `GET …?q=&sort=&cursor=&limit=`, as [List tags](#list-tags); people also take `sort=ageAsc` or `ageDesc` | `{ items, total, totalAll, nextCursor? }` |
 | Look up | `GET …?source=example&externalId=42` | The one entity holding that external ID in `items`, or empty `items` |
-| Create | `POST …` with `{ names, externalIds?, parentId?, profile? }`; `names` lists every name, the display name first, and `[]` creates a provisional person | `200` and the entity |
+| Create | `POST …` with `{ names, externalIds?, parentId?, profile?, organizationProfile? }`; `names` lists every name, the display name first, and `[]` creates a provisional person | `200` and the entity |
 | Update | `POST …/update` with `{ id, …fields }`; `names` replaces the list and `name` respells only the display name, one of them at a time | `200` and the entity; absent fields stay, a given list replaces the stored one, `null` empties it |
 | Merge | `POST …/merge` with `{ targetId, sourceIds }` | `{ person or organization, notFoundIds }`; the sources' names follow the target's, each spelling once |
 | Delete | `POST …/delete` with `{ ids }` | `{ deletedIds, notFoundIds }` in `ids` order |
@@ -616,6 +679,13 @@ update.
   or format is `400` with a `work_info_*` reason and `field: profile.<name>`;
   the ranges are in [People: profiles](../design-docs/people.md#what-a-valid-profile-is).
   `profile` sent for an organization is `400` (`invalid_request`).
+- An organization's profile is sent as `organizationProfile` and returned as
+  `profile`: `foundedDate`, `dissolvedDate`, `location`, `bio` and up to 100
+  `links`, with the same rules and `field: organizationProfile.<name>`.
+- `POST …/image` with `{ id, image }` sets the entity's image, scaled down to
+  at most 800 px on its long side, or removes it with `image: null`. The formats
+  and limits are those of [the cover image](#set-the-cover-image). `hasImage`
+  tells whether there is one.
 - `ageAsc` lists the youngest first (newest birth date) and `ageDesc` the
   oldest first. A partial birth date counts as its first possible day, and
   people without one come last in both. Either sort on organizations is `400`
@@ -670,10 +740,6 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
 
 This flow looks up newly scanned videos on an external site and tags them with
 what it finds.
-
-To let the owner fetch a title and tags for one video from the video page
-instead, without running a client, write a
-[work-info plugin](work-info-plugins.md).
 
 ```mermaid
 sequenceDiagram
@@ -747,11 +813,13 @@ claude mcp add --transport http vv https://vv.example/mcp --header "Authorizatio
 | `batch_tags` | `POST /api/v1/tags/batch` |
 | `list_rejected_tag_names` | `GET /api/v1/tags/rejected-names`; `limit` defaults to 100 |
 | `forget_rejected_tag_name` | `DELETE /api/v1/tags/rejected-names` |
+| `set_video_image` | `POST /api/v1/video-images` |
 | `update_video_work_info` | `POST /api/v1/video-work-info` |
 | `list_people`, `list_organizations` | `GET /api/v1/people`, `GET /api/v1/organizations`; `limit` defaults to 100 in the tool |
 | `create_person`, `create_organization` | `POST /api/v1/people`, `POST /api/v1/organizations` |
 | `update_person`, `update_organization` | `POST /api/v1/people/update`, `POST /api/v1/organizations/update` |
 | `merge_people`, `merge_organizations` | `POST /api/v1/people/merge`, `POST /api/v1/organizations/merge` |
+| `set_person_image`, `set_organization_image` | `POST /api/v1/people/image`, `POST /api/v1/organizations/image` |
 | `delete_people`, `delete_organizations` | `POST /api/v1/people/delete`, `POST /api/v1/organizations/delete` |
 | `list_tag_kinds` | `GET /api/v1/tag-kinds` |
 | `create_tag_kind` | `POST /api/v1/tag-kinds` |

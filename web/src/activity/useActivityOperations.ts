@@ -1,11 +1,6 @@
 import { useCallback } from "react";
 
-import {
-  type ActivityEntry,
-  type ActivityUndoRequest,
-  retryActivity,
-  undoActivity,
-} from "../api/activity";
+import { type ActivityEntry, retryActivity, undoActivity } from "../api/activity";
 import { errorText, t } from "../i18n";
 import { useToast } from "../ui/Toast";
 
@@ -14,7 +9,7 @@ export type OperationTarget = Pick<ActivityEntry, "id">;
 
 export interface ActivityOperations {
   retry: (entry: OperationTarget) => Promise<void>;
-  undo: (entry: OperationTarget, part?: ActivityUndoRequest) => Promise<void>;
+  undo: (entry: OperationTarget) => Promise<void>;
 }
 
 /**
@@ -38,9 +33,9 @@ export function useActivityOperations(refresh: () => Promise<void>): ActivityOpe
   );
 
   const undo = useCallback(
-    async (entry: OperationTarget, part?: ActivityUndoRequest) => {
+    async (entry: OperationTarget) => {
       try {
-        const written = await undoActivity(entry.id, part);
+        const written = await undoActivity(entry.id);
         toast(
           written.outcome === "already_reverted"
             ? t.activity.toast.alreadyReverted

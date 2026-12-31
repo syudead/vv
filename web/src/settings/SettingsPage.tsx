@@ -1,5 +1,5 @@
 import { ArrowLeft } from "lucide-react";
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 
 import { t } from "../i18n";
@@ -15,15 +15,10 @@ import { Button } from "../ui/shadcn/button";
 import AccountSection from "./AccountSection";
 import APITokensSection from "./APITokensSection";
 import { AutoImportStateSection, AutoImportSwitchSection } from "./AutoImportSection";
-import AutoTaggingSection from "./AutoTaggingSection";
 import BackgroundWorkSection from "./BackgroundWorkSection";
-import ClearPeopleSection from "./ClearPeopleSection";
-import ComfyUISection from "./ComfyUISection";
-import { FaceRecognitionSections, faceRecognitionNotice } from "./FaceRecognitionSection";
 import SetupSection from "./SetupSection";
 import MediaFoldersSection from "./MediaFoldersSection";
 import NetworkSection from "./NetworkSection";
-import { ollamaLockNotice } from "./OllamaLockNotice";
 import OllamaSection from "./OllamaSection";
 import PairingSection from "./PairingSection";
 import ScanStatusSection from "./ScanStatusSection";
@@ -35,13 +30,10 @@ import {
   type SettingsSectionId,
 } from "./settingsPages";
 import TranscodingSection from "./TranscodingSection";
-import { useFaceRecognitionSettings } from "./useFaceRecognitionSettings";
-import { useOllamaConnection } from "./useOllamaConnection";
 import VersionJudgingSection from "./VersionJudgingSection";
-import WorkInfoPluginsSection from "./WorkInfoPluginsSection";
+import WebhooksSection from "./WebhooksSection";
 
-/** null: the page's own view draws the section, since its state also feeds the page notice. */
-const sectionComponents: Record<SettingsSectionId, ComponentType | null> = {
+const sectionComponents: Record<SettingsSectionId, ComponentType> = {
   "background-work": BackgroundWorkSection,
   "scan-status": ScanStatusSection,
   "auto-import-state": AutoImportStateSection,
@@ -49,17 +41,13 @@ const sectionComponents: Record<SettingsSectionId, ComponentType | null> = {
   "auto-import-switch": AutoImportSwitchSection,
   "version-judging": VersionJudgingSection,
   setup: SetupSection,
-  "auto-tagging": AutoTaggingSection,
-  "face-recognition": null,
   ollama: OllamaSection,
-  comfyui: ComfyUISection,
-  "work-info-plugins": WorkInfoPluginsSection,
   transcoding: TranscodingSection,
   network: NetworkSection,
   pairing: PairingSection,
   account: AccountSection,
   "api-tokens": APITokensSection,
-  "clear-people": ClearPeopleSection,
+  webhooks: WebhooksSection,
 };
 
 function PageList({ current }: { current: SettingsPageEntry }) {
@@ -74,24 +62,20 @@ function PageList({ current }: { current: SettingsPageEntry }) {
   );
 }
 
-interface PageViewProps {
-  page: SettingsPageEntry;
-  view: "list" | "page";
-}
-
 function PageSections({ page }: { page: SettingsPageEntry }) {
   return page.sections.map((section) => {
     const Section = sectionComponents[section];
-    return Section === null ? null : <Section key={section} />;
+    return <Section key={section} />;
   });
 }
 
 function SettingsPageView({
   page,
   view,
-  notice,
-  children,
-}: PageViewProps & { notice?: ReactNode; children: ReactNode }) {
+}: {
+  page: SettingsPageEntry;
+  view: "list" | "page";
+}) {
   const title = t.settings.pages[page.slug];
   useDocumentTitle(title);
   return (
@@ -111,49 +95,11 @@ function SettingsPageView({
           }
         />
       }
-      notice={notice}
     >
-      {children}
+      <PageSections page={page} />
     </SettingsPageLayout>
   );
 }
-
-function SectionsPageView(props: PageViewProps) {
-  return (
-    <SettingsPageView {...props}>
-      <PageSections page={props.page} />
-    </SettingsPageView>
-  );
-}
-
-/**
- * Lock controls only when the connection is known to be unsaved; connection-load failure shows
- * Retry without locking.
- */
-function AutoTaggingPageView(props: PageViewProps) {
-  const { connection, retry } = useOllamaConnection();
-  return (
-    <SettingsPageView {...props} notice={ollamaLockNotice(connection, retry)}>
-      <AutoTaggingSection
-        locked={connection.status === "unsaved"}
-        pending={connection.status === "loading"}
-      />
-    </SettingsPageView>
-  );
-}
-
-function FaceRecognitionPageView(props: PageViewProps) {
-  const source = useFaceRecognitionSettings();
-  return (
-    <SettingsPageView {...props} notice={faceRecognitionNotice(source.settings)}>
-      <FaceRecognitionSections source={source} />
-    </SettingsPageView>
-  );
-}
-
-const pageViews: Partial<
-  Record<SettingsPageEntry["slug"], ComponentType<PageViewProps>>
-> = { "auto-tagging": AutoTaggingPageView, "face-recognition": FaceRecognitionPageView };
 
 /**
  * Mount only the current page, keyed by route, so navigation discards unsaved drafts and isolates
@@ -164,9 +110,8 @@ export default function SettingsPage() {
   const route = settingsRoute(location.pathname, location.hash);
   useScrollTopOnChange(route.kind === "replace" ? undefined : route.page.slug);
   if (route.kind === "replace") return <Navigate to={route.to} replace />;
-  const View = pageViews[route.page.slug] ?? SectionsPageView;
   return (
-    <View
+    <SettingsPageView
       key={route.page.slug}
       page={route.page}
       view={route.kind === "list" ? "list" : "page"}

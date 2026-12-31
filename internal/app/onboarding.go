@@ -18,17 +18,12 @@ type OnboardingStore interface {
 	PickInterests(ctx context.Context, interests []domain.Interest) ([]domain.SmartFolder, error)
 }
 
-type OnboardingAutoTagging interface {
-	QueueLibrary(ctx context.Context, scope domain.AutoTagScope) (int, error)
-}
-
 type Onboarding struct {
-	store      OnboardingStore
-	autoTagger OnboardingAutoTagging
+	store OnboardingStore
 }
 
-func NewOnboarding(store OnboardingStore, autoTagger OnboardingAutoTagging) *Onboarding {
-	return &Onboarding{store: store, autoTagger: autoTagger}
+func NewOnboarding(store OnboardingStore) *Onboarding {
+	return &Onboarding{store: store}
 }
 
 func (o *Onboarding) Step(ctx context.Context) (domain.OnboardingStep, error) {
@@ -60,17 +55,5 @@ func (o *Onboarding) PickInterests(ctx context.Context, ids []string) (domain.In
 	if err != nil {
 		return domain.InterestPickResult{}, err
 	}
-	result := domain.InterestPickResult{Folders: folders}
-	if o.autoTagger == nil {
-		return result, nil
-	}
-	queued, err := o.autoTagger.QueueLibrary(ctx, domain.AutoTagScopeAll)
-	if errors.Is(err, domain.ErrAutoTaggingOff) {
-		return result, nil
-	}
-	if err != nil {
-		return domain.InterestPickResult{}, fmt.Errorf("the folders were made, but the videos could not be queued for auto-tagging: %w", err)
-	}
-	result.Queued = queued
-	return result, nil
+	return domain.InterestPickResult{Folders: folders}, nil
 }

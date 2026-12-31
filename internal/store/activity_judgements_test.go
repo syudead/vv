@@ -587,40 +587,6 @@ func succeedA(t *testing.T, db *DB) int64 {
 	return next
 }
 
-func TestUndoAutoTagAfterTheSubjectWasRekeyedBySuccession(t *testing.T) {
-	db, ids := judgementFixture(t)
-	ctx := context.Background()
-	cat := createTestTag(t, db, "cat")
-	entry := runAutoTag(t, db, ids["a"], domain.ActivityByRule, domain.AutoTagSelection{
-		Confirmed: []int64{cat.ID}, Probabilities: map[int64]float64{cat.ID: 0.91},
-	})
-	next := succeedA(t, db)
-	if got := manualTagIDs(t, db, "key-e"); !slices.Equal(got, []int64{cat.ID}) {
-		t.Fatalf("引き継いだ鍵のタグ = %v, want cat", got)
-	}
-
-	undo, err := db.Activity().UndoAutoTag(ctx, entry.ID, cat.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if undo.Outcome != domain.ActivityCompleted || undo.Subject.Key != "key-e" {
-		t.Fatalf("undo の記録 = %s（対象 %s）, want completed（key-e）", undo.Outcome, undo.Subject.Key)
-	}
-	if got := manualTagIDs(t, db, "key-e"); len(got) != 0 {
-		t.Errorf("引き継いだ鍵に取り消したタグが残った: %v", got)
-	}
-	if !rejectedFor(t, db, "key-e", cat.ID) {
-		t.Error("引き継いだ鍵に却下が残っていない")
-	}
-	rekeyed, err := db.Activity().ActivityEntry(ctx, entry.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if rekeyed.Subject.Key != "key-e" || len(rekeyed.VideoIDs) == 0 || rekeyed.VideoIDs[0] != next {
-		t.Errorf("付け替えた記録 = 対象 %s, 動画 %v, want key-e の動画 %d", rekeyed.Subject.Key, rekeyed.VideoIDs, next)
-	}
-}
-
 func TestUndoAutomaticBundleAfterTheJoinedKeyWasRekeyedBySuccession(t *testing.T) {
 	db, _ := judgementFixture(t)
 	entry := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionSame, Decider: domain.ActivityByRule})

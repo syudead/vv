@@ -48,12 +48,8 @@ func (s *CreditStore) List(ctx context.Context, audience domain.Audience, kind d
 	if err := tx.QueryRowContext(ctx, t.q(`select count(*) from {entity}`)).Scan(&page.TotalAll); err != nil {
 		return domain.CreditPage{}, fmt.Errorf("cannot count %s entities: %w", kind, err)
 	}
-	if query.Provisional != nil && t.kind != domain.CreditPerson {
-		return domain.CreditPage{}, fmt.Errorf("the provisional filter applies to people only, not %s", kind)
-	}
 	listed, listedArgs := listedCreditsCTE(t, audience, creditFilter{
 		search: strings.TrimSpace(domain.FoldForMatch(query.Q)), favoriteOnly: query.FavoriteOnly,
-		provisional: query.Provisional,
 	})
 	statement, args := order.pageStatement(listed, listedArgs, creditListedColumns, cursorClause, cursorArgs, limit)
 	items, rows, total, err := readListedCredits(ctx, tx, t, statement, args)
@@ -137,8 +133,6 @@ type creditFilter struct {
 	onlyID       int64
 	parentID     int64
 	favoriteOnly bool
-	// provisional, when set, keeps only people with (false) or without (true) names.
-	provisional *bool
 }
 
 // A prefix puts people without names after every named one in any name order, ties by ID.
@@ -168,10 +162,6 @@ func listedCreditsCTE(t creditTables, audience domain.Audience, filter creditFil
 	}
 	if filter.favoriteOnly {
 		conditions = append(conditions, `exists (select 1 from {favorites} pf where pf.{id} = e.id)`)
-	}
-	if filter.provisional != nil {
-		conditions = append(conditions, `(n.{id} is null) = ?`)
-		whereArgs = append(whereArgs, boolToInt(*filter.provisional))
 	}
 	if len(conditions) > 0 {
 		where = ` where ` + strings.Join(conditions, ` and `)

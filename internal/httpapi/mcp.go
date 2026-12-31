@@ -266,6 +266,15 @@ func (t *mcpTools) register(server *mcp.Server) {
 	})
 
 	mcp.AddTool(server, &mcp.Tool{
+		Name: "set_video_image",
+		Description: "Set a video's cover image from a file's Base64 text (POST /api/v1/video-images): a PNG, JPEG or " +
+			"still WebP. The image replaces the thumbnail; update_video_thumbnails with positionMs null returns to a " +
+			"frame of the video.",
+		InputSchema: inputSchemaFor[extgen.VideoImageRequest]("set_video_image"),
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: true},
+	}, t.post("/video-images"))
+
+	mcp.AddTool(server, &mcp.Tool{
 		Name: "start_scan",
 		Description: "Start scanning the media folders (POST /api/v1/scans). " +
 			"If a scan is already running, it returns that scan instead of starting another.",

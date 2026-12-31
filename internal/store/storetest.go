@@ -42,6 +42,15 @@ func CountVideoJobsForTest(ctx context.Context, db *DB, kind domain.JobKind, vid
 	return count, err
 }
 
+// AddProvisionalPersonForTest inserts a person without a name, which only databases of earlier releases hold.
+func (db *DB) AddProvisionalPersonForTest(ctx context.Context) (int64, error) {
+	res, err := db.sql.ExecContext(ctx, `insert into people (created_at) values (1)`)
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
+}
+
 // Cache one migrated database image per process to avoid repeating migration cost for every fixture.
 var migratedImage struct {
 	once  sync.Once

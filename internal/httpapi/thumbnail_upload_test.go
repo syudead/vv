@@ -138,13 +138,13 @@ func TestUploadThumbnailImageMapsApplicationErrors(t *testing.T) {
 	}
 }
 
-// Edit references and uploads share the error writer but not the byte limit, so the message names the one exceeded.
+// Every upload limit shares one error type, so the message names the one exceeded.
 func TestThumbnailUploadErrorNamesExceededLimit(t *testing.T) {
 	for _, tc := range []struct {
 		limit int
 		want  string
 	}{
-		{domain.ThumbnailEditMaxReferenceBytes, "The image must be at most 20 MiB."},
+		{20 << 20, "The image must be at most 20 MiB."},
 		{domain.ThumbnailUploadMaxBytes, "The image must be at most 64 MiB."},
 		{domain.ThumbnailUploadMaxPixels, "The image must be at most 120 megapixels."},
 	} {
