@@ -19,6 +19,8 @@ type PersonImages interface {
 	// UploadCreditImage returns ThumbnailUploadTooLargeError for a body over the byte limit and ErrPersonImageInvalid
 	// for any other unreadable image, writing nothing.
 	UploadCreditImage(ctx context.Context, kind domain.CreditKind, id int64, image []byte) (domain.Credit, error)
+	// ReframePersonImage returns ErrPersonImageNotFound for a person without a face.
+	ReframePersonImage(ctx context.Context, id int64, frame domain.PortraitFrame) (domain.Credit, error)
 	CreditImage(ctx context.Context, kind domain.CreditKind, id int64) (domain.PersonImage, error)
 	DeleteCreditImage(ctx context.Context, kind domain.CreditKind, id int64) (domain.Credit, error)
 }
@@ -40,6 +42,11 @@ func (s *server) getCreditImage(w http.ResponseWriter, r *http.Request, api cred
 		s.creditImageError(w, api, err)
 		return
 	}
+	s.writeCreditImage(w, r, api.kind, id, image)
+}
+
+// writeCreditImage answers 304 when the client already holds this revision.
+func (s *server) writeCreditImage(w http.ResponseWriter, r *http.Request, kind domain.CreditKind, id int64, image domain.PersonImage) {
 	// The revision never repeats for one entity, so it identifies the bytes without hashing them.
 	etag := `"` + strconv.FormatInt(image.Revision, 10) + `"`
 	setRevalidate(w, etag)
@@ -51,7 +58,7 @@ func (s *server) getCreditImage(w http.ResponseWriter, r *http.Request, api cred
 	w.Header().Set("Content-Length", strconv.Itoa(len(image.JPEG)))
 	w.WriteHeader(http.StatusOK)
 	if _, err := w.Write(image.JPEG); err != nil {
-		s.logger.Debug("could not write the image", slog.String("kind", string(api.kind)), slog.Int64("id", id),
+		s.logger.Debug("could not write the image", slog.String("kind", string(kind)), slog.Int64("id", id),
 			slog.Any("error", err))
 	}
 }

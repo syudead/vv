@@ -85,6 +85,7 @@ const (
 	ExternalIdTaken              ErrorReason = "external_id_taken"
 	FileUnavailable              ErrorReason = "file_unavailable"
 	ImageInvalid                 ErrorReason = "image_invalid"
+	ImageNotFound                ErrorReason = "image_not_found"
 	ImageTooLarge                ErrorReason = "image_too_large"
 	InvalidCursor                ErrorReason = "invalid_cursor"
 	MergeSameOrganization        ErrorReason = "merge_same_organization"
@@ -132,6 +133,8 @@ func (e ErrorReason) Valid() bool {
 	case FileUnavailable:
 		return true
 	case ImageInvalid:
+		return true
+	case ImageNotFound:
 		return true
 	case ImageTooLarge:
 		return true
@@ -778,6 +781,21 @@ type Person struct {
 	VideoCount int `json:"videoCount"`
 }
 
+// PersonImageReframeRequest defines model for PersonImageReframeRequest.
+type PersonImageReframeRequest struct {
+	// Id Person whose image is cut.
+	Id int64 `json:"id"`
+
+	// Width Width of the portrait as a fraction of the image's width; the widest that fits when omitted. At least 5% of the image's long side is kept.
+	Width *float64 `json:"width,omitempty"`
+
+	// X Centre of the portrait as a fraction of the image's width from the left; 0.5 when omitted.
+	X *float64 `json:"x,omitempty"`
+
+	// Y Centre of the portrait as a fraction of the image's height from the top; 0.5 when omitted.
+	Y *float64 `json:"y,omitempty"`
+}
+
 // PersonList Person list.
 type PersonList struct {
 	Items []Person `json:"items"`
@@ -1343,6 +1361,9 @@ type CreditDeleteInvalid = Error
 // CreditExternalIdTaken Same error shape as the UI API, with the additional index field.
 type CreditExternalIdTaken = Error
 
+// CreditImageMissing Same error shape as the UI API, with the additional index field.
+type CreditImageMissing = Error
+
 // CreditInvalid Same error shape as the UI API, with the additional index field.
 type CreditInvalid = Error
 
@@ -1360,6 +1381,9 @@ type ImageRefused = Error
 
 // Internal Same error shape as the UI API, with the additional index field.
 type Internal = Error
+
+// ReframeInvalid Same error shape as the UI API, with the additional index field.
+type ReframeInvalid = Error
 
 // TagKindNameConflict Same error shape as the UI API, with the additional index field.
 type TagKindNameConflict = Error
@@ -1391,6 +1415,11 @@ type ListOrganizationsParams struct {
 	ExternalId *CreditExternalId `form:"externalId,omitempty" json:"externalId,omitempty"`
 }
 
+// GetOrganizationImageParams defines parameters for GetOrganizationImage.
+type GetOrganizationImageParams struct {
+	Id int64 `form:"id" json:"id"`
+}
+
 // ListPeopleParams defines parameters for ListPeople.
 type ListPeopleParams struct {
 	// Q Trim and normalize the query, then substring-match any of the names when nonempty.
@@ -1410,6 +1439,11 @@ type ListPeopleParams struct {
 
 	// ExternalId External-ID value; pair with source.
 	ExternalId *CreditExternalId `form:"externalId,omitempty" json:"externalId,omitempty"`
+}
+
+// GetPersonImageParams defines parameters for GetPersonImage.
+type GetPersonImageParams struct {
+	Id int64 `form:"id" json:"id"`
 }
 
 // ListTagsParams defines parameters for ListTags.
@@ -1493,6 +1527,9 @@ type DeletePeopleJSONRequestBody = CreditDeleteRequest
 // SetPersonImageJSONRequestBody defines body for SetPersonImage for application/json ContentType.
 type SetPersonImageJSONRequestBody = CreditImageRequest
 
+// ReframePersonImageJSONRequestBody defines body for ReframePersonImage for application/json ContentType.
+type ReframePersonImageJSONRequestBody = PersonImageReframeRequest
+
 // MergePeopleJSONRequestBody defines body for MergePeople for application/json ContentType.
 type MergePeopleJSONRequestBody = CreditMergeRequest
 
@@ -1546,6 +1583,9 @@ type ServerInterface interface {
 	// DeleteOrganizations Delete organizations
 	// (POST /organizations/delete)
 	DeleteOrganizations(w http.ResponseWriter, r *http.Request)
+	// GetOrganizationImage Get the image of one organization
+	// (GET /organizations/image)
+	GetOrganizationImage(w http.ResponseWriter, r *http.Request, params GetOrganizationImageParams)
 	// SetOrganizationImage Set or remove the image of one organization
 	// (POST /organizations/image)
 	SetOrganizationImage(w http.ResponseWriter, r *http.Request)
@@ -1564,9 +1604,15 @@ type ServerInterface interface {
 	// DeletePeople Delete people
 	// (POST /people/delete)
 	DeletePeople(w http.ResponseWriter, r *http.Request)
+	// GetPersonImage Get the image of one person
+	// (GET /people/image)
+	GetPersonImage(w http.ResponseWriter, r *http.Request, params GetPersonImageParams)
 	// SetPersonImage Set or remove the image of one person
 	// (POST /people/image)
 	SetPersonImage(w http.ResponseWriter, r *http.Request)
+	// ReframePersonImage Cut the stored image of one person to a portrait
+	// (POST /people/image/reframe)
+	ReframePersonImage(w http.ResponseWriter, r *http.Request)
 	// MergePeople Merge people into one target
 	// (POST /people/merge)
 	MergePeople(w http.ResponseWriter, r *http.Request)
@@ -1770,6 +1816,39 @@ func (siw *ServerInterfaceWrapper) DeleteOrganizations(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// GetOrganizationImage operation middleware
+func (siw *ServerInterfaceWrapper) GetOrganizationImage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetOrganizationImageParams
+
+	// ------------- Required query parameter "id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "id", r.URL.Query(), &params.Id, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOrganizationImage(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SetOrganizationImage operation middleware
 func (siw *ServerInterfaceWrapper) SetOrganizationImage(w http.ResponseWriter, r *http.Request) {
 
@@ -1938,11 +2017,58 @@ func (siw *ServerInterfaceWrapper) DeletePeople(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// GetPersonImage operation middleware
+func (siw *ServerInterfaceWrapper) GetPersonImage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPersonImageParams
+
+	// ------------- Required query parameter "id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "id", r.URL.Query(), &params.Id, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPersonImage(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SetPersonImage operation middleware
 func (siw *ServerInterfaceWrapper) SetPersonImage(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetPersonImage(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReframePersonImage operation middleware
+func (siw *ServerInterfaceWrapper) ReframePersonImage(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReframePersonImage(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2626,12 +2752,15 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/people", wrapper.ListPeople)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/people", wrapper.CreatePerson)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/people/update", wrapper.UpdatePerson)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/people/image", wrapper.GetPersonImage)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/people/image", wrapper.SetPersonImage)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/people/image/reframe", wrapper.ReframePersonImage)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/people/merge", wrapper.MergePeople)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/people/delete", wrapper.DeletePeople)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations", wrapper.ListOrganizations)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations", wrapper.CreateOrganization)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/update", wrapper.UpdateOrganization)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/image", wrapper.GetOrganizationImage)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/image", wrapper.SetOrganizationImage)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/merge", wrapper.MergeOrganizations)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/delete", wrapper.DeleteOrganizations)
