@@ -102,6 +102,39 @@ func (e *externalServer) setCreditImage(w http.ResponseWriter, r *http.Request, 
 	writeExternalBody(w, e.s, api.one(credit))
 }
 
+// ReframePersonImage carries no image, so it takes no upload budget.
+func (e *externalServer) ReframePersonImage(w http.ResponseWriter, r *http.Request) {
+	if e.s.personImages == nil {
+		e.internalError(w, "Person images are not configured.", nil)
+		return
+	}
+	var body extgen.PersonImageReframeRequest
+	fields, ok := e.readJSONBodyFields(w, r, &body)
+	if !ok || !e.requireProperties(w, fields, "id") {
+		return
+	}
+	frame := domain.WidestPortrait
+	for _, given := range []struct{ value, target *float64 }{
+		{body.X, &frame.X}, {body.Y, &frame.Y}, {body.Width, &frame.Width},
+	} {
+		if given.value != nil {
+			*given.target = *given.value
+		}
+	}
+	if !frame.Valid() {
+		e.invalidRequest(w, nil, "x and y must be from 0 to 1, and width over 0 and at most 1. Nothing was changed.")
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), thumbnailUploadTimeout)
+	defer cancel()
+	credit, err := e.s.personImages.ReframePersonImage(ctx, body.Id, frame)
+	if err != nil {
+		e.writeImageError(w, externalPeople.notFound, "The person was not found.", err)
+		return
+	}
+	writeExternalBody(w, e.s, externalPeople.one(credit))
+}
+
 // reserveUpload waits for body memory from the budget the screens' uploads share; false means the client left.
 func (e *externalServer) reserveUpload(r *http.Request) (release func(), ok bool) {
 	weight := thumbnailUploadWeight(r)
@@ -130,6 +163,11 @@ func (e *externalServer) writeImageError(w http.ResponseWriter, notFound extgen.
 		errors.Is(err, domain.ErrThumbnailImageInvalid):
 		reason := extgen.ImageInvalid
 		e.invalidRequest(w, &reason, "The image must be a readable PNG, JPEG or still WebP of at most 120 megapixels.")
+	case errors.Is(err, domain.ErrPersonImageNotFound):
+		reason := extgen.ImageNotFound
+		writeExternalError(w, e.s, http.StatusNotFound, extgen.Error{
+			Code: extgen.ErrorCodeNotFound, Reason: &reason, Message: "The person has no image.",
+		})
 	case errors.Is(err, domain.ErrNotFound), errors.Is(err, domain.ErrContentChanged):
 		writeExternalError(w, e.s, http.StatusNotFound, extgen.Error{
 			Code: extgen.ErrorCodeNotFound, Reason: &notFound, Message: missing,

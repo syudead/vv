@@ -19,6 +19,8 @@ type PersonImages interface {
 	// UploadCreditImage returns ThumbnailUploadTooLargeError for a body over the byte limit and ErrPersonImageInvalid
 	// for any other unreadable image, writing nothing.
 	UploadCreditImage(ctx context.Context, kind domain.CreditKind, id int64, image []byte) (domain.Credit, error)
+	// ReframePersonImage returns ErrPersonImageNotFound for a person without a face.
+	ReframePersonImage(ctx context.Context, id int64, frame domain.PortraitFrame) (domain.Credit, error)
 	CreditImage(ctx context.Context, kind domain.CreditKind, id int64) (domain.PersonImage, error)
 	DeleteCreditImage(ctx context.Context, kind domain.CreditKind, id int64) (domain.Credit, error)
 }

@@ -60,6 +60,17 @@ func (t *mcpTools) registerWorkInfo(server *mcp.Server) {
 	for _, kind := range mcpCreditKinds {
 		t.registerCreditTools(server, kind, &destructive, &notDestructive)
 	}
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "reframe_person_image",
+		Description: "Cut a 2:3 portrait out of the stored image of the person named by id and store it in place of that " +
+			"image (POST /api/v1/people/image/reframe). x and y are the portrait's centre and width its width, as " +
+			"fractions of the image's width, height and width; id alone cuts the widest centred portrait. A portrait " +
+			"that does not fit is narrowed or moved inside the image. The rest of the image is lost, and a second call " +
+			"cuts the result of the first.",
+		InputSchema: inputSchemaFor[extgen.PersonImageReframeRequest]("reframe_person_image"),
+		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: false},
+	}, t.post("/people/image/reframe"))
 }
 
 func (t *mcpTools) registerCreditTools(server *mcp.Server, kind mcpCreditTools, destructive, notDestructive *bool) {

@@ -85,6 +85,7 @@ const (
 	ExternalIdTaken              ErrorReason = "external_id_taken"
 	FileUnavailable              ErrorReason = "file_unavailable"
 	ImageInvalid                 ErrorReason = "image_invalid"
+	ImageNotFound                ErrorReason = "image_not_found"
 	ImageTooLarge                ErrorReason = "image_too_large"
 	InvalidCursor                ErrorReason = "invalid_cursor"
 	MergeSameOrganization        ErrorReason = "merge_same_organization"
@@ -132,6 +133,8 @@ func (e ErrorReason) Valid() bool {
 	case FileUnavailable:
 		return true
 	case ImageInvalid:
+		return true
+	case ImageNotFound:
 		return true
 	case ImageTooLarge:
 		return true
@@ -778,6 +781,21 @@ type Person struct {
 	VideoCount int `json:"videoCount"`
 }
 
+// PersonImageReframeRequest defines model for PersonImageReframeRequest.
+type PersonImageReframeRequest struct {
+	// Id Person whose image is cut.
+	Id int64 `json:"id"`
+
+	// Width Width of the portrait as a fraction of the image's width; the widest that fits when omitted. At least 5% of the image's long side is kept.
+	Width *float64 `json:"width,omitempty"`
+
+	// X Centre of the portrait as a fraction of the image's width from the left; 0.5 when omitted.
+	X *float64 `json:"x,omitempty"`
+
+	// Y Centre of the portrait as a fraction of the image's height from the top; 0.5 when omitted.
+	Y *float64 `json:"y,omitempty"`
+}
+
 // PersonList Person list.
 type PersonList struct {
 	Items []Person `json:"items"`
@@ -1361,6 +1379,12 @@ type ImageRefused = Error
 // Internal Same error shape as the UI API, with the additional index field.
 type Internal = Error
 
+// ReframeInvalid Same error shape as the UI API, with the additional index field.
+type ReframeInvalid = Error
+
+// ReframeNotFound Same error shape as the UI API, with the additional index field.
+type ReframeNotFound = Error
+
 // TagKindNameConflict Same error shape as the UI API, with the additional index field.
 type TagKindNameConflict = Error
 
@@ -1493,6 +1517,9 @@ type DeletePeopleJSONRequestBody = CreditDeleteRequest
 // SetPersonImageJSONRequestBody defines body for SetPersonImage for application/json ContentType.
 type SetPersonImageJSONRequestBody = CreditImageRequest
 
+// ReframePersonImageJSONRequestBody defines body for ReframePersonImage for application/json ContentType.
+type ReframePersonImageJSONRequestBody = PersonImageReframeRequest
+
 // MergePeopleJSONRequestBody defines body for MergePeople for application/json ContentType.
 type MergePeopleJSONRequestBody = CreditMergeRequest
 
@@ -1567,6 +1594,9 @@ type ServerInterface interface {
 	// SetPersonImage Set or remove the image of one person
 	// (POST /people/image)
 	SetPersonImage(w http.ResponseWriter, r *http.Request)
+	// ReframePersonImage Cut the stored image of one person to a portrait
+	// (POST /people/image/reframe)
+	ReframePersonImage(w http.ResponseWriter, r *http.Request)
 	// MergePeople Merge people into one target
 	// (POST /people/merge)
 	MergePeople(w http.ResponseWriter, r *http.Request)
@@ -1943,6 +1973,20 @@ func (siw *ServerInterfaceWrapper) SetPersonImage(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetPersonImage(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReframePersonImage operation middleware
+func (siw *ServerInterfaceWrapper) ReframePersonImage(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReframePersonImage(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2627,6 +2671,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/people", wrapper.CreatePerson)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/people/update", wrapper.UpdatePerson)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/people/image", wrapper.SetPersonImage)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/people/image/reframe", wrapper.ReframePersonImage)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/people/merge", wrapper.MergePeople)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/people/delete", wrapper.DeletePeople)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations", wrapper.ListOrganizations)

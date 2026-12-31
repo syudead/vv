@@ -113,6 +113,59 @@ func TestExternalCreditImages(t *testing.T) {
 	}
 }
 
+// reframeRecorder stands in for the images and records the frame it is asked to cut.
+type reframeRecorder struct {
+	PersonImages
+	calls []domain.PortraitFrame
+	err   error
+}
+
+func (r *reframeRecorder) ReframePersonImage(_ context.Context, id int64, frame domain.PortraitFrame) (domain.Credit, error) {
+	r.calls = append(r.calls, frame)
+	return domain.Credit{ID: id, ImageRevision: 2}, r.err
+}
+
+func TestExternalPersonImageReframe(t *testing.T) {
+	images := &reframeRecorder{}
+	g := newGuestFixtureWith(t, true, func(_ *store.DB, opts *Options) { opts.PersonImages = images })
+	f := externalOverridesFixture{guestFixture: g, secret: g.env.createAPIToken(g.owner, "scraper").Secret}
+	const path = "/api/v1/people/image/reframe"
+
+	for _, test := range []struct {
+		body map[string]any
+		want domain.PortraitFrame
+	}{
+		{map[string]any{"id": 7}, domain.WidestPortrait},
+		{map[string]any{"id": 7, "x": 0, "y": 0.25, "width": 0.4}, domain.PortraitFrame{X: 0, Y: 0.25, Width: 0.4}},
+	} {
+		images.calls = nil
+		rec := f.post(t, path, test.body)
+		if rec.Code != http.StatusOK || decode[extgen.Person](t, rec).Id != 7 {
+			t.Fatalf("%v: %d %s", test.body, rec.Code, rec.Body)
+		}
+		if len(images.calls) != 1 || images.calls[0] != test.want {
+			t.Errorf("%v: frames = %+v, want %+v", test.body, images.calls, test.want)
+		}
+	}
+
+	images.calls = nil
+	invalid := wantExternalError{http.StatusBadRequest, extgen.ErrorCodeInvalidRequest, "", -1, 0}
+	assertExternalError(t, "no id", f.post(t, path, map[string]any{"x": 0.5}), invalid)
+	assertExternalError(t, "out of range", f.post(t, path, map[string]any{"id": 7, "x": 1.5}), invalid)
+	if len(images.calls) != 0 {
+		t.Errorf("a refused request was run: %+v", images.calls)
+	}
+
+	for err, reason := range map[error]extgen.ErrorReason{
+		domain.ErrPersonImageNotFound: extgen.ImageNotFound,
+		domain.ErrNotFound:            extgen.PersonNotFound,
+	} {
+		images.err = err
+		assertExternalError(t, string(reason), f.post(t, path, map[string]any{"id": 7}),
+			wantExternalError{http.StatusNotFound, extgen.ErrorCodeNotFound, reason, -1, 0})
+	}
+}
+
 func TestExternalOrganizationProfile(t *testing.T) {
 	f := newExternalOverridesFixture(t)
 	created := decode[extgen.Organization](t, f.post(t, "/api/v1/organizations", map[string]any{

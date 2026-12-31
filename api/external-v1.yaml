@@ -767,6 +767,33 @@ paths:
         "500":
           $ref: "#/components/responses/Internal"
 
+  /people/image/reframe:
+    post:
+      operationId: reframePersonImage
+      summary: "Cut the stored image of one person to a portrait"
+      description: "Cut a 2:3 portrait out of the person's stored image and store it in place of that image, 800 px high. The pixels outside the portrait are lost. A portrait that is too wide or crosses an edge is narrowed or moved to fit inside the image; id alone cuts the widest centred portrait."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonImageReframeRequest"
+      responses:
+        "200":
+          description: "The person after the change"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Person"
+        "400":
+          $ref: "#/components/responses/ReframeInvalid"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/ReframeNotFound"
+        "500":
+          $ref: "#/components/responses/Internal"
+
   /people/merge:
     post:
       operationId: mergePeople
@@ -1118,6 +1145,18 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+    ReframeInvalid:
+      description: "Malformed body, or x, y or width out of range (`invalid_request`). No changes."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ReframeNotFound:
+      description: "Missing person (`not_found` / `person_not_found`) or a person without an image (`not_found` / `image_not_found`). No changes."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
     CreditNotFound:
       description: "Missing id/targetId entity or parent organization (field: parentId), with `not_found` / `person_not_found` or `organization_not_found`; no changes."
       content:
@@ -1213,6 +1252,7 @@ components:
         - file_unavailable
         - image_invalid
         - image_too_large
+        - image_not_found
         - tag_not_found
         - tag_name_taken
         - tag_merge_required
@@ -1804,6 +1844,34 @@ components:
         image:
           type: [string, "null"]
           description: "The image file in standard Base64; null removes the image."
+
+    PersonImageReframeRequest:
+      type: object
+      required: [id]
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: "Person whose image is cut."
+        x:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: "Centre of the portrait as a fraction of the image's width from the left; 0.5 when omitted."
+        y:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: "Centre of the portrait as a fraction of the image's height from the top; 0.5 when omitted."
+        width:
+          type: number
+          format: double
+          exclusiveMinimum: 0
+          maximum: 1
+          description: "Width of the portrait as a fraction of the image's width; the widest that fits when omitted. At least 5% of the image's long side is kept."
 
     VideoThumbnailChange:
       type: object

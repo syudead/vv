@@ -686,6 +686,8 @@ update.
   at most 800 px on its long side, or removes it with `image: null`. The formats
   and limits are those of [the cover image](#set-the-cover-image). `hasImage`
   tells whether there is one.
+- `POST /api/v1/people/image/reframe` cuts a person's stored image down to a
+  portrait ([Reframe a person's image](#reframe-a-persons-image)).
 - `ageAsc` lists the youngest first (newest birth date) and `ageDesc` the
   oldest first. A partial birth date counts as its first possible day, and
   people without one come last in both. Either sort on organizations is `400`
@@ -693,6 +695,35 @@ update.
 - A merge fills each profile field the target lacks from the first source in
   `sourceIds` that has it, skipping a value that contradicts the rest of the
   profile (a death date before the birth date, a career end before its start).
+
+### Reframe a person's image
+
+`POST /api/v1/people/image/reframe` cuts a 2:3 portrait out of the stored image
+of a person and stores it in place of that image, as `Reframe the face…` does
+on the person page.
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{ "id": 12, "x": 0.4, "y": 0.3, "width": 0.25 }' \
+  "$BASE/api/v1/people/image/reframe"
+```
+
+| Property | Meaning | When omitted |
+| --- | --- | --- |
+| `id` | The person | `400` (`invalid_request`) |
+| `x` | Centre of the portrait, 0 to 1 of the image's width from the left | `0.5` |
+| `y` | Centre of the portrait, 0 to 1 of the image's height from the top | `0.5` |
+| `width` | Width of the portrait, over 0 and at most 1 of the image's width; its height follows from 2:3 | The widest that fits |
+
+- A portrait that is too wide or crosses an edge is narrowed or moved to fit
+  inside the image, and one narrower than 5% of the image's long side is
+  widened to that.
+- The result is 800 px high. The rest of the image is lost, and a second
+  request cuts the result of the first; send the image again with
+  `POST /api/v1/people/image` to start over.
+- The response is the person. A missing person returns `404`
+  (`person_not_found`), one without an image `404` (`image_not_found`), and a
+  value out of range `400` (`invalid_request`).
 
 ### Example: write what a scraper found
 
@@ -820,6 +851,7 @@ claude mcp add --transport http vv https://vv.example/mcp --header "Authorizatio
 | `update_person`, `update_organization` | `POST /api/v1/people/update`, `POST /api/v1/organizations/update` |
 | `merge_people`, `merge_organizations` | `POST /api/v1/people/merge`, `POST /api/v1/organizations/merge` |
 | `set_person_image`, `set_organization_image` | `POST /api/v1/people/image`, `POST /api/v1/organizations/image` |
+| `reframe_person_image` | `POST /api/v1/people/image/reframe` |
 | `delete_people`, `delete_organizations` | `POST /api/v1/people/delete`, `POST /api/v1/organizations/delete` |
 | `list_tag_kinds` | `GET /api/v1/tag-kinds` |
 | `create_tag_kind` | `POST /api/v1/tag-kinds` |

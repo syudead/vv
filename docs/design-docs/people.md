@@ -179,8 +179,23 @@ its own pixels would be enlarged on screen together with its JPEG blocks.
 
 | Rejected                           | Why                                                                                                  |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Cutting the face on the server     | The page already holds the image it shows, and the upload path fits and checks any image             |
+| Cutting the dialog's face on the server | The page already holds the image it shows, and the upload path fits and checks any image        |
 | A free-form crop shape             | Every screen shows the face as a portrait or a circle inside it, so another shape is cut again       |
+
+### External tools reframe the stored face on the server
+
+An external tool holds no canvas, so `POST /api/v1/people/image/reframe` and
+the MCP tool `reframe_person_image` cut the stored face on the server
+([`PersonImages.ReframePersonImage`](../../internal/app/person_images.go)). The
+portrait has the dialog's shape, limits and 800 px result, and its rule is
+[`PortraitFrame`](../../internal/domain/person_image.go). Its centre and width
+are fractions of the image's own width and height, the form face detectors
+answer in, so a tool needs no pixel size of the stored face.
+
+| Rejected                                | Why                                                                          |
+| --------------------------------------- | ---------------------------------------------------------------------------- |
+| Pixel coordinates                       | The stored face is scaled down, so the pixels of the sent image do not match |
+| `400` for a portrait that crosses an edge | A tool that does not know the aspect ratio cannot compute one that fits    |
 
 ## The image revision never repeats
 
