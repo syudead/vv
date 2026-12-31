@@ -24,8 +24,8 @@ func (s *TagStore) Tag(ctx context.Context, audience domain.Audience, id int64) 
 // PromoteSynonym makes the synonym name of tag id its canonical name, keeps the old canonical name as a synonym and
 // confirms the tag.
 func (s *TagStore) PromoteSynonym(ctx context.Context, id int64, name string) (domain.Tag, error) {
-	tag, _, err := s.changeSynonym(ctx, "promote", id, name, func(tx *sql.Tx, normalized string) (int64, error) {
-		return id, promoteSynonymInTx(ctx, tx, id, normalized)
+	tag, _, err := s.changeSynonym(ctx, "promote", id, name, func(tx *sql.Tx, c *changes, normalized string) (int64, error) {
+		return id, promoteSynonymInTx(ctx, tx, c, id, normalized)
 	})
 	return tag, err
 }
@@ -36,7 +36,7 @@ func (s *TagStore) MoveSynonym(ctx context.Context, sourceID int64, name string,
 	if err := domain.CheckSynonymMove(sourceID, targetID); err != nil {
 		return domain.Tag{}, domain.Tag{}, err
 	}
-	return s.changeSynonym(ctx, "move", sourceID, name, func(tx *sql.Tx, normalized string) (int64, error) {
+	return s.changeSynonym(ctx, "move", sourceID, name, func(tx *sql.Tx, c *changes, normalized string) (int64, error) {
 		if _, err := canonicalNameByTagID(ctx, tx, targetID); err != nil {
 			return 0, err
 		}
@@ -45,27 +45,38 @@ func (s *TagStore) MoveSynonym(ctx context.Context, sourceID int64, name string,
 		); err != nil {
 			return 0, fmt.Errorf("cannot move the synonym (tag=%d): %w", sourceID, err)
 		}
-		return targetID, confirmTagInTx(ctx, tx, targetID)
+		if err := confirmTagInTx(ctx, tx, targetID); err != nil {
+			return 0, err
+		}
+		return targetID, recordRecordActivity(ctx, tx, c, domain.ActivityRecordEdit, domain.ActivitySubjectTag, "",
+			sourceID, targetID)
 	})
 }
 
 // DetachSynonym removes the synonym name from tag sourceID and creates a confirmed tag named name, with no kind and
 // no explicit attachments.
 func (s *TagStore) DetachSynonym(ctx context.Context, sourceID int64, name string) (source, created domain.Tag, err error) {
-	return s.changeSynonym(ctx, "detach", sourceID, name, func(tx *sql.Tx, normalized string) (int64, error) {
+	return s.changeSynonym(ctx, "detach", sourceID, name, func(tx *sql.Tx, c *changes, normalized string) (int64, error) {
 		if _, err := tx.ExecContext(ctx,
 			`delete from tag_names where tag_id = ? and name = ? and canonical = 0`, sourceID, normalized,
 		); err != nil {
 			return 0, fmt.Errorf("cannot detach the synonym (tag=%d): %w", sourceID, err)
 		}
-		return insertTag(ctx, tx, normalized, false)
+		createdID, err := insertTag(ctx, tx, normalized, false)
+		if err != nil {
+			return 0, err
+		}
+		if err := recordRecordActivity(ctx, tx, c, domain.ActivityRecordEdit, domain.ActivitySubjectTag, "", sourceID); err != nil {
+			return 0, err
+		}
+		return createdID, recordRecordActivity(ctx, tx, c, domain.ActivityRecordCreate, domain.ActivitySubjectTag, "", createdID)
 	})
 }
 
 // changeSynonym checks that name is a synonym of sourceID, applies change, which answers the other tag it changed,
 // and commits as a match change that also changes the tag list, with both tags read in the transaction.
 func (s *TagStore) changeSynonym(
-	ctx context.Context, verb string, sourceID int64, name string, change func(tx *sql.Tx, normalized string) (int64, error),
+	ctx context.Context, verb string, sourceID int64, name string, change func(tx *sql.Tx, c *changes, normalized string) (int64, error),
 ) (source, other domain.Tag, err error) {
 	normalized, err := domain.NormalizeTagName(name)
 	if err != nil {
@@ -80,7 +91,8 @@ func (s *TagStore) changeSynonym(
 	if err := checkHeldSynonym(ctx, tx, sourceID, normalized); err != nil {
 		return domain.Tag{}, domain.Tag{}, err
 	}
-	otherID, err := change(tx, normalized)
+	c := &changes{}
+	otherID, err := change(tx, c, normalized)
 	if err != nil {
 		return domain.Tag{}, domain.Tag{}, err
 	}
@@ -90,7 +102,7 @@ func (s *TagStore) changeSynonym(
 	if other, err = tagByID(ctx, tx, otherID); err != nil {
 		return domain.Tag{}, domain.Tag{}, err
 	}
-	if err := s.db.commitMatchChange(ctx, tx, domain.TagsChanged{}); err != nil {
+	if err := s.db.commitMatchChange(ctx, tx, c.with(domain.TagsChanged{})...); err != nil {
 		return domain.Tag{}, domain.Tag{}, fmt.Errorf("cannot %s the synonym: %w", verb, err)
 	}
 	return source, other, nil
@@ -115,7 +127,11 @@ func checkHeldSynonym(ctx context.Context, tx tagTx, id int64, normalized string
 
 // promoteSynonymInTx swaps the canonical name of tag id with its synonym name and confirms the tag; the caller has
 // checked that name is id's synonym.
-func promoteSynonymInTx(ctx context.Context, tx queryExecer, id int64, name string) error {
+func promoteSynonymInTx(ctx context.Context, tx tagTx, c *changes, id int64, name string) error {
+	previous, err := canonicalNameByTagID(ctx, tx, id)
+	if err != nil {
+		return err
+	}
 	// The canonical row is demoted first, as one tag may hold one canonical name.
 	if _, err := tx.ExecContext(ctx, `update tag_names set canonical = 0 where tag_id = ? and canonical = 1`, id); err != nil {
 		return fmt.Errorf("cannot demote the canonical name (tag=%d): %w", id, err)
@@ -125,5 +141,8 @@ func promoteSynonymInTx(ctx context.Context, tx queryExecer, id int64, name stri
 	); err != nil {
 		return fmt.Errorf("cannot promote the synonym (tag=%d): %w", id, err)
 	}
-	return confirmTagInTx(ctx, tx, id)
+	if err := confirmTagInTx(ctx, tx, id); err != nil {
+		return err
+	}
+	return recordRecordActivity(ctx, tx, c, domain.ActivityRecordRename, domain.ActivitySubjectTag, previous, id)
 }

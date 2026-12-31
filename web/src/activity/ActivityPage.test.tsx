@@ -52,6 +52,7 @@ const features: ActivityFeature[] = [
   "scan",
   "duplicate_check",
   "work_info",
+  "credits",
   "tags",
   "versions",
   "media_folders",
@@ -299,7 +300,7 @@ describe("ActivityPage", () => {
     expect(search).toBe("");
 
     await user.type(
-      screen.getAllByRole("searchbox", { name: "Search file names" })[0]!,
+      screen.getAllByRole("searchbox", { name: "Search names" })[0]!,
       "gone",
     );
     await waitFor(() => expect(cards()).toHaveLength(1));
@@ -385,7 +386,7 @@ describe("ActivityPage", () => {
     const long = "a".repeat(150) + "z".repeat(60);
     renderPage();
     await waitFor(() => expect(cards()).toHaveLength(4));
-    await user.click(screen.getAllByRole("searchbox", { name: "Search file names" })[0]!);
+    await user.click(screen.getAllByRole("searchbox", { name: "Search names" })[0]!);
     await user.paste(long);
     await waitFor(() =>
       expect(new URLSearchParams(search).get("q")).toBe(long.slice(0, 200)),

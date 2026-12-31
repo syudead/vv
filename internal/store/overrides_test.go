@@ -306,7 +306,7 @@ func TestSetDisplayNamePublishesAfterCommit(t *testing.T) {
 		t.Fatalf("誤りで発行した: %v", recorder.events)
 	}
 	setDisplayName(t, db, betaID, "名前")
-	if want := []domain.Event{domain.VideoOverrideChanged{VideoID: betaID}}; !slices.Equal(recorder.events, want) {
+	if want := []domain.Event{domain.VideoOverrideChanged{VideoID: betaID}, domain.ActivityChanged{}}; !slices.Equal(recorder.events, want) {
 		t.Errorf("events = %v, want %v", recorder.events, want)
 	}
 }
@@ -350,8 +350,8 @@ func TestSetDisplayNamesIsAtomic(t *testing.T) {
 	if got := titlesInOrder(t, db, domain.VideoQuery{Sort: domain.SortTitleAsc}); !slices.Equal(got, []string{"gamma", "一", "二"}) {
 		t.Errorf("titleAsc = %v", got)
 	}
-	if len(recorder.events) != 2 {
-		t.Errorf("events = %v, want 2 件", recorder.events)
+	if len(recorder.events) != 3 || recorder.events[2] != domain.Event(domain.ActivityChanged{}) {
+		t.Errorf("events = %v, want 動画 2 件とアクティビティ", recorder.events)
 	}
 
 	if _, err := db.Overrides().SetDisplayNames(ctx, []domain.DisplayNameChange{{Video: alpha}, {Video: beta, DisplayName: " "}}); err != nil {

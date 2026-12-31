@@ -392,7 +392,8 @@ func (s *server) bearerBoundary(
 		s.logger.Warn("could not record the API token use", slog.Any("error", err))
 	}
 	setAudience(domain.AudienceOwner)
-	next.ServeHTTP(w, r.WithContext(withAudience(ctx, domain.AudienceOwner)))
+	ctx = domain.WithActivitySource(withAudience(ctx, domain.AudienceOwner), domain.ActivitySourceAPI)
+	next.ServeHTTP(w, r.WithContext(ctx))
 }
 
 // bearerSecret accepts one case-insensitive Bearer header with a nonempty whitespace-free token (RFC 9110 §11.1).

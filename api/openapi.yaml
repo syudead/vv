@@ -11298,7 +11298,7 @@ components:
 
     ActivityKind:
       type: string
-      description: "Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now."
+      description: "Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now. The record_* kinds are the owner's changes to the record the subject names."
       enum:
         - import
         - scan
@@ -11321,6 +11321,12 @@ components:
         - assistant_run
         - pipeline
         - undo
+        - record_create
+        - record_edit
+        - record_rename
+        - record_image
+        - record_merge
+        - record_delete
 
     ActivityFeature:
       type: string
@@ -11330,6 +11336,7 @@ components:
         - scan
         - duplicate_check
         - work_info
+        - credits
         - tags
         - versions
         - media_folders
@@ -11341,6 +11348,7 @@ components:
         - ActivityFeatureScan
         - ActivityFeatureDuplicateCheck
         - ActivityFeatureWorkInfo
+        - ActivityFeatureCredits
         - ActivityFeatureTags
         - ActivityFeatureVersions
         - ActivityFeatureMediaFolders
@@ -11393,6 +11401,14 @@ components:
         - ActivityDeciderAi
         - ActivityDeciderOwner
 
+    ActivitySource:
+      type: string
+      description: "The way an owner's change came in: api for a change made with an API token, through /api/v1 or /mcp."
+      enum:
+        - api
+      x-enum-varnames:
+        - ActivitySourceApi
+
     ActivityStage:
       type: string
       description: "Import stage, using jobs.kind values."
@@ -11442,6 +11458,7 @@ components:
           scan,
           duplicate_check,
           work_info,
+          credits,
           tags,
           versions,
           media_folders,
@@ -11457,6 +11474,8 @@ components:
         duplicate_check:
           type: integer
         work_info:
+          type: integer
+        credits:
           type: integer
         tags:
           type: integer
@@ -11510,13 +11529,15 @@ components:
           $ref: "#/components/schemas/ActivityOutcome"
         decider:
           $ref: "#/components/schemas/ActivityDecider"
+        source:
+          $ref: "#/components/schemas/ActivitySource"
         probability:
           type: number
           format: double
           description: "Model answer for judged or inconclusive pairs."
         detail:
           type: string
-          description: "Untranslated provider/stage error text, tags changed by owner actions, or number of videos removed by unregistering a media folder."
+          description: "Untranslated provider/stage error text, tags changed by owner actions, number of videos removed by unregistering a media folder, previous name of a record_rename, or names merged by a record_merge."
         subject:
           $ref: "#/components/schemas/ActivitySubject"
         candidate:
@@ -11701,7 +11722,7 @@ components:
       properties:
         kind:
           type: string
-          enum: [video, pair, scan, folder, person, proposal]
+          enum: [video, pair, scan, folder, person, organization, tag, tag_kind, proposal]
         items:
           type: array
           items:
@@ -11725,6 +11746,16 @@ components:
           type: integer
           format: int64
           description: "The person of a person subject, which may since have been deleted; omitted for other subjects."
+        organizationId:
+          x-vv-entity: organization
+          type: integer
+          format: int64
+          description: "The organization of an organization subject, which may since have been deleted; omitted for other subjects."
+        tagId:
+          x-vv-entity: tag
+          type: integer
+          format: int64
+          description: "The tag of a tag subject, which may since have been deleted; omitted for other subjects."
 
     ActivityProgress:
       type: object

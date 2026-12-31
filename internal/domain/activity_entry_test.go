@@ -15,11 +15,11 @@ func TestActivityKindFeature(t *testing.T) {
 		ActivityMediaFolderRemove: ActivityFeatureMediaFolders,
 		ActivityOrganizeUndo:      ActivityFeatureOrganize,
 	} {
-		if got, ok := kind.Feature(); !ok || got != want {
-			t.Errorf("%s.Feature() = %q, %v; want %q", kind, got, ok, want)
+		if got, ok := kind.Feature(ActivitySubjectVideo); !ok || got != want {
+			t.Errorf("%s.Feature(ActivitySubjectVideo) = %q, %v; want %q", kind, got, ok, want)
 		}
 	}
-	if _, ok := ActivityUndo.Feature(); ok {
+	if _, ok := ActivityUndo.Feature(ActivitySubjectVideo); ok {
 		t.Error("undo に種類だけで決まる機能がある")
 	}
 }

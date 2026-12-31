@@ -44,6 +44,7 @@ export const runFeatures: readonly ActivityFeature[] = [
 /** Owner actions appear after the menu separator. */
 export const ownerFeatures: readonly ActivityFeature[] = [
   "work_info",
+  "credits",
   "tags",
   "versions",
   "media_folders",

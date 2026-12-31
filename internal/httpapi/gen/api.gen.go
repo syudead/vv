@@ -39,6 +39,7 @@ func (e ActivityDecider) Valid() bool {
 // Defines values for ActivityFeature.
 const (
 	ActivityFeatureAssistant      ActivityFeature = "assistant"
+	ActivityFeatureCredits        ActivityFeature = "credits"
 	ActivityFeatureDuplicateCheck ActivityFeature = "duplicate_check"
 	ActivityFeatureImport         ActivityFeature = "import"
 	ActivityFeatureMediaFolders   ActivityFeature = "media_folders"
@@ -53,6 +54,8 @@ const (
 func (e ActivityFeature) Valid() bool {
 	switch e {
 	case ActivityFeatureAssistant:
+		return true
+	case ActivityFeatureCredits:
 		return true
 	case ActivityFeatureDuplicateCheck:
 		return true
@@ -88,6 +91,12 @@ const (
 	ActivityKindMediaFolderRemove  ActivityKind = "media_folder_remove"
 	ActivityKindOrganizeUndo       ActivityKind = "organize_undo"
 	ActivityKindPipeline           ActivityKind = "pipeline"
+	ActivityKindRecordCreate       ActivityKind = "record_create"
+	ActivityKindRecordDelete       ActivityKind = "record_delete"
+	ActivityKindRecordEdit         ActivityKind = "record_edit"
+	ActivityKindRecordImage        ActivityKind = "record_image"
+	ActivityKindRecordMerge        ActivityKind = "record_merge"
+	ActivityKindRecordRename       ActivityKind = "record_rename"
 	ActivityKindScan               ActivityKind = "scan"
 	ActivityKindTagAttach          ActivityKind = "tag_attach"
 	ActivityKindTagDetach          ActivityKind = "tag_detach"
@@ -124,6 +133,18 @@ func (e ActivityKind) Valid() bool {
 	case ActivityKindOrganizeUndo:
 		return true
 	case ActivityKindPipeline:
+		return true
+	case ActivityKindRecordCreate:
+		return true
+	case ActivityKindRecordDelete:
+		return true
+	case ActivityKindRecordEdit:
+		return true
+	case ActivityKindRecordImage:
+		return true
+	case ActivityKindRecordMerge:
+		return true
+	case ActivityKindRecordRename:
 		return true
 	case ActivityKindScan:
 		return true
@@ -222,6 +243,21 @@ func (e ActivityReason) Valid() bool {
 	}
 }
 
+// Defines values for ActivitySource.
+const (
+	ActivitySourceApi ActivitySource = "api"
+)
+
+// Valid indicates whether the value is a known member of the ActivitySource enum.
+func (e ActivitySource) Valid() bool {
+	switch e {
+	case ActivitySourceApi:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ActivityStage.
 const (
 	ActivityStageFingerprint   ActivityStage = "fingerprint"
@@ -299,18 +335,23 @@ func (e ActivityStatus) Valid() bool {
 
 // Defines values for ActivitySubjectKind.
 const (
-	ActivitySubjectKindFolder   ActivitySubjectKind = "folder"
-	ActivitySubjectKindPair     ActivitySubjectKind = "pair"
-	ActivitySubjectKindPerson   ActivitySubjectKind = "person"
-	ActivitySubjectKindProposal ActivitySubjectKind = "proposal"
-	ActivitySubjectKindScan     ActivitySubjectKind = "scan"
-	ActivitySubjectKindVideo    ActivitySubjectKind = "video"
+	ActivitySubjectKindFolder       ActivitySubjectKind = "folder"
+	ActivitySubjectKindOrganization ActivitySubjectKind = "organization"
+	ActivitySubjectKindPair         ActivitySubjectKind = "pair"
+	ActivitySubjectKindPerson       ActivitySubjectKind = "person"
+	ActivitySubjectKindProposal     ActivitySubjectKind = "proposal"
+	ActivitySubjectKindScan         ActivitySubjectKind = "scan"
+	ActivitySubjectKindTag          ActivitySubjectKind = "tag"
+	ActivitySubjectKindTagKind      ActivitySubjectKind = "tag_kind"
+	ActivitySubjectKindVideo        ActivitySubjectKind = "video"
 )
 
 // Valid indicates whether the value is a known member of the ActivitySubjectKind enum.
 func (e ActivitySubjectKind) Valid() bool {
 	switch e {
 	case ActivitySubjectKindFolder:
+		return true
+	case ActivitySubjectKindOrganization:
 		return true
 	case ActivitySubjectKindPair:
 		return true
@@ -319,6 +360,10 @@ func (e ActivitySubjectKind) Valid() bool {
 	case ActivitySubjectKindProposal:
 		return true
 	case ActivitySubjectKindScan:
+		return true
+	case ActivitySubjectKindTag:
+		return true
+	case ActivitySubjectKindTagKind:
 		return true
 	case ActivitySubjectKindVideo:
 		return true
@@ -2986,7 +3031,7 @@ type ActivityDetail struct {
 	// Decider Actor responsible for the recorded decision, otherwise the actor that started processing.
 	Decider ActivityDecider `json:"decider"`
 
-	// Detail Untranslated provider/stage error text, tags changed by owner actions, or number of videos removed by unregistering a media folder.
+	// Detail Untranslated provider/stage error text, tags changed by owner actions, number of videos removed by unregistering a media folder, previous name of a record_rename, or names merged by a record_merge.
 	Detail *string `json:"detail,omitempty"`
 
 	// Evidence Why the latest automatic judgement reached its result. See docs/design-docs/duplicate-judging.md.
@@ -2996,7 +3041,7 @@ type ActivityDetail struct {
 	Feature ActivityFeature `json:"feature"`
 	Id      int64           `json:"id"`
 
-	// Kind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now.
+	// Kind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now. The record_* kinds are the owner's changes to the record the subject names.
 	Kind ActivityKind `json:"kind"`
 
 	// Members Pipeline only: its members in join order, replaced members included.
@@ -3025,6 +3070,9 @@ type ActivityDetail struct {
 
 	// RetryRun Show retry action.
 	RetryRun bool `json:"retryRun"`
+
+	// Source The way an owner's change came in: api for a change made with an API token, through /api/v1 or /mcp.
+	Source *ActivitySource `json:"source,omitempty"`
 
 	// Stage Import stage, using jobs.kind values.
 	Stage *ActivityStage `json:"stage,omitempty"`
@@ -3064,7 +3112,7 @@ type ActivityEntryFields struct {
 	// Decider Actor responsible for the recorded decision, otherwise the actor that started processing.
 	Decider ActivityDecider `json:"decider"`
 
-	// Detail Untranslated provider/stage error text, tags changed by owner actions, or number of videos removed by unregistering a media folder.
+	// Detail Untranslated provider/stage error text, tags changed by owner actions, number of videos removed by unregistering a media folder, previous name of a record_rename, or names merged by a record_merge.
 	Detail *string `json:"detail,omitempty"`
 
 	// Evidence Why the latest automatic judgement reached its result. See docs/design-docs/duplicate-judging.md.
@@ -3074,7 +3122,7 @@ type ActivityEntryFields struct {
 	Feature ActivityFeature `json:"feature"`
 	Id      int64           `json:"id"`
 
-	// Kind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now.
+	// Kind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now. The record_* kinds are the owner's changes to the record the subject names.
 	Kind ActivityKind `json:"kind"`
 
 	// Outcome Outcome of done records.
@@ -3097,6 +3145,9 @@ type ActivityEntryFields struct {
 
 	// RetryRun Show retry action.
 	RetryRun bool `json:"retryRun"`
+
+	// Source The way an owner's change came in: api for a change made with an API token, through /api/v1 or /mcp.
+	Source *ActivitySource `json:"source,omitempty"`
 
 	// Stage Import stage, using jobs.kind values.
 	Stage *ActivityStage `json:"stage,omitempty"`
@@ -3124,6 +3175,7 @@ type ActivityFeature string
 // ActivityFeatureCounts Counts for all features among top-level records matching every filter except feature; a pipeline counts once under each feature that it or a matching member has.
 type ActivityFeatureCounts struct {
 	Assistant      int `json:"assistant"`
+	Credits        int `json:"credits"`
 	DuplicateCheck int `json:"duplicate_check"`
 	Import         int `json:"import"`
 	MediaFolders   int `json:"media_folders"`
@@ -3134,7 +3186,7 @@ type ActivityFeatureCounts struct {
 	WorkInfo       int `json:"work_info"`
 }
 
-// ActivityKind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now.
+// ActivityKind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now. The record_* kinds are the owner's changes to the record the subject names.
 type ActivityKind string
 
 // ActivityListItem One top-level record of the list.
@@ -3146,7 +3198,7 @@ type ActivityListItem struct {
 	// Decider Actor responsible for the recorded decision, otherwise the actor that started processing.
 	Decider ActivityDecider `json:"decider"`
 
-	// Detail Untranslated provider/stage error text, tags changed by owner actions, or number of videos removed by unregistering a media folder.
+	// Detail Untranslated provider/stage error text, tags changed by owner actions, number of videos removed by unregistering a media folder, previous name of a record_rename, or names merged by a record_merge.
 	Detail *string `json:"detail,omitempty"`
 
 	// Evidence Why the latest automatic judgement reached its result. See docs/design-docs/duplicate-judging.md.
@@ -3156,7 +3208,7 @@ type ActivityListItem struct {
 	Feature ActivityFeature `json:"feature"`
 	Id      int64           `json:"id"`
 
-	// Kind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now.
+	// Kind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now. The record_* kinds are the owner's changes to the record the subject names.
 	Kind ActivityKind `json:"kind"`
 
 	// Members Pipeline only: member summaries in join order, replaced members included.
@@ -3182,6 +3234,9 @@ type ActivityListItem struct {
 
 	// RetryRun Show retry action.
 	RetryRun bool `json:"retryRun"`
+
+	// Source The way an owner's change came in: api for a change made with an API token, through /api/v1 or /mcp.
+	Source *ActivitySource `json:"source,omitempty"`
 
 	// Stage Import stage, using jobs.kind values.
 	Stage *ActivityStage `json:"stage,omitempty"`
@@ -3212,7 +3267,7 @@ type ActivityMemberSummary struct {
 	Feature ActivityFeature `json:"feature"`
 	Id      int64           `json:"id"`
 
-	// Kind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now.
+	// Kind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now. The record_* kinds are the owner's changes to the record the subject names.
 	Kind ActivityKind `json:"kind"`
 
 	// Matched Omitted without filters. With status only, whether the member has that status; with feature, decider, since or q, whether it satisfies all of those given (status is not applied).
@@ -3288,6 +3343,9 @@ type ActivityProgress struct {
 // ActivityReason Reason for running or attention records.
 type ActivityReason string
 
+// ActivitySource The way an owner's change came in: api for a change made with an API token, through /api/v1 or /mcp.
+type ActivitySource string
+
 // ActivityStage Import stage, using jobs.kind values.
 type ActivityStage string
 
@@ -3333,8 +3391,14 @@ type ActivitySubjectItem struct {
 	// Label Display-name snapshot at recording time, as untranslated user data.
 	Label string `json:"label"`
 
+	// OrganizationId The organization of an organization subject, which may since have been deleted; omitted for other subjects.
+	OrganizationId *int64 `json:"organizationId,omitempty"`
+
 	// PersonId The person of a person subject, which may since have been deleted; omitted for other subjects.
 	PersonId *int64 `json:"personId,omitempty"`
+
+	// TagId The tag of a tag subject, which may since have been deleted; omitted for other subjects.
+	TagId *int64 `json:"tagId,omitempty"`
 
 	// VideoId Current video accessible to the viewer; omitted when unavailable.
 	VideoId *int64 `json:"videoId,omitempty"`
@@ -3342,7 +3406,7 @@ type ActivitySubjectItem struct {
 
 // ActivityUndone Kind and outcome of the record undone by this undo record.
 type ActivityUndone struct {
-	// Kind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now.
+	// Kind Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now. The record_* kinds are the owner's changes to the record the subject names.
 	Kind ActivityKind `json:"kind"`
 
 	// Outcome Outcome of done records.

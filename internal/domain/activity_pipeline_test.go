@@ -59,7 +59,7 @@ func TestPipelineIsNeitherRetriedNorUndoneNorSuperseded(t *testing.T) {
 	if pipeline.Supersedes(pipeline) {
 		t.Error("a new pipeline supersedes an older one of the same video")
 	}
-	if feature, ok := ActivityPipeline.Feature(); !ok || feature != ActivityFeatureImport {
+	if feature, ok := ActivityPipeline.Feature(ActivitySubjectVideo); !ok || feature != ActivityFeatureImport {
 		t.Errorf("pipeline feature = %q, %v; want import", feature, ok)
 	}
 }

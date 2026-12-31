@@ -45,6 +45,14 @@ type activityWriter interface {
 	rowQueryer
 }
 
+// activitySource is null for an automatic decision, which belongs to no request even when one started it.
+func activitySource(ctx context.Context, decider domain.ActivityDecider) any {
+	if decider != domain.ActivityByOwner {
+		return nil
+	}
+	return nullableString(string(domain.ActivitySourceFrom(ctx)))
+}
+
 func nullID(id int64) any {
 	if id == 0 {
 		return nil
@@ -62,13 +70,14 @@ func recordActivity(ctx context.Context, tx activityWriter, c *changes, entry do
 	at := now.UnixMilli()
 	result, err := tx.ExecContext(ctx, `insert into activity_entries (kind, feature, subject_kind, subject_key,
 		subject_key_b, subject_label, subject_label_b, status, reason, outcome, detail, stage, undoes_id, decider,
-		probability, undo_keys, undone_by, scan_id, created_at, updated_at)
-		values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		probability, undo_keys, undone_by, scan_id, source, created_at, updated_at)
+		values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		string(entry.Kind), string(entry.Feature), string(entry.Subject.Kind), entry.Subject.Key,
 		nullableString(entry.Subject.KeyB), entry.Subject.Label, nullableString(entry.Subject.LabelB),
 		string(entry.Status), nullableString(string(entry.Reason)), nullableString(string(entry.Outcome)),
 		nullableString(entry.Detail), nullableString(string(entry.Stage)), nullID(entry.UndoesID), string(entry.Decider),
-		entry.Probability, nullableString(entry.UndoKeys), nullID(entry.UndoneBy), nullID(entry.ScanID), at, at)
+		entry.Probability, nullableString(entry.UndoKeys), nullID(entry.UndoneBy), nullID(entry.ScanID),
+		activitySource(ctx, entry.Decider), at, at)
 	if err != nil {
 		return 0, fmt.Errorf("cannot record the activity: %w", err)
 	}
@@ -98,7 +107,7 @@ func recordContinuedActivity(
 }
 
 func activityFeatureOf(ctx context.Context, tx activityWriter, entry domain.ActivityEntry) (domain.ActivityFeature, error) {
-	if feature, ok := entry.Kind.Feature(); ok {
+	if feature, ok := entry.Kind.Feature(entry.Subject.Kind); ok {
 		return feature, nil
 	}
 	if entry.Kind != domain.ActivityUndo || entry.UndoesID == 0 {
@@ -260,7 +269,7 @@ func resetInterruptedStages(ctx context.Context, tx *sql.Tx, ids []int64, at int
 var activityColumns = `e.id, e.kind, e.feature, e.subject_kind, e.subject_key, coalesce(e.subject_key_b, ''),
 	e.subject_label, coalesce(e.subject_label_b, ''), e.status, coalesce(e.reason, ''), coalesce(e.outcome, ''),
 	coalesce(e.detail, ''), coalesce(e.stage, ''), coalesce(e.undoes_id, 0), e.decider, e.probability,
-	coalesce(e.undo_keys, ''), coalesce(e.undone_by, 0), coalesce(e.scan_id, 0), e.created_at, e.updated_at,
+	coalesce(e.undo_keys, ''), coalesce(e.undone_by, 0), coalesce(e.scan_id, 0), coalesce(e.source, ''), e.created_at, e.updated_at,
 	coalesce(e.evidence, ''),
 	c.key_a is not null and exists (select 1 ` + candidatePairsFrom + `c.key_a = e.subject_key
 		and c.key_b = e.subject_key_b and ` + candidatePairsCondition() + `),
@@ -295,7 +304,7 @@ func scanActivityEntry(row rowScanner) (domain.ActivityEntry, error) {
 	)
 	err := row.Scan(&entry.ID, &kind, &feature, &subjectKind, &entry.Subject.Key, &entry.Subject.KeyB,
 		&entry.Subject.Label, &entry.Subject.LabelB, &status, &reason, &outcome, &entry.Detail, &stage,
-		&entry.UndoesID, &decider, &probability, &entry.UndoKeys, &entry.UndoneBy, &entry.ScanID, &createdAt,
+		&entry.UndoesID, &decider, &probability, &entry.UndoKeys, &entry.UndoneBy, &entry.ScanID, &entry.Source, &createdAt,
 		&updatedAt, &evidence,
 		&entry.Candidate, &judgement, &retryAt, &undoneKind, &undoneOutcome, &entry.Replaced)
 	if err != nil {

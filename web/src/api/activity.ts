@@ -13,6 +13,7 @@ export type ActivityStatus = components["schemas"]["ActivityStatus"];
 export type ActivityReason = components["schemas"]["ActivityReason"];
 export type ActivityOutcome = components["schemas"]["ActivityOutcome"];
 export type ActivityDecider = components["schemas"]["ActivityDecider"];
+export type ActivitySubjectKind = components["schemas"]["ActivitySubject"]["kind"];
 export type ActivityStage = components["schemas"]["ActivityStage"];
 export type ActivityCounts = components["schemas"]["ActivityCounts"];
 export type ActivityFeatureCounts = components["schemas"]["ActivityFeatureCounts"];

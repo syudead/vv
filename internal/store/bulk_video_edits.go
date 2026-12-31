@@ -153,6 +153,9 @@ func (w *videoEditWrite) workInfo(ctx context.Context, edit domain.VideoEdit) ([
 	if err := touchEditedAtForUserKeys(ctx, w.tx, edited, w.now); err != nil {
 		return nil, err
 	}
+	if err := recordOwnerVideoActivity(ctx, w.tx, w.c, domain.ActivityRecordEdit, ownerVideoChanges(edited, ""), w.now); err != nil {
+		return nil, err
+	}
 	w.mark(edited)
 	return workInfoChangedEvents(ctx, w.tx, edited)
 }

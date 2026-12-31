@@ -37,6 +37,16 @@ const (
 	// ActivityAssistantRun records one approved assistant proposal and its counts.
 	ActivityAssistantRun ActivityKind = "assistant_run"
 
+	// The record kinds are the owner's changes to one record; the subject kind says which record and which feature.
+	ActivityRecordCreate ActivityKind = "record_create"
+	ActivityRecordEdit   ActivityKind = "record_edit"
+	// ActivityRecordRename's detail is the previous name, empty when there was none.
+	ActivityRecordRename ActivityKind = "record_rename"
+	ActivityRecordImage  ActivityKind = "record_image"
+	// ActivityRecordMerge's subject is the merge target and its detail the names of the merged records.
+	ActivityRecordMerge  ActivityKind = "record_merge"
+	ActivityRecordDelete ActivityKind = "record_delete"
+
 	// Earlier versions recorded these kinds; their entries are only read.
 	ActivityAutoTag       ActivityKind = "auto_tag"
 	ActivityWorkInfoFetch ActivityKind = "work_info_fetch"
@@ -51,6 +61,7 @@ const (
 	ActivityFeatureScan           ActivityFeature = "scan"
 	ActivityFeatureDuplicateCheck ActivityFeature = "duplicate_check"
 	ActivityFeatureWorkInfo       ActivityFeature = "work_info"
+	ActivityFeatureCredits        ActivityFeature = "credits"
 	ActivityFeatureTags           ActivityFeature = "tags"
 	ActivityFeatureVersions       ActivityFeature = "versions"
 	ActivityFeatureMediaFolders   ActivityFeature = "media_folders"
@@ -61,8 +72,8 @@ const (
 // ActivityFeatures follows the UI filter order.
 var ActivityFeatures = []ActivityFeature{
 	ActivityFeatureImport, ActivityFeatureScan, ActivityFeatureDuplicateCheck,
-	ActivityFeatureWorkInfo, ActivityFeatureTags, ActivityFeatureVersions, ActivityFeatureMediaFolders,
-	ActivityFeatureOrganize, ActivityFeatureAssistant,
+	ActivityFeatureWorkInfo, ActivityFeatureCredits, ActivityFeatureTags, ActivityFeatureVersions,
+	ActivityFeatureMediaFolders, ActivityFeatureOrganize, ActivityFeatureAssistant,
 }
 
 var activityKindFeatures = map[ActivityKind]ActivityFeature{
@@ -88,8 +99,26 @@ var activityKindFeatures = map[ActivityKind]ActivityFeature{
 	ActivityAssistantRun:       ActivityFeatureAssistant,
 }
 
-// Feature returns false for undo entries, whose feature comes from the reversed entry.
-func (k ActivityKind) Feature() (ActivityFeature, bool) {
+var activityRecordKinds = []ActivityKind{
+	ActivityRecordCreate, ActivityRecordEdit, ActivityRecordRename, ActivityRecordImage, ActivityRecordMerge,
+	ActivityRecordDelete,
+}
+
+var activityRecordFeatures = map[ActivitySubjectKind]ActivityFeature{
+	ActivitySubjectVideo:        ActivityFeatureWorkInfo,
+	ActivitySubjectPerson:       ActivityFeatureCredits,
+	ActivitySubjectOrganization: ActivityFeatureCredits,
+	ActivitySubjectTag:          ActivityFeatureTags,
+	ActivitySubjectTagKind:      ActivityFeatureTags,
+}
+
+// Feature returns false for undo entries, whose feature comes from the reversed entry. Only the record kinds take
+// theirs from the subject.
+func (k ActivityKind) Feature(subject ActivitySubjectKind) (ActivityFeature, bool) {
+	if slices.Contains(activityRecordKinds, k) {
+		feature, ok := activityRecordFeatures[subject]
+		return feature, ok
+	}
 	feature, ok := activityKindFeatures[k]
 	return feature, ok
 }
@@ -110,7 +139,10 @@ const (
 	ActivitySubjectScan   ActivitySubjectKind = "scan"
 	ActivitySubjectFolder ActivitySubjectKind = "folder"
 	// ActivitySubjectPerson's key is a person id and its label the person's name, empty for a provisional person.
-	ActivitySubjectPerson ActivitySubjectKind = "person"
+	ActivitySubjectPerson       ActivitySubjectKind = "person"
+	ActivitySubjectOrganization ActivitySubjectKind = "organization"
+	ActivitySubjectTag          ActivitySubjectKind = "tag"
+	ActivitySubjectTagKind      ActivitySubjectKind = "tag_kind"
 	// ActivitySubjectProposal's key is an assistant proposal id and its label the owner's request.
 	ActivitySubjectProposal ActivitySubjectKind = "proposal"
 )
@@ -206,17 +238,19 @@ func (s ActivitySubject) SameAs(other ActivitySubject) bool {
 
 // ActivityEntry maps zero and empty values to SQL null.
 type ActivityEntry struct {
-	ID          int64
-	Kind        ActivityKind
-	Feature     ActivityFeature
-	Subject     ActivitySubject
-	Status      ActivityStatus
-	Reason      ActivityReason
-	Outcome     ActivityOutcome
-	Detail      string
-	Stage       JobKind
-	UndoesID    int64
-	Decider     ActivityDecider
+	ID       int64
+	Kind     ActivityKind
+	Feature  ActivityFeature
+	Subject  ActivitySubject
+	Status   ActivityStatus
+	Reason   ActivityReason
+	Outcome  ActivityOutcome
+	Detail   string
+	Stage    JobKind
+	UndoesID int64
+	Decider  ActivityDecider
+	// Source is read from the context on writes; see WithActivitySource.
+	Source      ActivitySource
 	Probability *float64
 	// UndoKeys stores JSON containing the joined members' keys and their former representative.
 	UndoKeys string

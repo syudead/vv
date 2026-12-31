@@ -60,22 +60,28 @@ func (s *OverrideStore) SetDisplayName(ctx context.Context, videoID int64, name 
 	if err := refreshSearchKeysForContentKeys(ctx, tx, keys); err != nil {
 		return domain.Video{}, err
 	}
+	c := &changes{}
+	if before[keys[0]] != normalized {
+		if err := recordVideoRenames(ctx, tx, c, keys[:1], before, now); err != nil {
+			return domain.Video{}, err
+		}
+	}
 	video, err := getVideo(ctx, tx, domain.AudienceOwner, videoID)
 	if err != nil {
 		return domain.Video{}, err
 	}
 	if err := s.db.commitMatchChangeIf(ctx, tx, before[keys[0]] != normalized,
-		domain.VideoOverrideChanged{VideoID: videoID}); err != nil {
+		c.with(domain.VideoOverrideChanged{VideoID: videoID})...); err != nil {
 		return domain.Video{}, fmt.Errorf("cannot update the display name: %w", err)
 	}
 	return video, nil
 }
 
 // SetDisplayNames is atomic and preserves input order; repeated references use the last name and indexed errors identify invalid entries.
-func (s *OverrideStore) SetDisplayNames(ctx context.Context, changes []domain.DisplayNameChange) ([]domain.Video, error) {
-	names := make([]string, 0, len(changes))
-	refs := make([]domain.VideoRef, 0, len(changes))
-	for i, change := range changes {
+func (s *OverrideStore) SetDisplayNames(ctx context.Context, inputs []domain.DisplayNameChange) ([]domain.Video, error) {
+	names := make([]string, 0, len(inputs))
+	refs := make([]domain.VideoRef, 0, len(inputs))
+	for i, change := range inputs {
 		name, _, err := domain.NormalizeDisplayName(change.DisplayName)
 		if err != nil {
 			return nil, &domain.DisplayNameAtError{Index: i, Err: err}
@@ -133,10 +139,25 @@ func (s *OverrideStore) SetDisplayNames(ctx context.Context, changes []domain.Di
 	if err != nil {
 		return nil, err
 	}
-	if err := s.db.commitMatchChangeIf(ctx, tx, len(edited) > 0, overrideChangedEvents(ids)...); err != nil {
+	c := &changes{}
+	if err := recordVideoRenames(ctx, tx, c, edited, before, now); err != nil {
+		return nil, err
+	}
+	if err := s.db.commitMatchChangeIf(ctx, tx, len(edited) > 0, c.with(overrideChangedEvents(ids)...)...); err != nil {
 		return nil, fmt.Errorf("cannot update the display names: %w", err)
 	}
 	return out, nil
+}
+
+// recordVideoRenames writes one entry per renamed content key, with its name in before as the detail.
+func recordVideoRenames(
+	ctx context.Context, tx *sql.Tx, c *changes, keys []string, before map[string]string, now time.Time,
+) error {
+	renames := make([]ownerVideoChange, 0, len(keys))
+	for _, key := range keys {
+		renames = append(renames, ownerVideoChange{Key: key, Detail: before[key]})
+	}
+	return recordOwnerVideoActivity(ctx, tx, c, domain.ActivityRecordRename, renames, now)
 }
 
 // Represent an unset display name as empty, matching the write representation.
@@ -209,8 +230,12 @@ func (s *OverrideStore) SetThumbnailPosition(
 		return domain.Video{}, err
 	}
 	// Regeneration at the same position does not advance edit time unless the position or applied image changes.
+	c := &changes{}
 	if positionChanged || imageRemoved {
 		if err := touchEditedAt(ctx, tx, keys, now); err != nil {
+			return domain.Video{}, err
+		}
+		if err := recordOwnerVideoActivity(ctx, tx, c, domain.ActivityRecordImage, ownerVideoChanges(keys[:1], ""), now); err != nil {
 			return domain.Video{}, err
 		}
 	}
@@ -225,7 +250,7 @@ func (s *OverrideStore) SetThumbnailPosition(
 	if err := tx.Commit(); err != nil {
 		return domain.Video{}, fmt.Errorf("cannot update the thumbnail position: %w", err)
 	}
-	events := []domain.Event{domain.VideoOverrideChanged{VideoID: videoID}}
+	events := c.with(domain.VideoOverrideChanged{VideoID: videoID})
 	if issuesCleared {
 		// Clearing issues changes import status without a processing event, so emit ScanChanged explicitly.
 		events = append(events, domain.ScanChanged{})

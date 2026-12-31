@@ -25,6 +25,10 @@ flowchart LR
   screenapi --> vv
 ```
 
+Every change an API token makes to videos, tags, people or organizations is
+listed on the Activity page, marked `via API`
+([what is recorded](../design-docs/activity.md#a-change-to-a-record-writes-a-record-entry)).
+
 ## Contract
 
 [api/external-v1.yaml](../../api/external-v1.yaml) (OpenAPI 3.1) is the source

@@ -85,6 +85,14 @@ func (c *changes) activityChanged() {
 	c.activity = true
 }
 
+// with adds the activity notice, when an entry was written, to the events of a commit that takes events.
+func (c *changes) with(events ...domain.Event) []domain.Event {
+	if c.activity {
+		events = append(events, domain.ActivityChanged{})
+	}
+	return events
+}
+
 func (c *changes) matchesChanged() {
 	c.matches = true
 }

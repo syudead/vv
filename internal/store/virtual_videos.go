@@ -129,6 +129,10 @@ func (s *VirtualVideoStore) save(
 		return domain.Video{}, err
 	}
 	now := virtualNow()
+	var previous string
+	if err := tx.QueryRowContext(ctx, `select title from virtual_videos where user_key = ?`, key).Scan(&previous); err != nil {
+		return domain.Video{}, fmt.Errorf("cannot read the virtual video: %w", err)
+	}
 	titleChanged, err := writeVirtualTitle(ctx, tx, key, title, now)
 	if err != nil {
 		return domain.Video{}, err
@@ -143,6 +147,15 @@ func (s *VirtualVideoStore) save(
 		if err := touchEditedAt(ctx, tx, []string{key}, now); err != nil {
 			return domain.Video{}, err
 		}
+	}
+	c := &changes{}
+	if titleChanged {
+		if err := recordVideoRenames(ctx, tx, c, []string{key}, map[string]string{key: previous}, now); err != nil {
+			return domain.Video{}, err
+		}
+	}
+	if err := recordOwnerVideoActivity(ctx, tx, c, domain.ActivityRecordEdit, ownerVideoChanges(edited, ""), now); err != nil {
+		return domain.Video{}, err
 	}
 	var video domain.Video
 	if info != nil {
@@ -160,7 +173,7 @@ func (s *VirtualVideoStore) save(
 	if titleChanged {
 		events = append([]domain.Event{domain.VideoOverrideChanged{VideoID: videoID}}, events...)
 	}
-	if err := s.db.commitMatchChangeIf(ctx, tx, titleChanged, events...); err != nil {
+	if err := s.db.commitMatchChangeIf(ctx, tx, titleChanged, c.with(events...)...); err != nil {
 		return domain.Video{}, fmt.Errorf("cannot save the virtual video: %w", err)
 	}
 	return video, nil

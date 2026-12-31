@@ -42,7 +42,7 @@ func recordOwnerVideoActivity(
 	if len(changes) == 0 {
 		return nil
 	}
-	feature, ok := kind.Feature()
+	feature, ok := kind.Feature(domain.ActivitySubjectVideo)
 	if !ok {
 		return fmt.Errorf("cannot record the owner's activity: unknown kind %q", kind)
 	}
@@ -73,12 +73,13 @@ func insertOwnerVideoEntries(
 	// Use named parameters here to avoid collisions with the source query's positional parameters.
 	args = append(args, sql.Named("feature", string(feature)), sql.Named("subject_kind", string(domain.ActivitySubjectVideo)),
 		sql.Named("status", string(domain.ActivityDone)), sql.Named("outcome", string(domain.ActivityCompleted)),
-		sql.Named("decider", string(domain.ActivityByOwner)), sql.Named("at", at), sql.Named("before", before))
+		sql.Named("decider", string(domain.ActivityByOwner)), sql.Named("at", at), sql.Named("before", before),
+		sql.Named("source", activitySource(ctx, domain.ActivityByOwner)))
 	result, err := tx.ExecContext(ctx, `with o (position, user_key, tag_id, detail, kind) as (`+source+`)
 		insert into activity_entries (kind, feature, subject_kind, subject_key, subject_label, status, outcome, detail,
-			tag_id, decider, created_at, updated_at)
+			tag_id, decider, source, created_at, updated_at)
 		select s.kind, :feature, :subject_kind, s.subject_key, `+contentLabelExpr("s.subject_key")+`, :status, :outcome,
-			s.detail, s.tag_id, :decider, :at, :at
+			s.detail, s.tag_id, :decider, :source, :at, :at
 		from (select o.position, o.tag_id, o.kind, `+ownerSubjectKeyExpr("o.user_key")+` as subject_key,
 				case when o.tag_id is not null
 					then (select tn.name from tag_names tn where tn.tag_id = o.tag_id and tn.canonical = 1)
@@ -138,7 +139,7 @@ func recordManualTagActivity(
 	default:
 		return fmt.Errorf("unknown video tags action %q", action)
 	}
-	feature, _ := domain.ActivityTagAttach.Feature()
+	feature, _ := domain.ActivityTagAttach.Feature(domain.ActivitySubjectVideo)
 	return insertOwnerVideoEntries(ctx, tx, c, feature, source, now, encodedKeys, encodedTags,
 		string(domain.ActivityTagAttach), string(domain.ActivityTagDetach))
 }

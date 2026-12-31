@@ -421,6 +421,24 @@ func TestMCPRevokeAbortsInFlightTool(t *testing.T) {
 	<-done
 }
 
+// The SDK detaches a tool's context from the request; the activity source must survive that.
+func TestMCPChangesNameTheAPIAsTheirSource(t *testing.T) {
+	f := newMCPFixture(t, Options{})
+	session := f.connect(t)
+	var kind extgen.TagKind
+	if isError := callTool(t, session, "create_tag_kind", map[string]any{"name": "Mood"}, &kind); isError {
+		t.Fatal("create_tag_kind failed")
+	}
+	page, err := f.env.db.Activity().ListActivity(context.Background(), domain.AudienceOwner,
+		domain.ActivityQuery{Features: []domain.ActivityFeature{domain.ActivityFeatureTags}}, "", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Items) != 1 || page.Items[0].Source != domain.ActivitySourceAPI {
+		t.Errorf("entries = %+v, want one from the API", page.Items)
+	}
+}
+
 func TestMCPReturnsAnImageBodyAsImageContent(t *testing.T) {
 	tools := &mcpTools{api: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "image/jpeg")

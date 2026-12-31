@@ -2952,7 +2952,7 @@ export const en = {
     loadMoreFailed: "Couldn't load more activity",
     loadFailed: "Couldn't load the activity",
     search: {
-      label: "Search file names",
+      label: "Search names",
     },
     filter: {
       status: "Status",
@@ -2975,6 +2975,7 @@ export const en = {
       scan: "Scan",
       duplicate_check: "Duplicate check",
       work_info: "Work info",
+      credits: "People and organizations",
       tags: "Tags",
       versions: "Versions",
       media_folders: "Media folders",
@@ -3021,7 +3022,19 @@ export const en = {
       assistant_run: "Assistant run",
       pipeline: "Import run",
       undo: "Undo",
+      record_create: "Added",
+      record_edit: "Edited",
+      record_rename: "Renamed",
+      record_image: "Image changed",
+      record_merge: "Merged",
+      record_delete: "Deleted",
     } satisfies Record<ActivityKind, string>,
+    recordNoun: {
+      person: "Person",
+      organization: "Organization",
+      tag: "Tag",
+      tag_kind: "Tag kind",
+    },
     subject: {
       pair: (first: string, second: string) => `${first} ↔ ${second}`,
       manualScan: "Manual scan",
@@ -3058,6 +3071,9 @@ export const en = {
       tagRemoved: (name: string) => `− ${name}`,
       byYou: "by you",
       byYouAlone: "By you",
+      viaApi: "via API",
+      renamedFrom: (name: string) => `was ${name}`,
+      mergedFrom: (names: string) => `merged ${names}`,
       folderRemoved: (count: number) =>
         selectPlural(count, {
           one: `${formatNumber(count)} video left the library · by you`,
@@ -3106,6 +3122,8 @@ export const en = {
       retry: "Retry",
       undo: "Undo",
       openPerson: "Open person",
+      openOrganization: "Open organization",
+      openTag: "Open tag",
     },
     toast: {
       undone: "Undone. vv won't decide this again on its own",
@@ -3122,7 +3140,7 @@ export const en = {
     empty: {
       title: "No activity yet",
       description:
-        "Imports, duplicate checks and your changes to tags and versions show up here.",
+        "Imports, duplicate checks and your changes to videos, people, organizations and tags show up here.",
     },
     noMatch: {
       title: "Nothing matches these filters",
@@ -3174,13 +3192,13 @@ export const en = {
         process: "Process",
         video: "Video",
         videos: "Videos",
-        person: "Person",
         decider: "Decided by",
         started: "Started",
         updated: "Updated",
         result: "Result",
       },
       deciderAi: (percent: string) => `AI ${percent}`,
+      deciderApi: "You, via API",
       stageState: {
         waiting: "Waiting",
         processing: "In progress",

@@ -152,7 +152,8 @@ func (s *CreditStore) Create(ctx context.Context, kind domain.CreditKind, input 
 	if err := checkExternalIDsFree(ctx, tx, t, 0, normalized.ExternalIDs, input.ExternalIDs); err != nil {
 		return domain.Credit{}, err
 	}
-	id, err := insertCredit(ctx, tx, t, normalized, parentID)
+	c := &changes{}
+	id, err := insertCredit(ctx, tx, c, t, normalized, parentID)
 	if err != nil {
 		return domain.Credit{}, err
 	}
@@ -160,14 +161,14 @@ func (s *CreditStore) Create(ctx context.Context, kind domain.CreditKind, input 
 	if err != nil {
 		return domain.Credit{}, err
 	}
-	if err := s.db.commitEvents(ctx, tx); err != nil {
+	if err := s.db.commitEvents(ctx, tx, c.with()...); err != nil {
 		return domain.Credit{}, fmt.Errorf("cannot create the %s: %w", kind, err)
 	}
 	return credit, nil
 }
 
 // The caller must normalize input and validate external-ID availability and parent existence.
-func insertCredit(ctx context.Context, tx *sql.Tx, t creditTables, input domain.CreditInput, parentID any) (int64, error) {
+func insertCredit(ctx context.Context, tx *sql.Tx, c *changes, t creditTables, input domain.CreditInput, parentID any) (int64, error) {
 	statement := `insert into {entity} (created_at) values (?)`
 	args := []any{time.Now().Unix()}
 	if t.hasParent {
@@ -193,7 +194,7 @@ func insertCredit(ctx context.Context, tx *sql.Tx, t creditTables, input domain.
 			return 0, err
 		}
 	}
-	return id, nil
+	return id, recordRecordActivity(ctx, tx, c, domain.ActivityRecordCreate, t.activitySubject(), "", id)
 }
 
 // Update replaces supplied fields and whole lists, validates the merged input and rejects parent cycles; unchanged values are not written.
@@ -208,23 +209,24 @@ func (s *CreditStore) Update(ctx context.Context, kind domain.CreditKind, id int
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	current, updated, changes, err := updateCreditInTx(ctx, tx, t, id, patch)
+	c := &changes{}
+	current, updated, changed, err := updateCreditInTx(ctx, tx, c, t, id, patch)
 	if err != nil {
 		return domain.Credit{}, err
 	}
-	if !changes.any() {
+	if !changed.any() {
 		return current, tx.Commit()
 	}
 	// Smart-folder notices and collection values depend on names and links, not on profiles.
-	if err := s.db.commitMatchChangeIf(ctx, tx, changes.matched()); err != nil {
+	if err := s.db.commitMatchChangeIf(ctx, tx, changed.matched(), c.with()...); err != nil {
 		return domain.Credit{}, fmt.Errorf("cannot update the %s: %w", kind, err)
 	}
 	return updated, nil
 }
 
 // updateCreditInTx applies patch to entity id and reads it before and after; unchanged values are not written.
-func updateCreditInTx(ctx context.Context, tx *sql.Tx, t creditTables, id int64, patch domain.CreditPatch) (
-	current, updated domain.Credit, changes creditChangeSet, err error,
+func updateCreditInTx(ctx context.Context, tx *sql.Tx, c *changes, t creditTables, id int64, patch domain.CreditPatch) (
+	current, updated domain.Credit, changed creditChangeSet, err error,
 ) {
 	if current, err = creditByID(ctx, tx, t, id); err != nil {
 		return domain.Credit{}, domain.Credit{}, creditChangeSet{}, err
@@ -233,14 +235,20 @@ func updateCreditInTx(ctx context.Context, tx *sql.Tx, t creditTables, id int64,
 	if err != nil {
 		return domain.Credit{}, domain.Credit{}, creditChangeSet{}, err
 	}
-	if changes = creditChanges(t, current, next); !changes.any() {
-		return current, current, changes, nil
+	if changed = creditChanges(t, current, next); !changed.any() {
+		return current, current, changed, nil
 	}
-	if err := applyCreditChanges(ctx, tx, t, id, next, patch, changes); err != nil {
+	if err := applyCreditChanges(ctx, tx, t, id, next, patch, changed); err != nil {
 		return domain.Credit{}, domain.Credit{}, creditChangeSet{}, err
 	}
-	updated, err = creditByID(ctx, tx, t, id)
-	return current, updated, changes, err
+	if updated, err = creditByID(ctx, tx, t, id); err != nil {
+		return domain.Credit{}, domain.Credit{}, creditChangeSet{}, err
+	}
+	kind, detail := domain.ActivityRecordEdit, ""
+	if current.Name != updated.Name {
+		kind, detail = domain.ActivityRecordRename, current.Name
+	}
+	return current, updated, changed, recordRecordActivity(ctx, tx, c, kind, t.activitySubject(), detail, id)
 }
 
 type creditChangeSet struct {
@@ -329,16 +337,17 @@ func (s *CreditStore) Delete(ctx context.Context, kind domain.CreditKind, id int
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	if err := deleteCreditInTx(ctx, tx, t, id); err != nil {
+	c := &changes{}
+	if err := deleteCreditInTx(ctx, tx, c, t, id); err != nil {
 		return err
 	}
-	if err := s.db.commitMatchChange(ctx, tx); err != nil {
+	if err := s.db.commitMatchChange(ctx, tx, c.with()...); err != nil {
 		return fmt.Errorf("cannot delete %s %d: %w", kind, id, err)
 	}
 	return nil
 }
 
-func deleteCreditInTx(ctx context.Context, tx *sql.Tx, t creditTables, id int64) error {
+func deleteCreditInTx(ctx context.Context, tx *sql.Tx, c *changes, t creditTables, id int64) error {
 	existing, err := existingCreditIDs(ctx, tx, t, []int64{id})
 	if err != nil {
 		return err
@@ -348,6 +357,9 @@ func deleteCreditInTx(ctx context.Context, tx *sql.Tx, t creditTables, id int64)
 	}
 	affected, err := creditLinkLists(ctx, tx, t, []int64{id})
 	if err != nil {
+		return err
+	}
+	if err := recordRecordActivity(ctx, tx, c, domain.ActivityRecordDelete, t.activitySubject(), "", id); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, t.q(`delete from {entity} where id = ?`), id); err != nil {
@@ -368,27 +380,35 @@ func (s *CreditStore) Merge(ctx context.Context, kind domain.CreditKind, targetI
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	outcome, err := mergeCreditsInTx(ctx, tx, t, targetID, sourceIDs)
+	c := &changes{}
+	outcome, err := mergeCreditsInTx(ctx, tx, c, t, targetID, sourceIDs)
 	if err != nil {
 		return domain.CreditMergeOutcome{}, err
 	}
-	if err := s.db.commitMatchChange(ctx, tx); err != nil {
+	if err := s.db.commitMatchChange(ctx, tx, c.with()...); err != nil {
 		return domain.CreditMergeOutcome{}, fmt.Errorf("cannot merge into %s %d: %w", kind, targetID, err)
 	}
 	return outcome, nil
 }
 
 // mergeCreditsInTx performs Merge inside tx and reads the merged target; the caller commits as a match change.
-func mergeCreditsInTx(ctx context.Context, tx *sql.Tx, t creditTables, targetID int64, sourceIDs []int64) (domain.CreditMergeOutcome, error) {
+func mergeCreditsInTx(ctx context.Context, tx *sql.Tx, c *changes, t creditTables, targetID int64, sourceIDs []int64) (domain.CreditMergeOutcome, error) {
 	merged, notFound, err := mergeSources(ctx, tx, t, targetID, sourceIDs)
 	if err != nil {
 		return domain.CreditMergeOutcome{}, err
 	}
 	if len(merged) > 0 {
+		names, err := recordNames(ctx, tx, t.activitySubject(), merged)
+		if err != nil {
+			return domain.CreditMergeOutcome{}, err
+		}
 		if err := mergeCreditsInto(ctx, tx, t, targetID, merged); err != nil {
 			return domain.CreditMergeOutcome{}, err
 		}
 		if err := checkMergedCreditLimits(ctx, tx, t, targetID); err != nil {
+			return domain.CreditMergeOutcome{}, err
+		}
+		if err := recordRecordActivity(ctx, tx, c, domain.ActivityRecordMerge, t.activitySubject(), names, targetID); err != nil {
 			return domain.CreditMergeOutcome{}, err
 		}
 	}

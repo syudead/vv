@@ -1,8 +1,8 @@
 # Activity log
 
 VVMDM keeps a persistent log of the processes it runs on a video or a pair
-and of the owner's tag and version operations, one activity entry per run and
-subject, and lists it to the owner newest first. The entries and their rules
+and of the owner's changes to videos, versions, people, organizations and
+tags, one activity entry per run and subject, and lists it to the owner newest first. The entries and their rules
 are [`internal/domain/activity_entry.go`](../../internal/domain/activity_entry.go),
 the table and the list are
 [`internal/store/activity.go`](../../internal/store/activity.go), and retry
@@ -150,8 +150,10 @@ pipeline in place of its members
 
 ## Owner operations write a done entry per video
 
-An owner operation that changes a video's tags or version bundle, removes a
-media folder writes `done` entries decided by `owner` in the operation's transaction.
+An owner operation that changes a video's tags or version bundle, or removes a
+media folder, writes `done` entries decided by `owner` in the operation's
+transaction. Changes to a video's own data and to people, organizations and
+tags write [record entries](#a-change-to-a-record-writes-a-record-entry).
 
 | Operation                                                                                     | Entries                                                                                                                                   |
 | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -172,6 +174,47 @@ The video entries of one operation are written by one statement, and the
 external API's video and tag pairs are found inside SQLite, so a
 20000-video selection costs no extra statements. Owner entries are never
 `attention`, so they close nothing.
+
+## A change to a record writes a record entry
+
+The `record_*` kinds cover every owner change to one record, and the subject
+says which record it was. The feature follows the subject: `work_info` for a
+video, `credits` for a person or an organization, `tags` for a tag or a tag
+kind. The entries are written by the store role that makes the change
+([`internal/store/record_activity.go`](../../internal/store/record_activity.go),
+and `recordOwnerVideoActivity` for videos), so a screen, `/api/v1`, `/mcp`, the
+assistant and a change passed on by a paired node all record it.
+
+| Kind            | Written when                                                                                                          | `detail`                       |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `record_create` | A person, organization, tag or tag kind is created on its own                                                         | —                              |
+| `record_edit`   | A video's work information, a person's or organization's other names, profile, parent or IDs, a tag's synonyms or kind, or a tag kind changes | —                              |
+| `record_rename` | A video's display name or the name of another record changes                                                          | The previous name, when it had one |
+| `record_image`  | A video's thumbnail or the image of a person or an organization is set or removed                                     | —                              |
+| `record_merge`  | Records are merged; the subject is the target                                                                         | The merged names               |
+| `record_delete` | A record is deleted or a suggested tag is rejected; the label is its last name                                        | —                              |
+
+A write that leaves the stored value as it was writes no entry. A tag that
+attaching a tag creates is not recorded on its own, since the `tag_attach` entry names it.
+Favorites, playlists, visibility, the rejected tag names, and the creation,
+merge and deletion of virtual videos write no entry.
+
+## An owner entry names the API as its source
+
+`source` is `api` on an entry of a change made with an API token, through
+`/api/v1` or `/mcp`, and absent on one made on the screens. The bearer boundary
+marks the request context (`domain.WithActivitySource`) and the store reads it
+when it writes an `owner` entry, so no store method takes the source as an
+argument and work detached with `context.WithoutCancel` keeps it: the imports
+of a scan the API started carry it too. A `rule` or `ai` entry never has a
+source. Entries written before this column existed have none. The screen adds
+`via API` to the result phrase and to the detail's decider.
+
+| Rejected                                 | Why                                                                                     |
+| ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| A fourth decider `api`                   | The owner still decided; the `owner` filter and the undo checks would each need both     |
+| One kind per record and change           | Twenty kinds that differ only in the subject, which every entry already carries          |
+| Recording in the `/api/v1` handlers only | The entry would be outside the transaction of its change, and the screens would write none |
 
 ## An assistant run is one entry per approved proposal
 
@@ -198,9 +241,9 @@ The outcome follows the last step that ran.
 | `running` at startup | `attention`/`interrupted` |
 
 The operations the run calls write their own per-video entries as they do for
-the screens, decided by `owner`, since the owner approved the write. Favorites,
-playlists and visibility write no per-video entry, so the run entry is their
-record. An approved proposal not yet claimed stays `waiting` across a restart
+the screens, decided by `owner` with no source, since the owner approved the
+write. Favorites, playlists and visibility write no per-video entry, so the run
+entry is their record. An approved proposal not yet claimed stays `waiting` across a restart
 and runs.
 
 ## Startup marks claimed entries interrupted

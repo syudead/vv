@@ -207,7 +207,7 @@ func mergeCounted(t *testing.T, db *DB, targetID int64, sourceIDs []int64) (doma
 	}
 	defer func() { _ = tx.Rollback() }()
 	counted := &countingTx{tx: tx}
-	outcome, err := mergeTagsInTx(ctx, counted, targetID, sourceIDs)
+	outcome, err := mergeTagsInTx(ctx, counted, &changes{}, targetID, sourceIDs)
 	if err != nil {
 		t.Fatalf("mergeTagsInTx() error = %v", err)
 	}

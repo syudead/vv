@@ -146,6 +146,10 @@ func (s *OverrideStore) commitThumbnailImageChange(
 	if err := touchEditedAt(ctx, tx, []string{key}, now); err != nil {
 		return domain.Video{}, err
 	}
+	c := &changes{}
+	if err := recordOwnerVideoActivity(ctx, tx, c, domain.ActivityRecordImage, ownerVideoChanges([]string{key}, ""), now); err != nil {
+		return domain.Video{}, err
+	}
 	video, err := getVideo(ctx, tx, domain.AudienceOwner, videoID)
 	if err != nil {
 		return domain.Video{}, err
@@ -153,7 +157,7 @@ func (s *OverrideStore) commitThumbnailImageChange(
 	if err := tx.Commit(); err != nil {
 		return domain.Video{}, fmt.Errorf("cannot record the thumbnail image: %w", err)
 	}
-	events := []domain.Event{domain.VideoOverrideChanged{VideoID: videoID}}
+	events := c.with(domain.VideoOverrideChanged{VideoID: videoID})
 	if issuesCleared {
 		events = append(events, domain.ScanChanged{})
 	}
