@@ -64,7 +64,8 @@ drifts from the shapes the screens use. The credential reaches an allow-list
 (`internal/httpapi/peer_operations.go`): the entity operations the
 [remote boundary](#remote-ids) forwards or calls on the peer, which it derives
 from the same table, plus a short list of lists, creations, operations over a
-selection, favorites, watch history, `/api/events` and `/api/peer/*`. Anything else answers `403` with
+selection, favorites, watch history, `/api/events` and `/api/peer/*`, and the
+[external video operations](#the-external-api-reaches-a-links-videos). Anything else answers `403` with
 reason `peer_not_allowed`, so a compromised reader cannot reach media folders,
 scans, settings, the account, API tokens, playlists or activity; a test fails
 when the list reaches one of them. The request's audience is the owner unless
@@ -388,9 +389,9 @@ through the same use case.
 
 The external API (`/api/v1` and `/mcp`) writes this node's vocabulary only,
 batch deletion included
-([external-api.md](../how-to/external-api.md)): its token holder sees this
-node's library alone, so a deletion by name would remove entries on a node it
-cannot see.
+([external-api.md](../how-to/external-api.md)): its vocabulary lists show this
+node's entries alone, so a deletion by name would remove entries on a node
+they do not show.
 
 | Rejected | Why |
 | --- | --- |
@@ -443,6 +444,39 @@ sends a person or organization new to the screen as `{"name": ...}` instead
 of creating it here first, and the forwarding finds or creates it on the peer
 by that name, so this node gains no row; a local video's save refuses a credit
 by name with `400`.
+
+## The external API reaches a link's videos
+
+An external request that names a link's videos, by remote id or by the `peer`
+parameter of the list and the lookup, is sent to the same `/api/v1` operation
+of that link, and its answer is rewritten into this node's ids
+(`internal/httpapi/external_peers.go`). `/mcp` calls the same handlers.
+
+```mermaid
+flowchart LR
+  tool[Tool] -->|Bearer token| ext[This node's /api/v1]
+  ext --> names{Whose videos?}
+  names -->|this node's| store[Local store]
+  names -->|two nodes'| mixed[400 mixed_nodes]
+  names -->|one link's| fwd[Link's /api/v1, peer credential]
+  fwd --> rewrite[Rewrite ids into the slot]
+```
+
+| Decision | Why |
+| --- | --- |
+| The request goes to the link's external operation, so the peer credential reaches the seven video operations of `/api/v1` | One request stays one transaction on the link, with the same limits, item indexes and errors |
+| `peer` is the link's slot, listed by `GET /api/v1/peers` | The slot is already part of every remote id |
+| A video list answers one node, and its cursor carries the slot | v1 promises this node's videos in added order without `peer`; a merged list would change what existing clients read |
+| A `contentKey` or `path` in a write names this node's video only | The same file can be on two nodes, and existing clients must not change the other one |
+| People and organizations are translated as in [Edits of remote videos](#edits-of-remote-videos) | A client reads this node's ids |
+| A write has no response timeout | Twenty thumbnail frames or 20,000 items can take longer than 10 s |
+| A link's `401` or `403` becomes `503 peer_unsupported` | A release without this refuses the credential there, and a `401` would tell the client its own token failed |
+
+| Rejected | Why |
+| --- | --- |
+| One screen operation per video | 20,000 requests for one batch, and a failure would leave part of it applied |
+| Copies of the operations under `/api/peer/*` | Seven more operations that restate the external contract |
+| Splitting a request across nodes | The databases share no transaction, and v1 promises that an error changes nothing |
 
 ## The screens
 

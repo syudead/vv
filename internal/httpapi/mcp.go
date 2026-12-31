@@ -79,10 +79,14 @@ func (t *mcpTools) register(server *mcp.Server) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "list_videos",
 		Description: "List the videos in the registered media folders in the order they were added " +
-			"(GET /api/v1/videos). Pass nextCursor back as cursor until it is empty to read every video.",
+			"(GET /api/v1/videos). Pass nextCursor back as cursor, with the same peer, until it is empty to read every " +
+			"video. peer, an id from list_peers, lists that VVMDM's videos instead.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpListVideos) (*mcp.CallToolResult, any, error) {
 		query := url.Values{}
+		if in.Peer != nil {
+			query.Set("peer", strconv.FormatInt(*in.Peer, 10))
+		}
 		if in.Cursor != nil {
 			query.Set("cursor", *in.Cursor)
 		}
@@ -93,12 +97,26 @@ func (t *mcpTools) register(server *mcp.Server) {
 	})
 
 	mcp.AddTool(server, &mcp.Tool{
+		Name: "list_peers",
+		Description: "List the other VVMDMs this one reads (GET /api/v1/peers). Pass an id as peer to list_videos to " +
+			"list that VVMDM's videos; the update tools take the video ids it returns and change the videos there. " +
+			"One update call names the videos of one VVMDM only.",
+		Annotations: readOnly,
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ mcpNoInput) (*mcp.CallToolResult, any, error) {
+		return t.call(ctx, http.MethodGet, "/peers", nil, nil)
+	})
+
+	mcp.AddTool(server, &mcp.Tool{
 		Name: "get_video",
 		Description: "Look up one video by exactly one of id, contentKey or path " +
-			"(GET /api/v1/videos/lookup). path is the absolute path of a location, byte for byte.",
+			"(GET /api/v1/videos/lookup). path is the absolute path of a location, byte for byte. " +
+			"peer, an id from list_peers, looks a contentKey or path up on that VVMDM; an id needs no peer.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpLookupVideo) (*mcp.CallToolResult, any, error) {
 		query := url.Values{}
+		if in.Peer != nil {
+			query.Set("peer", strconv.FormatInt(*in.Peer, 10))
+		}
 		if in.Id != nil {
 			query.Set("id", strconv.FormatInt(*in.Id, 10))
 		}

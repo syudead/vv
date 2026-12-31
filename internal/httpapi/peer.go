@@ -136,11 +136,15 @@ func (s *server) peerBoundary(
 			"The paired VVMDM cannot use this operation.")
 		return
 	}
-	if !audience.IsOwner() && class == accessOwner {
+	if !audience.IsOwner() && class != accessGuest {
 		s.unauthenticated(w)
 		return
 	}
 	setAudience(audience)
+	if class == accessBearer {
+		// The reader forwards what its own API token asked for.
+		ctx = domain.WithActivitySource(ctx, domain.ActivitySourceAPI)
+	}
 	ctx = context.WithValue(withAudience(ctx, audience), peerRequestKey{}, tracked)
 	next.ServeHTTP(w, r.WithContext(ctx))
 }

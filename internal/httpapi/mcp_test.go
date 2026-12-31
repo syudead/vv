@@ -125,6 +125,7 @@ func TestMCPToolsMatchExternalAPI(t *testing.T) {
 	type hints struct{ readOnly, destructive, idempotent bool }
 	want := map[string]hints{
 		"list_videos":       {readOnly: true},
+		"list_peers":        {readOnly: true},
 		"get_video":         {readOnly: true},
 		"list_tags":         {readOnly: true},
 		"get_current_scan":  {readOnly: true},
@@ -184,7 +185,7 @@ func TestMCPToolsMatchExternalAPI(t *testing.T) {
 			t.Errorf("tool %q: hints = %+v, want %+v", tool.Name, got, w)
 		}
 	}
-	if len(names) != len(want) || len(names) != 35 {
+	if len(names) != len(want) || len(names) != 36 {
 		t.Errorf("tools = %v", names)
 	}
 

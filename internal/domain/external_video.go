@@ -27,7 +27,9 @@ func (r VideoRef) Valid() bool {
 
 // ExternalVideoQuery always orders by (AddedAt, ID) ascending.
 type ExternalVideoQuery struct {
-	Cursor string
+	// Audience is the owner, with this node's folder switches or the reading peer's.
+	Audience Audience
+	Cursor   string
 	// Limit defaults when nonpositive and clamps to MaxLimit; the boundary rejects invalid input.
 	Limit int
 }

@@ -56,13 +56,17 @@ func TestPeerCredentialStaysOffEachNodesOwnOperations(t *testing.T) {
 	for _, operation := range gen.ScreenOperations {
 		declared[operation.Method+" "+operation.Path] = true
 	}
+	withBody, withoutBody := openAPIOperationsIn(t, "external-v1.yaml", externalAPIBase)
+	for _, operation := range slices.Concat(withBody, withoutBody) {
+		declared[operation.method+" "+operation.path] = true
+	}
 	ownerOnly := []string{
 		"/api/media-folders", "/api/scans", "/api/settings", "/api/account", "/api/api-tokens", "/api/playlists",
 		"/api/activity",
 	}
 	for _, pattern := range peerOperations {
 		if !declared[pattern] {
-			t.Errorf("peerOperations names %q, which openapi.yaml lacks", pattern)
+			t.Errorf("peerOperations names %q, which neither API definition has", pattern)
 		}
 		_, route, _ := strings.Cut(pattern, " ")
 		for _, prefix := range ownerOnly {

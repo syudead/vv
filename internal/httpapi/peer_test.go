@@ -417,8 +417,11 @@ func TestPeerCredentialClassification(t *testing.T) {
 		t.Error("別の node id の削除で grant が消えた")
 	}
 
-	if rec := peerRequest(http.MethodGet, "/api/v1/videos", nil); rec.Code != http.StatusUnauthorized {
-		t.Errorf("/api/v1 への資格情報: status = %d, want 401", rec.Code)
+	asGuest := map[string]string{"X-VV-Peer-Audience": "guest"}
+	for target, header := range map[string]map[string]string{"/api/v1/tags": nil, "/mcp": nil, "/api/v1/videos": asGuest} {
+		if rec := peerRequest(http.MethodGet, target, header); rec.Code != http.StatusUnauthorized {
+			t.Errorf("%s への資格情報: status = %d, want 401", target, rec.Code)
+		}
 	}
 }
 

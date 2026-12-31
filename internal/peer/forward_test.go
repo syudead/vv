@@ -3,6 +3,7 @@ package peer
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -114,5 +115,28 @@ func TestForwardReportsAPeerThatNoLongerKnowsThisNode(t *testing.T) {
 	}
 	if _, err := forwarder.Forward(req, fakeSlot+1, false, false); !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("リンクの無いスロット: err = %v, want ErrNotFound", err)
+	}
+}
+
+// A 401 of another kind, as an older release gives for an operation it does not know, stays readable and is no
+// connection failure.
+func TestForwardLeavesAnother401ToTheCaller(t *testing.T) {
+	const body = `{"code":"unauthenticated","message":"x"}`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(server.Close)
+	conn := &fakeConnection{target: domain.PeerTarget{Address: server.URL}, ok: true}
+
+	req, _ := http.NewRequest(http.MethodGet, "/api/v1/videos", nil)
+	resp, err := NewForwarder(New(Options{}), conn).Forward(req, fakeSlot, false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	got, err := io.ReadAll(resp.Body)
+	if err != nil || string(got) != body || resp.StatusCode != http.StatusUnauthorized || len(conn.reported) != 0 {
+		t.Errorf("status = %d, body = %q, %v, 報告 = %v", resp.StatusCode, got, err, conn.reported)
 	}
 }

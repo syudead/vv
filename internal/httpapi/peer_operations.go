@@ -66,10 +66,10 @@ var peerNonEntityOperations = []string{
 	"GET /api/peer/media-folders",
 }
 
-// peerOperations are the only operations the peer credential reaches: the non-entity ones above and the entity
-// operations forwarded for a remote id or called on the peer by this node. Media folders, scans, settings, the
+// peerOperations are the only operations the peer credential reaches: the non-entity ones above, the entity
+// operations forwarded for a remote id or called on the peer by this node, and the external video operations. Media folders, scans, settings, the
 // account, API tokens, activity, playlists and the pairing screens stay with each node's own owner.
-var peerOperations = slices.Concat(peerNonEntityOperations, remoteRoutes.peer)
+var peerOperations = slices.Concat(peerNonEntityOperations, remoteRoutes.peer, peerExternalOperations)
 
 // Match with ServeMux, as accessMux does, so wildcards and GET/HEAD agree with routing.
 var peerOperationMux = func() *http.ServeMux {

@@ -246,16 +246,13 @@ func (s *server) authBoundary(next http.Handler) http.Handler {
 				w.Header().Set(audienceHeader, audience.String())
 			}
 		}
+		if secret, ok := peerCredential(r, class); ok {
+			s.peerBoundary(w, r, next, class, secret, setAudience)
+			return
+		}
 		if class == accessBearer {
 			s.bearerBoundary(w, r, next, setAudience)
 			return
-		}
-		// Public routes ignore the peer credential; the handshake checks its secret itself.
-		if class != accessPublic {
-			if secret, present := peerSecret(r); present {
-				s.peerBoundary(w, r, next, class, secret, setAudience)
-				return
-			}
 		}
 
 		if s.auth == nil {
@@ -330,6 +327,15 @@ func (s *server) authBoundary(next http.Handler) http.Handler {
 
 		next.ServeHTTP(w, r.WithContext(withAudience(ctx, audience)))
 	})
+}
+
+// peerCredential is the peer secret r presents where it counts: public routes ignore it, the handshake checking it
+// itself, and of the Bearer routes only the external video operations take it.
+func peerCredential(r *http.Request, class access) (string, bool) {
+	if class == accessPublic || (class == accessBearer && !peerAllowed(r)) {
+		return "", false
+	}
+	return peerSecret(r)
 }
 
 func (s *server) accountConfigured(ctx context.Context) (bool, error) {

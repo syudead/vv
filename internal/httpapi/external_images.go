@@ -33,6 +33,16 @@ func (e *externalServer) SetVideoImage(w http.ResponseWriter, r *http.Request) {
 		e.invalidRequest(w, nil, "The video must have exactly one of id, contentKey and path.")
 		return
 	}
+	videos := []extgen.VideoRef{body.Video}
+	slot, ok := peerVideos(e, w, r, videos, func(video *extgen.VideoRef) *extgen.VideoRef { return video })
+	if !ok {
+		return
+	}
+	if slot != 0 {
+		body.Video = videos[0]
+		forwardExternal(e, w, r, externalForward{slot: slot, path: "/video-images", body: body}, rewriteExternalVideoImage)
+		return
+	}
 	image, ok := e.decodeImage(w, body.Image)
 	if !ok {
 		return
