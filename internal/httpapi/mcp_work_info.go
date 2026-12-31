@@ -25,20 +25,24 @@ type mcpListCredits struct {
 	ExternalID *extgen.CreditExternalId `json:"externalId,omitempty"`
 }
 
+type mcpGetCreditImage struct {
+	ID int64 `json:"id"`
+}
+
 const mcpListCreditsDefaultLimit = 100
 
 type mcpCreditTools struct {
-	path                                       string
-	one, many                                  string
-	list, create, update, image, merge, remove string
+	path                                                 string
+	one, many                                            string
+	list, create, update, getImage, image, merge, remove string
 }
 
 var mcpCreditKinds = []mcpCreditTools{
 	{path: "/people", one: "person", many: "people",
-		list: "list_people", create: "create_person", update: "update_person", image: "set_person_image", merge: "merge_people", remove: "delete_people"},
+		list: "list_people", create: "create_person", update: "update_person", getImage: "get_person_image", image: "set_person_image", merge: "merge_people", remove: "delete_people"},
 	{path: "/organizations", one: "organization", many: "organizations",
 		list: "list_organizations", create: "create_organization", update: "update_organization",
-		image: "set_organization_image",
+		getImage: "get_organization_image", image: "set_organization_image",
 		merge: "merge_organizations", remove: "delete_organizations"},
 }
 
@@ -118,6 +122,15 @@ func (t *mcpTools) registerCreditTools(server *mcp.Server, kind mcpCreditTools, 
 		InputSchema: inputSchemaFor[extgen.CreditUpdateRequest](kind.update),
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: destructive, IdempotentHint: true},
 	}, t.post(kind.path+"/update"))
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name: kind.getImage,
+		Description: "Get the stored image of the " + kind.one + " named by id as a JPEG of at most 800 px on its long " +
+			"side (GET /api/v1" + kind.path + "/image). hasImage in the list tells whether there is one.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpGetCreditImage) (*mcp.CallToolResult, any, error) {
+		return t.call(ctx, http.MethodGet, kind.path+"/image", url.Values{"id": {strconv.FormatInt(in.ID, 10)}}, nil)
+	})
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: kind.image,

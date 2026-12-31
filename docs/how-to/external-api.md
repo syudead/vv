@@ -686,6 +686,9 @@ update.
   at most 800 px on its long side, or removes it with `image: null`. The formats
   and limits are those of [the cover image](#set-the-cover-image). `hasImage`
   tells whether there is one.
+- `GET …/image?id=12` returns the stored image as a JPEG with an `ETag`; send it
+  back as `If-None-Match` to get `304` while the image is unchanged. Without an
+  image it returns `404` (`image_not_found`).
 - `POST /api/v1/people/image/reframe` cuts a person's stored image down to a
   portrait ([Reframe a person's image](#reframe-a-persons-image)).
 - `ageAsc` lists the youngest first (newest birth date) and `ageDesc` the
@@ -700,7 +703,8 @@ update.
 
 `POST /api/v1/people/image/reframe` cuts a 2:3 portrait out of the stored image
 of a person and stores it in place of that image, as `Reframe the face…` does
-on the person page.
+on the person page. Read the image first with `GET /api/v1/people/image` to choose
+where to cut.
 
 ```sh
 curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
@@ -850,6 +854,7 @@ claude mcp add --transport http vv https://vv.example/mcp --header "Authorizatio
 | `create_person`, `create_organization` | `POST /api/v1/people`, `POST /api/v1/organizations` |
 | `update_person`, `update_organization` | `POST /api/v1/people/update`, `POST /api/v1/organizations/update` |
 | `merge_people`, `merge_organizations` | `POST /api/v1/people/merge`, `POST /api/v1/organizations/merge` |
+| `get_person_image`, `get_organization_image` | `GET /api/v1/people/image`, `GET /api/v1/organizations/image`; the result is image content, not JSON |
 | `set_person_image`, `set_organization_image` | `POST /api/v1/people/image`, `POST /api/v1/organizations/image` |
 | `reframe_person_image` | `POST /api/v1/people/image/reframe` |
 | `delete_people`, `delete_organizations` | `POST /api/v1/people/delete`, `POST /api/v1/organizations/delete` |

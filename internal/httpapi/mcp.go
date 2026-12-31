@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"sync"
 
 	"github.com/google/jsonschema-go/jsonschema"
@@ -400,6 +401,11 @@ func (t *mcpTools) call(ctx context.Context, method, path string, query url.Valu
 	rec := &toolResponse{header: http.Header{}, status: http.StatusOK}
 	t.api.ServeHTTP(rec, req)
 
+	if mimeType := rec.header.Get("Content-Type"); rec.status == http.StatusOK && strings.HasPrefix(mimeType, "image/") {
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{&mcp.ImageContent{Data: rec.body.Bytes(), MIMEType: mimeType}},
+		}, nil, nil
+	}
 	raw := bytes.TrimSpace(rec.body.Bytes())
 	if !json.Valid(raw) {
 		return nil, nil, fmt.Errorf("the operation returned status %d without a JSON body", rec.status)

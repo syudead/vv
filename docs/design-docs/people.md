@@ -190,7 +190,9 @@ the MCP tool `reframe_person_image` cut the stored face on the server
 portrait has the dialog's shape, limits and 800 px result, and its rule is
 [`PortraitFrame`](../../internal/domain/person_image.go). Its centre and width
 are fractions of the image's own width and height, the form face detectors
-answer in, so a tool needs no pixel size of the stored face.
+answer in, so a tool needs no pixel size of the stored face. A tool reads the
+face to frame with `GET /api/v1/people/image`, or as image content with the MCP
+tool `get_person_image`.
 
 | Rejected                                | Why                                                                          |
 | --------------------------------------- | ---------------------------------------------------------------------------- |

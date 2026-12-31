@@ -741,6 +741,39 @@ paths:
           $ref: "#/components/responses/Internal"
 
   /people/image:
+    get:
+      operationId: getPersonImage
+      summary: "Get the image of one person"
+      description: "Return the stored JPEG, at most 800 px on its long side, with an `ETag` that changes with every change of the image; a matching `If-None-Match` returns 304."
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: "The image"
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        "304":
+          description: "`If-None-Match` matches `ETag`"
+        "400":
+          description: "Missing or malformed id (`invalid_request`)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/CreditImageMissing"
+        "500":
+          $ref: "#/components/responses/Internal"
     post:
       operationId: setPersonImage
       summary: "Set or remove the image of one person"
@@ -790,7 +823,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "404":
-          $ref: "#/components/responses/ReframeNotFound"
+          $ref: "#/components/responses/CreditImageMissing"
         "500":
           $ref: "#/components/responses/Internal"
 
@@ -929,6 +962,39 @@ paths:
           $ref: "#/components/responses/Internal"
 
   /organizations/image:
+    get:
+      operationId: getOrganizationImage
+      summary: "Get the image of one organization"
+      description: "Return the stored JPEG, at most 800 px on its long side, with an `ETag` that changes with every change of the image; a matching `If-None-Match` returns 304."
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: "The image"
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        "304":
+          description: "`If-None-Match` matches `ETag`"
+        "400":
+          description: "Missing or malformed id (`invalid_request`)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/CreditImageMissing"
+        "500":
+          $ref: "#/components/responses/Internal"
     post:
       operationId: setOrganizationImage
       summary: "Set or remove the image of one organization"
@@ -1151,8 +1217,8 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
-    ReframeNotFound:
-      description: "Missing person (`not_found` / `person_not_found`) or a person without an image (`not_found` / `image_not_found`). No changes."
+    CreditImageMissing:
+      description: "Missing entity (`not_found` / `person_not_found` or `organization_not_found`) or one without an image (`not_found` / `image_not_found`). No changes."
       content:
         application/json:
           schema:

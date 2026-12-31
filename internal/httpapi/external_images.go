@@ -54,6 +54,27 @@ func (e *externalServer) SetVideoImage(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (e *externalServer) GetPersonImage(w http.ResponseWriter, r *http.Request, params extgen.GetPersonImageParams) {
+	e.getCreditImage(w, r, externalPeople, params.Id)
+}
+
+func (e *externalServer) GetOrganizationImage(w http.ResponseWriter, r *http.Request, params extgen.GetOrganizationImageParams) {
+	e.getCreditImage(w, r, externalOrganizations, params.Id)
+}
+
+func (e *externalServer) getCreditImage(w http.ResponseWriter, r *http.Request, api externalCreditKind, id int64) {
+	if e.s.personImages == nil {
+		e.internalError(w, "Person images are not configured.", nil)
+		return
+	}
+	image, err := e.s.personImages.CreditImage(r.Context(), api.kind, id)
+	if err != nil {
+		e.writeImageError(w, api.notFound, "The "+string(api.kind)+" was not found.", err)
+		return
+	}
+	e.s.writeCreditImage(w, r, api.kind, id, image)
+}
+
 func (e *externalServer) SetPersonImage(w http.ResponseWriter, r *http.Request) {
 	e.setCreditImage(w, r, externalPeople)
 }
@@ -166,13 +187,13 @@ func (e *externalServer) writeImageError(w http.ResponseWriter, notFound extgen.
 	case errors.Is(err, domain.ErrPersonImageNotFound):
 		reason := extgen.ImageNotFound
 		writeExternalError(w, e.s, http.StatusNotFound, extgen.Error{
-			Code: extgen.ErrorCodeNotFound, Reason: &reason, Message: "The person has no image.",
+			Code: extgen.ErrorCodeNotFound, Reason: &reason, Message: "No image is stored.",
 		})
 	case errors.Is(err, domain.ErrNotFound), errors.Is(err, domain.ErrContentChanged):
 		writeExternalError(w, e.s, http.StatusNotFound, extgen.Error{
 			Code: extgen.ErrorCodeNotFound, Reason: &notFound, Message: missing,
 		})
 	default:
-		e.internalError(w, "Could not change the image.", err)
+		e.internalError(w, "Could not read or change the image.", err)
 	}
 }
