@@ -14,7 +14,7 @@ func readAllExternal(t *testing.T, db *DB, limit int) []int64 {
 	var ids []int64
 	cursor := ""
 	for range 100 {
-		page, err := db.Library().ListExternalVideos(context.Background(), domain.ExternalVideoQuery{Cursor: cursor, Limit: limit})
+		page, err := db.Library().ListExternalVideos(context.Background(), domain.ExternalVideoQuery{Audience: domain.AudienceOwner, Cursor: cursor, Limit: limit})
 		if err != nil {
 			t.Fatalf("一覧に失敗した (cursor=%q): %v", cursor, err)
 		}
@@ -53,14 +53,14 @@ func TestListExternalVideosPagesInAddedOrder(t *testing.T) {
 		}
 	}
 
-	page, err := db.Library().ListExternalVideos(context.Background(), domain.ExternalVideoQuery{Limit: 5})
+	page, err := db.Library().ListExternalVideos(context.Background(), domain.ExternalVideoQuery{Audience: domain.AudienceOwner, Limit: 5})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(page.Items) != 5 || page.NextCursor != "" {
 		t.Errorf("limit=5: %d 件, nextCursor=%q", len(page.Items), page.NextCursor)
 	}
-	page, err = db.Library().ListExternalVideos(context.Background(), domain.ExternalVideoQuery{})
+	page, err = db.Library().ListExternalVideos(context.Background(), domain.ExternalVideoQuery{Audience: domain.AudienceOwner})
 	if err != nil || len(page.Items) != 5 {
 		t.Errorf("limit 無し: %d 件, err=%v", len(page.Items), err)
 	}
@@ -75,7 +75,7 @@ func TestListExternalVideosRejectsInvalidCursors(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, cursor := range []string{"!!", "bm90LWEtY3Vyc29y", screenCursor} {
-		_, err := db.Library().ListExternalVideos(context.Background(), domain.ExternalVideoQuery{Cursor: cursor})
+		_, err := db.Library().ListExternalVideos(context.Background(), domain.ExternalVideoQuery{Audience: domain.AudienceOwner, Cursor: cursor})
 		if !errors.Is(err, domain.ErrInvalidCursor) {
 			t.Errorf("cursor=%q: err = %v, want ErrInvalidCursor", cursor, err)
 		}
@@ -108,14 +108,14 @@ func TestListExternalVideosContinuesAfterDeletion(t *testing.T) {
 		listingFile(fixturePath("/media/b.mp4"), "b", "key-b", 2),
 		listingFile(fixturePath("/media/c.mp4"), "c", "key-c", 3),
 	)
-	page, err := db.Library().ListExternalVideos(ctx, domain.ExternalVideoQuery{Limit: 1})
+	page, err := db.Library().ListExternalVideos(ctx, domain.ExternalVideoQuery{Audience: domain.AudienceOwner, Limit: 1})
 	if err != nil || page.NextCursor == "" {
 		t.Fatalf("1 ページ目: %+v, %v", page, err)
 	}
 	if err := db.ScanIndex().DeleteVideos(ctx, []int64{ids[fixturePath("/media/a.mp4")], ids[fixturePath("/media/b.mp4")]}); err != nil {
 		t.Fatal(err)
 	}
-	next, err := db.Library().ListExternalVideos(ctx, domain.ExternalVideoQuery{Cursor: page.NextCursor, Limit: 1})
+	next, err := db.Library().ListExternalVideos(ctx, domain.ExternalVideoQuery{Audience: domain.AudienceOwner, Cursor: page.NextCursor, Limit: 1})
 	if err != nil {
 		t.Fatalf("続きの要求が失敗した: %v", err)
 	}

@@ -206,7 +206,8 @@ merge and deletion of virtual videos write no entry.
 marks the request context (`domain.WithActivitySource`) and the store reads it
 when it writes an `owner` entry, so no store method takes the source as an
 argument and work detached with `context.WithoutCancel` keeps it: the imports
-of a scan the API started carry it too. A `rule` or `ai` entry never has a
+of a scan the API started carry it too. A change the reading node's external
+API forwards here has the source as well, marked by the peer boundary. A `rule` or `ai` entry never has a
 source. Entries written before this column existed have none. The screen adds
 `via API` to the result phrase and to the detail's decider.
 

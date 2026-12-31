@@ -62,6 +62,14 @@ func (e *externalServer) UpdateVideoTags(w http.ResponseWriter, r *http.Request)
 			fmt.Sprintf("tags must contain between %d and %d items.", minTags, domain.ExternalVideoTagsMaxNames))
 		return
 	}
+	slot, ok := peerVideos(e, w, r, body.Videos, func(video *extgen.VideoRef) *extgen.VideoRef { return video })
+	if !ok {
+		return
+	}
+	if slot != 0 {
+		forwardExternal(e, w, r, externalForward{slot: slot, path: "/video-tags", body: request}, rewriteExternalVideoTags)
+		return
+	}
 	if e.s.tags == nil {
 		e.internalError(w, "Tag storage is not configured.", nil)
 		return
@@ -96,7 +104,7 @@ func (e *externalServer) UpdateVideoTags(w http.ResponseWriter, r *http.Request)
 // preserves unknown-field rejection.
 type videoTagsRequestBody struct {
 	extgen.VideoTagsRequest
-	Tentative json.RawMessage `json:"tentative"`
+	Tentative json.RawMessage `json:"tentative,omitempty"`
 }
 
 // Omitted tentative defaults false; explicit null and nonbooleans are invalid.

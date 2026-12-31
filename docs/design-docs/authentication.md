@@ -75,7 +75,8 @@ own switches never apply to a peer request
 | Unknown secret, or no grant: the reading VVMDM was never granted access, or its access was withdrawn | `401` with reason `peer_unknown` |
 | Valid secret on an operation the peer table does not allow | `403` with reason `peer_not_allowed` |
 | `X-VV-Peer-Audience` other than `guest`, or `X-VV-Peer-Excluded-Folders` that is not one comma-separated list of positive ids | `400 invalid_request` |
-| Peer credential on `/api/v1` or `/mcp` | `401`; it is not a bearer token |
+| Peer credential on the external video operations | Accepted as the owner; `401` with `X-VV-Peer-Audience: guest` ([peer-library.md](peer-library.md#the-external-api-reaches-a-links-videos)) |
+| Peer credential on any other `/api/v1` operation, or `/mcp` | `401`; it is not a bearer token |
 
 A peer request sets no cookie and skips the same-origin check. The secret is
 not bound to the account's credentials, so a password or username change
