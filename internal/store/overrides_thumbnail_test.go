@@ -74,7 +74,7 @@ func TestSetThumbnailPositionMarksDoneAndClearsSubstitution(t *testing.T) {
 	if _, issues, _ := importIssues(t, db); len(issues) != 0 {
 		t.Fatalf("代用の問題が残った: %+v", issues)
 	}
-	want := []domain.Event{domain.VideoOverrideChanged{VideoID: id}, domain.ScanChanged{}}
+	want := []domain.Event{domain.VideoOverrideChanged{VideoID: id}, domain.ActivityChanged{}, domain.ScanChanged{}}
 	if !slices.Equal(recorder.events, want) {
 		t.Errorf("events = %v, want %v", recorder.events, want)
 	}

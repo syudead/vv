@@ -59,33 +59,33 @@ func canonicalNames(ctx context.Context, db *sql.DB, query string, ids []int64) 
 // nothing; a new name any tag holds is a *domain.TagNameConflict.
 func (s *TagStore) ApplyTagByName(ctx context.Context, change domain.VocabularyChange) (domain.VocabularyOutcome, error) {
 	return applyByName(ctx, s.sql, s.db, change, map[domain.VocabularyAction]byNameAction{
-		domain.VocabularyRename: tagByName(func(ctx context.Context, tx *sql.Tx, change domain.VocabularyChange) (domain.VocabularyOutcome, error) {
-			return renameTagByName(ctx, tx, change.Name, change.NewName)
+		domain.VocabularyRename: tagByName(func(ctx context.Context, tx *sql.Tx, c *changes, change domain.VocabularyChange) (domain.VocabularyOutcome, error) {
+			return renameTagByName(ctx, tx, c, change.Name, change.NewName)
 		}),
-		domain.VocabularyPromote: tagByName(func(ctx context.Context, tx *sql.Tx, change domain.VocabularyChange) (domain.VocabularyOutcome, error) {
-			return promoteTagByName(ctx, tx, change.Name, change.NewName)
+		domain.VocabularyPromote: tagByName(func(ctx context.Context, tx *sql.Tx, c *changes, change domain.VocabularyChange) (domain.VocabularyOutcome, error) {
+			return promoteTagByName(ctx, tx, c, change.Name, change.NewName)
 		}),
-		domain.VocabularyDelete: tagByName(func(ctx context.Context, tx *sql.Tx, change domain.VocabularyChange) (domain.VocabularyOutcome, error) {
-			return deleteTagByName(ctx, tx, change.Name)
+		domain.VocabularyDelete: tagByName(func(ctx context.Context, tx *sql.Tx, c *changes, change domain.VocabularyChange) (domain.VocabularyOutcome, error) {
+			return deleteTagByName(ctx, tx, c, change.Name)
 		}),
-		domain.VocabularyMerge: tagByName(func(ctx context.Context, tx *sql.Tx, change domain.VocabularyChange) (domain.VocabularyOutcome, error) {
-			return mergeTagsByName(ctx, tx, change.Into, change.Sources)
+		domain.VocabularyMerge: tagByName(func(ctx context.Context, tx *sql.Tx, c *changes, change domain.VocabularyChange) (domain.VocabularyOutcome, error) {
+			return mergeTagsByName(ctx, tx, c, change.Into, change.Sources)
 		}),
 	})
 }
 
 // tagByName adapts a tag action to byNameAction; a commit of any tag action changes the tag list.
 func tagByName(
-	apply func(ctx context.Context, tx *sql.Tx, change domain.VocabularyChange) (domain.VocabularyOutcome, error),
+	apply func(ctx context.Context, tx *sql.Tx, c *changes, change domain.VocabularyChange) (domain.VocabularyOutcome, error),
 ) byNameAction {
-	return func(ctx context.Context, tx *sql.Tx, change domain.VocabularyChange) (domain.VocabularyOutcome, []domain.Event, error) {
-		outcome, err := apply(ctx, tx, change)
+	return func(ctx context.Context, tx *sql.Tx, c *changes, change domain.VocabularyChange) (domain.VocabularyOutcome, []domain.Event, error) {
+		outcome, err := apply(ctx, tx, c, change)
 		return outcome, []domain.Event{domain.TagsChanged{}}, err
 	}
 }
 
 // byNameAction applies one action by name inside tx and returns the events its commit publishes.
-type byNameAction func(ctx context.Context, tx *sql.Tx, change domain.VocabularyChange) (domain.VocabularyOutcome, []domain.Event, error)
+type byNameAction func(ctx context.Context, tx *sql.Tx, c *changes, change domain.VocabularyChange) (domain.VocabularyOutcome, []domain.Event, error)
 
 // applyByName runs the action of change in one transaction, committed as a match change only when it changed
 // anything.
@@ -101,11 +101,12 @@ func applyByName(ctx context.Context, writer *sql.DB, db *DB, change domain.Voca
 		return domain.VocabularyOutcome{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	outcome, events, err := action(ctx, tx, change)
+	c := &changes{}
+	outcome, events, err := action(ctx, tx, c, change)
 	if err != nil || !outcome.Changed {
 		return outcome, err
 	}
-	if err := db.commitMatchChange(ctx, tx, events...); err != nil {
+	if err := db.commitMatchChange(ctx, tx, c.with(events...)...); err != nil {
 		return domain.VocabularyOutcome{}, fmt.Errorf("cannot apply the %s change: %w", change.Kind, err)
 	}
 	return outcome, nil
@@ -124,7 +125,7 @@ func canonicalTagIDByName(ctx context.Context, tx *sql.Tx, name string) (int64, 
 	return lookup.tagID, true, nil
 }
 
-func renameTagByName(ctx context.Context, tx *sql.Tx, name, newName string) (domain.VocabularyOutcome, error) {
+func renameTagByName(ctx context.Context, tx *sql.Tx, c *changes, name, newName string) (domain.VocabularyOutcome, error) {
 	normalized, err := domain.NormalizeTagName(newName)
 	if err != nil {
 		return domain.VocabularyOutcome{}, err
@@ -141,14 +142,14 @@ func renameTagByName(ctx context.Context, tx *sql.Tx, name, newName string) (dom
 		}
 		return domain.VocabularyOutcome{}, err
 	}
-	changed, err := renameTagInTx(ctx, tx, id, normalized)
+	changed, err := renameTagInTx(ctx, tx, c, id, normalized)
 	return domain.VocabularyOutcome{Changed: changed}, err
 }
 
 // promoteTagByName makes newName the canonical name of the tag named name and keeps name as its synonym, as the
 // local promote does; the nodes may hold different synonyms, so newName is added when the tag lacks it. A tag
 // named newName that already holds name, an earlier promote applied here, changes nothing.
-func promoteTagByName(ctx context.Context, tx *sql.Tx, name, newName string) (domain.VocabularyOutcome, error) {
+func promoteTagByName(ctx context.Context, tx *sql.Tx, c *changes, name, newName string) (domain.VocabularyOutcome, error) {
 	normalized, err := domain.NormalizeTagName(newName)
 	if err != nil {
 		return domain.VocabularyOutcome{}, err
@@ -172,7 +173,7 @@ func promoteTagByName(ctx context.Context, tx *sql.Tx, name, newName string) (do
 			return domain.VocabularyOutcome{}, err
 		}
 	}
-	return domain.VocabularyOutcome{Changed: true}, promoteSynonymInTx(ctx, tx, id, normalized)
+	return domain.VocabularyOutcome{Changed: true}, promoteSynonymInTx(ctx, tx, c, id, normalized)
 }
 
 // refuseHeldUnlessPromoted answers a *domain.TagNameConflict when a tag holds the new name, since the caller
@@ -191,19 +192,16 @@ func refuseHeldUnlessPromoted(ctx context.Context, tx *sql.Tx, holder nameLookup
 	return &domain.TagNameConflict{Tag: holder.ref()}
 }
 
-func deleteTagByName(ctx context.Context, tx *sql.Tx, name string) (domain.VocabularyOutcome, error) {
+func deleteTagByName(ctx context.Context, tx *sql.Tx, c *changes, name string) (domain.VocabularyOutcome, error) {
 	id, found, err := canonicalTagIDByName(ctx, tx, name)
 	if err != nil || !found {
 		return domain.VocabularyOutcome{}, err
 	}
-	if _, err := tx.ExecContext(ctx, `delete from tags where id = ?`, id); err != nil {
-		return domain.VocabularyOutcome{}, fmt.Errorf("cannot delete the tag (id=%d): %w", id, err)
-	}
-	return domain.VocabularyOutcome{Changed: true}, nil
+	return domain.VocabularyOutcome{Changed: true}, deleteTagsByIDs(ctx, tx, c, []int64{id})
 }
 
 // mergeTagsByName creates into, or takes the tag holding it, only when one of sources exists.
-func mergeTagsByName(ctx context.Context, tx *sql.Tx, into string, sources []string) (domain.VocabularyOutcome, error) {
+func mergeTagsByName(ctx context.Context, tx *sql.Tx, c *changes, into string, sources []string) (domain.VocabularyOutcome, error) {
 	normalized, err := domain.NormalizeTagName(into)
 	if err != nil {
 		return domain.VocabularyOutcome{}, err
@@ -218,7 +216,7 @@ func mergeTagsByName(ctx context.Context, tx *sql.Tx, into string, sources []str
 	}
 	ids = slices.DeleteFunc(ids, func(id int64) bool { return id == target.ID })
 	if len(ids) > 0 {
-		if err := mergeTagsInto(ctx, tx, target.ID, ids); err != nil {
+		if err := mergeTagsInto(ctx, tx, c, target.ID, ids); err != nil {
 			return domain.VocabularyOutcome{}, err
 		}
 	}
@@ -253,18 +251,18 @@ func (s *CreditStore) ApplyByName(ctx context.Context, kind domain.CreditKind, c
 		return domain.VocabularyOutcome{}, err
 	}
 	return applyByName(ctx, s.sql, s.db, change, map[domain.VocabularyAction]byNameAction{
-		domain.VocabularyRename: func(ctx context.Context, tx *sql.Tx, change domain.VocabularyChange) (domain.VocabularyOutcome, []domain.Event, error) {
-			return renameCreditByName(ctx, tx, t, change.Name, change.NewName)
+		domain.VocabularyRename: func(ctx context.Context, tx *sql.Tx, c *changes, change domain.VocabularyChange) (domain.VocabularyOutcome, []domain.Event, error) {
+			return renameCreditByName(ctx, tx, c, t, change.Name, change.NewName)
 		},
-		domain.VocabularyDelete: func(ctx context.Context, tx *sql.Tx, change domain.VocabularyChange) (domain.VocabularyOutcome, []domain.Event, error) {
-			outcome, err := deleteCreditByName(ctx, tx, t, change.Name)
+		domain.VocabularyDelete: func(ctx context.Context, tx *sql.Tx, c *changes, change domain.VocabularyChange) (domain.VocabularyOutcome, []domain.Event, error) {
+			outcome, err := deleteCreditByName(ctx, tx, c, t, change.Name)
 			return outcome, nil, err
 		},
-		domain.VocabularyMerge: func(ctx context.Context, tx *sql.Tx, change domain.VocabularyChange) (domain.VocabularyOutcome, []domain.Event, error) {
-			return mergeCreditsByName(ctx, tx, t, change.Into, change.Sources)
+		domain.VocabularyMerge: func(ctx context.Context, tx *sql.Tx, c *changes, change domain.VocabularyChange) (domain.VocabularyOutcome, []domain.Event, error) {
+			return mergeCreditsByName(ctx, tx, c, t, change.Into, change.Sources)
 		},
-		domain.VocabularyUnname: func(ctx context.Context, tx *sql.Tx, change domain.VocabularyChange) (domain.VocabularyOutcome, []domain.Event, error) {
-			return unnameCreditByName(ctx, tx, t, change.Name)
+		domain.VocabularyUnname: func(ctx context.Context, tx *sql.Tx, c *changes, change domain.VocabularyChange) (domain.VocabularyOutcome, []domain.Event, error) {
+			return unnameCreditByName(ctx, tx, c, t, change.Name)
 		},
 	})
 }
@@ -287,7 +285,7 @@ func creditIDByName(ctx context.Context, tx *sql.Tx, t creditTables, name string
 	return id, true, nil
 }
 
-func renameCreditByName(ctx context.Context, tx *sql.Tx, t creditTables, name, newName string) (
+func renameCreditByName(ctx context.Context, tx *sql.Tx, c *changes, t creditTables, name, newName string) (
 	domain.VocabularyOutcome, []domain.Event, error,
 ) {
 	normalized, err := domain.NormalizeCreditName(newName)
@@ -308,40 +306,40 @@ func renameCreditByName(ctx context.Context, tx *sql.Tx, t creditTables, name, n
 	case !found:
 		return domain.VocabularyOutcome{}, nil, nil
 	}
-	return patchCreditByName(ctx, tx, t, id, domain.CreditPatch{Name: &normalized})
+	return patchCreditByName(ctx, tx, c, t, id, domain.CreditPatch{Name: &normalized})
 }
 
 // unnameCreditByName empties the names of the entry of name, which the domain rule allows for a person only.
-func unnameCreditByName(ctx context.Context, tx *sql.Tx, t creditTables, name string) (
+func unnameCreditByName(ctx context.Context, tx *sql.Tx, c *changes, t creditTables, name string) (
 	domain.VocabularyOutcome, []domain.Event, error,
 ) {
 	id, found, err := creditIDByName(ctx, tx, t, name)
 	if err != nil || !found {
 		return domain.VocabularyOutcome{}, nil, err
 	}
-	return patchCreditByName(ctx, tx, t, id, domain.CreditPatch{Names: &[]domain.CreditName{}})
+	return patchCreditByName(ctx, tx, c, t, id, domain.CreditPatch{Names: &[]domain.CreditName{}})
 }
 
-func patchCreditByName(ctx context.Context, tx *sql.Tx, t creditTables, id int64, patch domain.CreditPatch) (
+func patchCreditByName(ctx context.Context, tx *sql.Tx, c *changes, t creditTables, id int64, patch domain.CreditPatch) (
 	domain.VocabularyOutcome, []domain.Event, error,
 ) {
-	_, _, changes, err := updateCreditInTx(ctx, tx, t, id, patch)
+	_, _, changes, err := updateCreditInTx(ctx, tx, c, t, id, patch)
 	if err != nil {
 		return domain.VocabularyOutcome{}, nil, err
 	}
 	return domain.VocabularyOutcome{Changed: changes.any()}, nil, nil
 }
 
-func deleteCreditByName(ctx context.Context, tx *sql.Tx, t creditTables, name string) (domain.VocabularyOutcome, error) {
+func deleteCreditByName(ctx context.Context, tx *sql.Tx, c *changes, t creditTables, name string) (domain.VocabularyOutcome, error) {
 	id, found, err := creditIDByName(ctx, tx, t, name)
 	if err != nil || !found {
 		return domain.VocabularyOutcome{}, err
 	}
-	return domain.VocabularyOutcome{Changed: true}, deleteCreditInTx(ctx, tx, t, id)
+	return domain.VocabularyOutcome{Changed: true}, deleteCreditInTx(ctx, tx, c, t, id)
 }
 
 // mergeCreditsByName creates into, or takes the entry holding it, only when one of sources exists.
-func mergeCreditsByName(ctx context.Context, tx *sql.Tx, t creditTables, into string, sources []string) (
+func mergeCreditsByName(ctx context.Context, tx *sql.Tx, c *changes, t creditTables, into string, sources []string) (
 	domain.VocabularyOutcome, []domain.Event, error,
 ) {
 	normalized, err := domain.NormalizeCreditName(into)
@@ -358,7 +356,7 @@ func mergeCreditsByName(ctx context.Context, tx *sql.Tx, t creditTables, into st
 	}
 	if !found {
 		input := domain.CreditInput{Names: []domain.CreditName{{Name: normalized}}}
-		if target, err = insertCredit(ctx, tx, t, input, nil); err != nil {
+		if target, err = insertCredit(ctx, tx, c, t, input, nil); err != nil {
 			return domain.VocabularyOutcome{}, nil, err
 		}
 	}
@@ -366,6 +364,6 @@ func mergeCreditsByName(ctx context.Context, tx *sql.Tx, t creditTables, into st
 	if len(ids) == 0 {
 		return domain.VocabularyOutcome{Changed: !found, Skipped: skipped}, nil, nil
 	}
-	_, err = mergeCreditsInTx(ctx, tx, t, target, ids)
+	_, err = mergeCreditsInTx(ctx, tx, c, t, target, ids)
 	return domain.VocabularyOutcome{Changed: true, Skipped: skipped}, nil, err
 }

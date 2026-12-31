@@ -83,7 +83,7 @@ func TestTagMergeRewritesRulesInItsTransactionAndRollsBack(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	if err := mergeTagsInto(ctx, tx, b, []int64{a}); err != nil {
+	if err := mergeTagsInto(ctx, tx, &changes{}, b, []int64{a}); err != nil {
 		t.Fatal(err)
 	}
 	if got, want := smartRuleJSON(t, tx, folder.ID), fmt.Sprintf(`{"tags":[%d]}`, b); got != want {

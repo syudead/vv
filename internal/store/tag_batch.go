@@ -58,21 +58,23 @@ func (s *TagStore) BatchTags(ctx context.Context, req domain.TagBatchRequest, id
 		return outcome, nil
 	}
 
-	encoded, err := json.Marshal(outcome.AppliedIDs)
-	if err != nil {
-		return domain.TagBatchOutcome{}, fmt.Errorf("cannot build tag ids: %w", err)
-	}
-	if err := applyTagBatch(ctx, tx, req, string(encoded)); err != nil {
+	c := &changes{}
+	if err := applyTagBatch(ctx, tx, c, req, outcome.AppliedIDs); err != nil {
 		return domain.TagBatchOutcome{}, err
 	}
 
-	if err := s.db.commitMatchChange(ctx, tx, domain.TagsChanged{}); err != nil {
+	if err := s.db.commitMatchChange(ctx, tx, c.with(domain.TagsChanged{})...); err != nil {
 		return domain.TagBatchOutcome{}, fmt.Errorf("cannot apply the tag batch: %w", err)
 	}
 	return outcome, nil
 }
 
-func applyTagBatch(ctx context.Context, tx *sql.Tx, req domain.TagBatchRequest, encodedIDs string) error {
+func applyTagBatch(ctx context.Context, tx *sql.Tx, c *changes, req domain.TagBatchRequest, ids []int64) error {
+	encoded, err := json.Marshal(ids)
+	if err != nil {
+		return fmt.Errorf("cannot build tag ids: %w", err)
+	}
+	encodedIDs := string(encoded)
 	switch req.Action {
 	case domain.TagBatchConfirm:
 		if _, err := tx.ExecContext(ctx,
@@ -85,9 +87,9 @@ func applyTagBatch(ctx context.Context, tx *sql.Tx, req domain.TagBatchRequest, 
 		if err := rememberRejectedNames(ctx, tx, encodedIDs); err != nil {
 			return err
 		}
-		return deleteTagsByIDs(ctx, tx, encodedIDs)
+		return deleteTagsByIDs(ctx, tx, c, ids)
 	case domain.TagBatchDelete:
-		return deleteTagsByIDs(ctx, tx, encodedIDs)
+		return deleteTagsByIDs(ctx, tx, c, ids)
 	case domain.TagBatchSetKind, domain.TagBatchClearKind:
 		var kindID any
 		if req.KindID != 0 {
@@ -99,7 +101,7 @@ func applyTagBatch(ctx context.Context, tx *sql.Tx, req domain.TagBatchRequest, 
 			return fmt.Errorf("cannot set the kind of the tags: %w", err)
 		}
 	}
-	return nil
+	return recordRecordActivity(ctx, tx, c, domain.ActivityRecordEdit, domain.ActivitySubjectTag, "", ids...)
 }
 
 func requireTagKind(ctx context.Context, tx *sql.Tx, id int64) error {
@@ -202,9 +204,16 @@ func tagBatchTargets(ctx context.Context, q queryExecer, ids []int64) (map[int64
 	return targets, nil
 }
 
-func deleteTagsByIDs(ctx context.Context, tx *sql.Tx, encodedIDs string) error {
+func deleteTagsByIDs(ctx context.Context, tx *sql.Tx, c *changes, ids []int64) error {
+	if err := recordRecordActivity(ctx, tx, c, domain.ActivityRecordDelete, domain.ActivitySubjectTag, "", ids...); err != nil {
+		return err
+	}
+	encoded, err := json.Marshal(ids)
+	if err != nil {
+		return fmt.Errorf("cannot build tag ids: %w", err)
+	}
 	if _, err := tx.ExecContext(ctx,
-		`delete from tags where id in (select value from json_each(?))`, encodedIDs,
+		`delete from tags where id in (select value from json_each(?))`, string(encoded),
 	); err != nil {
 		return fmt.Errorf("cannot delete the tags: %w", err)
 	}

@@ -12,6 +12,7 @@ import (
 	"github.com/syudead/vv/internal/app"
 	"github.com/syudead/vv/internal/domain"
 	"github.com/syudead/vv/internal/httpapi/extgen"
+	"github.com/syudead/vv/internal/httpapi/gen"
 	"github.com/syudead/vv/internal/store"
 )
 
@@ -28,6 +29,7 @@ func newExternalImagesFixture(t *testing.T, upload thumbnailUploadFunc) external
 	t.Helper()
 	f := newGuestFixtureWith(t, true, func(db *store.DB, opts *Options) {
 		opts.ThumbnailUploads = upload
+		opts.Activity = app.NewActivity(app.ActivityOptions{Store: db.Activity()})
 		opts.PersonImages = app.NewPersonImages(db.Credits(), app.NewIngest(app.IngestOptions{}))
 	})
 	return externalOverridesFixture{guestFixture: f, secret: f.env.createAPIToken(f.owner, "scraper").Secret}
@@ -63,6 +65,36 @@ func TestExternalVideoImagePassesTheDecodedImage(t *testing.T) {
 	} {
 		uploadErr = test.err
 		assertExternalError(t, test.label, f.post(t, "/api/v1/video-images", body), test.want)
+	}
+}
+
+// The source reaches the store through plain writes and the detached upload context alike; a screen's change has
+// none.
+func TestActivityNamesChangesMadeThroughTheAPI(t *testing.T) {
+	f := newExternalImagesFixture(t, nil)
+	created := f.post(t, "/api/v1/people", map[string]any{"names": []any{map[string]any{"name": "Alice"}}})
+	if created.Code != http.StatusCreated && created.Code != http.StatusOK {
+		t.Fatalf("create: status = %d: %s", created.Code, created.Body)
+	}
+	id := decode[extgen.Person](t, created).Id
+	if rec := f.post(t, "/api/v1/people/image", map[string]any{"id": id, "image": pngBase64(t)}); rec.Code != http.StatusOK {
+		t.Fatalf("image: status = %d: %s", rec.Code, rec.Body)
+	}
+	f.createCredit(t, domain.CreditPerson, domain.CreditInput{Names: namesOf("Bob")})
+
+	page := decode[gen.ActivityPage](t, f.env.get("/api/activity?feature=credits", f.owner))
+	if len(page.Items) != 3 || page.Features.Credits != 3 {
+		t.Fatalf("page = %+v, want 3 entries", page)
+	}
+	if page.Items[0].Source != nil {
+		t.Errorf("screen's entry source = %v, want none", *page.Items[0].Source)
+	}
+	for i, kind := range []gen.ActivityKind{gen.ActivityKindRecordImage, gen.ActivityKindRecordCreate} {
+		item := page.Items[i+1]
+		if item.Kind != kind || item.Source == nil || *item.Source != gen.ActivitySourceApi ||
+			item.Subject.Items[0].PersonId == nil || *item.Subject.Items[0].PersonId != id {
+			t.Errorf("entry %d = %+v, want %s of person %d by the API", i+1, item, kind, id)
+		}
 	}
 }
 

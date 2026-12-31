@@ -70,6 +70,7 @@ export function headerVideo(entry: ActivityEntry): number | undefined {
 export function deciderText(entry: ActivityEntry): UiText {
   if (entry.decider === "ai" && entry.probability !== undefined)
     return t.activity.detail.deciderAi(t.activity.percent(entry.probability));
+  if (entry.source === "api") return t.activity.detail.deciderApi;
   return t.activity.deciderValue[entry.decider];
 }
 

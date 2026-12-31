@@ -6491,15 +6491,15 @@ export interface components {
          */
         ScanErrorCode: "media_folder_unreadable" | "media_folder_not_directory" | "location_unreadable" | "interrupted" | "internal";
         /**
-         * @description Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now.
+         * @description Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now. The record_* kinds are the owner's changes to the record the subject names.
          * @enum {string}
          */
-        ActivityKind: "import" | "scan" | "auto_tag" | "version_judgement" | "work_info_fetch" | "bundle" | "unbundle" | "make_representative" | "dismiss" | "tag_attach" | "tag_detach" | "tag_keep" | "tag_reject" | "work_info_apply" | "media_folder_remove" | "organize_undo" | "face_analysis" | "face_merge" | "assistant_run" | "pipeline" | "undo";
+        ActivityKind: "import" | "scan" | "auto_tag" | "version_judgement" | "work_info_fetch" | "bundle" | "unbundle" | "make_representative" | "dismiss" | "tag_attach" | "tag_detach" | "tag_keep" | "tag_reject" | "work_info_apply" | "media_folder_remove" | "organize_undo" | "face_analysis" | "face_merge" | "assistant_run" | "pipeline" | "undo" | "record_create" | "record_edit" | "record_rename" | "record_image" | "record_merge" | "record_delete";
         /**
          * @description Kind grouping used for feature filters; undo belongs to the feature of the undone record.
          * @enum {string}
          */
-        ActivityFeature: "import" | "scan" | "duplicate_check" | "work_info" | "tags" | "versions" | "media_folders" | "organize" | "assistant";
+        ActivityFeature: "import" | "scan" | "duplicate_check" | "work_info" | "credits" | "tags" | "versions" | "media_folders" | "organize" | "assistant";
         /**
          * @description Record status.
          * @enum {string}
@@ -6520,6 +6520,11 @@ export interface components {
          * @enum {string}
          */
         ActivityDecider: "rule" | "ai" | "owner";
+        /**
+         * @description The way an owner's change came in: api for a change made with an API token, through /api/v1 or /mcp.
+         * @enum {string}
+         */
+        ActivitySource: "api";
         /**
          * @description Import stage, using jobs.kind values.
          * @enum {string}
@@ -6544,6 +6549,7 @@ export interface components {
             scan: number;
             duplicate_check: number;
             work_info: number;
+            credits: number;
             tags: number;
             versions: number;
             media_folders: number;
@@ -6562,12 +6568,13 @@ export interface components {
             reason?: components["schemas"]["ActivityReason"];
             outcome?: components["schemas"]["ActivityOutcome"];
             decider: components["schemas"]["ActivityDecider"];
+            source?: components["schemas"]["ActivitySource"];
             /**
              * Format: double
              * @description Model answer for judged or inconclusive pairs.
              */
             probability?: number;
-            /** @description Untranslated provider/stage error text, tags changed by owner actions, or number of videos removed by unregistering a media folder. */
+            /** @description Untranslated provider/stage error text, tags changed by owner actions, number of videos removed by unregistering a media folder, previous name of a record_rename, or names merged by a record_merge. */
             detail?: string;
             subject: components["schemas"]["ActivitySubject"];
             /** @description Whether the pair remains on the duplicate-candidate screen. */
@@ -6665,7 +6672,7 @@ export interface components {
         /** @description Record targets, one per key: two for pairs and one otherwise. */
         ActivitySubject: {
             /** @enum {string} */
-            kind: "video" | "pair" | "scan" | "folder" | "person" | "proposal";
+            kind: "video" | "pair" | "scan" | "folder" | "person" | "organization" | "tag" | "tag_kind" | "proposal";
             items: components["schemas"]["ActivitySubjectItem"][];
         };
         ActivitySubjectItem: {
@@ -6681,6 +6688,16 @@ export interface components {
              * @description The person of a person subject, which may since have been deleted; omitted for other subjects.
              */
             personId?: number;
+            /**
+             * Format: int64
+             * @description The organization of an organization subject, which may since have been deleted; omitted for other subjects.
+             */
+            organizationId?: number;
+            /**
+             * Format: int64
+             * @description The tag of a tag subject, which may since have been deleted; omitted for other subjects.
+             */
+            tagId?: number;
         };
         /** @description Current stage and completed-stage count for a running import beyond waiting. */
         ActivityProgress: {

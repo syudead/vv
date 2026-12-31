@@ -69,7 +69,7 @@ func TestApplyThumbnailImageRecordsRow(t *testing.T) {
 	if editedAtOf(t, db, "key-alpha") == 0 {
 		t.Fatal("更新日時が進まない")
 	}
-	if want := []domain.Event{domain.VideoOverrideChanged{VideoID: id}}; !slices.Equal(recorder.events, want) {
+	if want := []domain.Event{domain.VideoOverrideChanged{VideoID: id}, domain.ActivityChanged{}}; !slices.Equal(recorder.events, want) {
 		t.Fatalf("events = %v, want %v", recorder.events, want)
 	}
 
@@ -236,7 +236,7 @@ func TestRevertThumbnailImage(t *testing.T) {
 	if reverted.ThumbnailPositionMs == nil || *reverted.ThumbnailPositionMs != position {
 		t.Fatalf("位置 = %v", reverted.ThumbnailPositionMs)
 	}
-	if want := []domain.Event{domain.VideoOverrideChanged{VideoID: id}}; !slices.Equal(recorder.events, want) {
+	if want := []domain.Event{domain.VideoOverrideChanged{VideoID: id}, domain.ActivityChanged{}}; !slices.Equal(recorder.events, want) {
 		t.Fatalf("events = %v, want %v", recorder.events, want)
 	}
 

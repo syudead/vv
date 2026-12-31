@@ -54,18 +54,22 @@ func (s *WorkInfoStore) Set(ctx context.Context, videoID int64, info domain.Work
 	if err != nil {
 		return domain.Video{}, err
 	}
-	if err := s.db.commitEvents(ctx, tx, events...); err != nil {
+	c := &changes{}
+	if err := recordOwnerVideoActivity(ctx, tx, c, domain.ActivityRecordEdit, ownerVideoChanges(edited, ""), now); err != nil {
+		return domain.Video{}, err
+	}
+	if err := s.db.commitEvents(ctx, tx, c.with(events...)...); err != nil {
 		return domain.Video{}, fmt.Errorf("cannot update the work information: %w", err)
 	}
 	return video, nil
 }
 
 // SetMany is atomic and preserves request order; last writes win per shared key, while edit times compare initial and final values.
-func (s *WorkInfoStore) SetMany(ctx context.Context, changes []domain.WorkInfoChange) ([]domain.Video, error) {
-	raw := make([]domain.WorkInfo, 0, len(changes))
-	infos := make([]domain.WorkInfo, 0, len(changes))
-	refs := make([]domain.VideoRef, 0, len(changes))
-	for i, change := range changes {
+func (s *WorkInfoStore) SetMany(ctx context.Context, inputs []domain.WorkInfoChange) ([]domain.Video, error) {
+	raw := make([]domain.WorkInfo, 0, len(inputs))
+	infos := make([]domain.WorkInfo, 0, len(inputs))
+	refs := make([]domain.VideoRef, 0, len(inputs))
+	for i, change := range inputs {
 		normalized, _, err := domain.NormalizeWorkInfo(change.WorkInfo)
 		if err != nil {
 			return nil, &domain.WorkInfoAtError{Index: i, Err: err}
@@ -114,7 +118,11 @@ func (s *WorkInfoStore) SetMany(ctx context.Context, changes []domain.WorkInfoCh
 	if err != nil {
 		return nil, err
 	}
-	if err := s.db.commitEvents(ctx, tx, events...); err != nil {
+	c := &changes{}
+	if err := recordOwnerVideoActivity(ctx, tx, c, domain.ActivityRecordEdit, ownerVideoChanges(edited, ""), now); err != nil {
+		return nil, err
+	}
+	if err := s.db.commitEvents(ctx, tx, c.with(events...)...); err != nil {
 		return nil, fmt.Errorf("cannot update the work information: %w", err)
 	}
 	return out, nil
@@ -152,7 +160,8 @@ func (s *WorkInfoStore) SetDetails(ctx context.Context, videoID int64, displayNa
 		return domain.Video{}, err
 	}
 	now := time.Now()
-	touched, nameChanged, err := writeChangedDisplayName(ctx, tx, contentKeys[0], name, now)
+	c := &changes{}
+	touched, nameChanged, err := writeChangedDisplayName(ctx, tx, c, contentKeys[0], name, now)
 	if err != nil {
 		return domain.Video{}, err
 	}
@@ -176,7 +185,10 @@ func (s *WorkInfoStore) SetDetails(ctx context.Context, videoID int64, displayNa
 	if nameChanged {
 		events = append([]domain.Event{domain.VideoOverrideChanged{VideoID: videoID}}, events...)
 	}
-	if err := s.db.commitMatchChangeIf(ctx, tx, nameChanged, events...); err != nil {
+	if err := recordOwnerVideoActivity(ctx, tx, c, domain.ActivityRecordEdit, ownerVideoChanges(edited, ""), now); err != nil {
+		return domain.Video{}, err
+	}
+	if err := s.db.commitMatchChangeIf(ctx, tx, nameChanged, c.with(events...)...); err != nil {
 		return domain.Video{}, fmt.Errorf("cannot update the video details: %w", err)
 	}
 	return video, nil
@@ -192,7 +204,9 @@ func (s *WorkInfoStore) ByUserKeys(ctx context.Context, userKeys []string) (map[
 	return workInfoByUserKeys(ctx, tx, userKeys)
 }
 
-func writeChangedDisplayName(ctx context.Context, tx *sql.Tx, key, name string, now time.Time) ([]string, bool, error) {
+func writeChangedDisplayName(
+	ctx context.Context, tx *sql.Tx, c *changes, key, name string, now time.Time,
+) ([]string, bool, error) {
 	before, err := displayNamesOf(ctx, tx, []string{key})
 	if err != nil {
 		return nil, false, err
@@ -206,7 +220,7 @@ func writeChangedDisplayName(ctx context.Context, tx *sql.Tx, key, name string, 
 	if err := refreshSearchKeysForContentKeys(ctx, tx, []string{key}); err != nil {
 		return nil, false, err
 	}
-	return []string{key}, true, nil
+	return []string{key}, true, recordVideoRenames(ctx, tx, c, []string{key}, before, now)
 }
 
 // Report the first missing credit in original input order and field position; query failures use index -1.

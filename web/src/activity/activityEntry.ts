@@ -1,4 +1,4 @@
-import type { ActivityEntry } from "../api/activity";
+import type { ActivityEntry, ActivitySubjectKind } from "../api/activity";
 import { formatDateTime, formatMonthDay, formatTime, t, type UiText } from "../i18n";
 import { operationSentence } from "../assistant/proposal";
 import { videoEditPath } from "../lib/videoEditPath";
@@ -175,8 +175,43 @@ function ownerTagResult(entry: EntryFields, added: boolean): ResultPart[] {
   ];
 }
 
+/** The subject's noun; a video needs one only where the kind does not name what changed. */
+function recordNoun(entry: EntryFields): UiText | undefined {
+  const { kind } = entry.subject;
+  if (kind === "video")
+    return entry.kind === "record_edit" ? t.activity.featureValue.work_info : undefined;
+  const nouns: Partial<Record<ActivitySubjectKind, UiText>> = t.activity.recordNoun;
+  return nouns[kind];
+}
+
+function recordDetail(entry: EntryFields): UiText | undefined {
+  const detail = entry.detail ?? "";
+  if (detail === "") return undefined;
+  if (entry.kind === "record_rename") return t.activity.result.renamedFrom(detail);
+  if (entry.kind === "record_merge") return t.activity.result.mergedFrom(detail);
+  return undefined;
+}
+
+function recordResult(entry: EntryFields): ResultPart[] {
+  const phrases = [recordNoun(entry), recordDetail(entry)].filter(
+    (phrase) => phrase !== undefined,
+  );
+  if (phrases.length === 0) return [text(t.activity.result.byYouAlone)];
+  return [
+    ...phrases.flatMap((phrase) => [text(phrase), text(t.activity.separator)]),
+    text(t.activity.result.byYou),
+  ];
+}
+
 function completedResult(entry: EntryFields): ResultPart[] {
   switch (entry.kind) {
+    case "record_create":
+    case "record_edit":
+    case "record_rename":
+    case "record_image":
+    case "record_merge":
+    case "record_delete":
+      return recordResult(entry);
     case "face_merge":
       return faceMergeResult(entry);
     case "undo":
@@ -277,6 +312,8 @@ export function entryResult(entry: EntryFields, now: Date, paused = false): Entr
     return { parts: attentionResult(entry, now), tone };
   }
   const parts = doneResult(entry);
+  if (entry.source === "api")
+    parts.push(text(t.activity.separator), text(t.activity.result.viaApi));
   if (entry.undone)
     parts.push(text(t.activity.separator), text(t.activity.result.undone));
   if (missingVideo(entry))
@@ -285,7 +322,7 @@ export function entryResult(entry: EntryFields, now: Date, paused = false): Entr
 }
 
 export interface OpenAction {
-  id: "settings" | "workInfo" | "duplicates" | "open" | "person";
+  id: "settings" | "workInfo" | "duplicates" | "open" | "person" | "organization" | "tag";
   label: UiText;
   to: string;
 }
@@ -294,22 +331,31 @@ function firstVideo(entry: ActivityEntry): number | undefined {
   return entry.subject.items.find((item) => item.videoId !== undefined)?.videoId;
 }
 
-/** The person of a person subject, for `Open person`. */
-export function subjectPerson(entry: Pick<ActivityEntry, "subject">): number | undefined {
-  if (entry.subject.kind !== "person") return undefined;
-  return entry.subject.items[0]?.personId;
+/** The page of a person, organization or tag subject; none once the entry says it was deleted. */
+export function subjectPage(
+  entry: Pick<ActivityEntry, "kind" | "subject">,
+): OpenAction | undefined {
+  if (entry.kind === "record_delete") return undefined;
+  const { personId, organizationId, tagId } = entry.subject.items[0] ?? {};
+  const label = t.activity.action;
+  if (personId !== undefined)
+    return { id: "person", label: label.openPerson, to: `/people/${String(personId)}` };
+  if (organizationId !== undefined)
+    return {
+      id: "organization",
+      label: label.openOrganization,
+      to: `/organizations/${String(organizationId)}`,
+    };
+  if (tagId !== undefined)
+    return { id: "tag", label: label.openTag, to: `/tags/${String(tagId)}` };
+  return undefined;
 }
 
 /** Hide Open and Work info when the subject has no video. */
 export function openActions(entry: ActivityEntry): OpenAction[] {
   const actions: OpenAction[] = [];
-  const personId = subjectPerson(entry);
-  if (personId !== undefined)
-    actions.push({
-      id: "person",
-      label: t.activity.action.openPerson,
-      to: `/people/${String(personId)}`,
-    });
+  const page = subjectPage(entry);
+  if (page !== undefined) actions.push(page);
   const videoId = firstVideo(entry);
   if (entry.reason === "no_connection")
     actions.push({ id: "settings", label: t.activity.action.settings, to: "/settings" });

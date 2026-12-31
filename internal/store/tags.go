@@ -43,7 +43,11 @@ func (s *TagStore) CreateTag(ctx context.Context, name string) (domain.Tag, erro
 		return domain.Tag{}, err
 	}
 
-	if err := s.db.commitMatchChange(ctx, tx, domain.TagsChanged{}); err != nil {
+	c := &changes{}
+	if err := recordRecordActivity(ctx, tx, c, domain.ActivityRecordCreate, domain.ActivitySubjectTag, "", id); err != nil {
+		return domain.Tag{}, err
+	}
+	if err := s.db.commitMatchChange(ctx, tx, c.with(domain.TagsChanged{})...); err != nil {
 		return domain.Tag{}, fmt.Errorf("cannot create the tag: %w", err)
 	}
 	return tag, nil
@@ -62,14 +66,15 @@ func (s *TagStore) RenameTag(ctx context.Context, id int64, name string) (domain
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	if _, err := renameTagInTx(ctx, tx, id, normalized); err != nil {
+	c := &changes{}
+	if _, err := renameTagInTx(ctx, tx, c, id, normalized); err != nil {
 		return domain.Tag{}, err
 	}
 	tag, err := tagByID(ctx, tx, id)
 	if err != nil {
 		return domain.Tag{}, err
 	}
-	if err := s.db.commitMatchChange(ctx, tx, domain.TagsChanged{}); err != nil {
+	if err := s.db.commitMatchChange(ctx, tx, c.with(domain.TagsChanged{})...); err != nil {
 		return domain.Tag{}, fmt.Errorf("cannot rename the tag: %w", err)
 	}
 	return tag, nil
@@ -77,7 +82,7 @@ func (s *TagStore) RenameTag(ctx context.Context, id int64, name string) (domain
 
 // renameTagInTx gives tag id the normalized canonical name and reports whether it changed; a tag holding the name,
 // even as id's own synonym, is a *domain.TagNameConflict.
-func renameTagInTx(ctx context.Context, tx *sql.Tx, id int64, normalized string) (bool, error) {
+func renameTagInTx(ctx context.Context, tx *sql.Tx, c *changes, id int64, normalized string) (bool, error) {
 	current, err := canonicalNameByTagID(ctx, tx, id)
 	if err != nil || current == normalized {
 		return false, err
@@ -99,7 +104,10 @@ func renameTagInTx(ctx context.Context, tx *sql.Tx, id int64, normalized string)
 	if err := forgetRejectedName(ctx, tx, normalized); err != nil {
 		return false, err
 	}
-	return true, confirmTagInTx(ctx, tx, id)
+	if err := confirmTagInTx(ctx, tx, id); err != nil {
+		return false, err
+	}
+	return true, recordRecordActivity(ctx, tx, c, domain.ActivityRecordRename, domain.ActivitySubjectTag, current, id)
 }
 
 // DeleteTag cascades names and all attachments, including those for videos outside the current library.
@@ -113,11 +121,11 @@ func (s *TagStore) DeleteTag(ctx context.Context, id int64) error {
 	if _, err := canonicalNameByTagID(ctx, tx, id); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `delete from tags where id = ?`, id); err != nil {
-		return fmt.Errorf("cannot delete the tag (id=%d): %w", id, err)
+	c := &changes{}
+	if err := deleteTagsByIDs(ctx, tx, c, []int64{id}); err != nil {
+		return err
 	}
-
-	if err := s.db.commitMatchChange(ctx, tx, domain.TagsChanged{}); err != nil {
+	if err := s.db.commitMatchChange(ctx, tx, c.with(domain.TagsChanged{})...); err != nil {
 		return fmt.Errorf("cannot delete the tag: %w", err)
 	}
 	return nil
@@ -131,17 +139,18 @@ func (s *TagStore) MergeTags(ctx context.Context, targetID int64, sourceIDs []in
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	outcome, err := mergeTagsInTx(ctx, tx, targetID, sourceIDs)
+	c := &changes{}
+	outcome, err := mergeTagsInTx(ctx, tx, c, targetID, sourceIDs)
 	if err != nil {
 		return domain.TagMergeOutcome{}, err
 	}
-	if err := s.db.commitMatchChange(ctx, tx, domain.TagsChanged{}); err != nil {
+	if err := s.db.commitMatchChange(ctx, tx, c.with(domain.TagsChanged{})...); err != nil {
 		return domain.TagMergeOutcome{}, fmt.Errorf("cannot merge the tags: %w", err)
 	}
 	return outcome, nil
 }
 
-func mergeTagsInTx(ctx context.Context, tx tagTx, targetID int64, sourceIDs []int64) (domain.TagMergeOutcome, error) {
+func mergeTagsInTx(ctx context.Context, tx tagTx, c *changes, targetID int64, sourceIDs []int64) (domain.TagMergeOutcome, error) {
 	if _, err := canonicalNameByTagID(ctx, tx, targetID); err != nil {
 		return domain.TagMergeOutcome{}, err
 	}
@@ -161,7 +170,7 @@ func mergeTagsInTx(ctx context.Context, tx tagTx, targetID int64, sourceIDs []in
 		}
 	}
 	if len(merged) > 0 {
-		if err := mergeTagsInto(ctx, tx, targetID, merged); err != nil {
+		if err := mergeTagsInto(ctx, tx, c, targetID, merged); err != nil {
 			return domain.TagMergeOutcome{}, err
 		}
 	}
@@ -173,10 +182,14 @@ func mergeTagsInTx(ctx context.Context, tx tagTx, targetID int64, sourceIDs []in
 }
 
 // Use a fixed statement count without assembling intermediate tags; callers validate that all sources exist and exclude the target.
-func mergeTagsInto(ctx context.Context, tx queryExecer, targetID int64, sourceIDs []int64) error {
+func mergeTagsInto(ctx context.Context, tx queryExecer, c *changes, targetID int64, sourceIDs []int64) error {
 	encoded, err := json.Marshal(sourceIDs)
 	if err != nil {
 		return fmt.Errorf("cannot build tag ids: %w", err)
+	}
+	names, err := recordNames(ctx, tx, domain.ActivitySubjectTag, sourceIDs)
+	if err != nil {
+		return err
 	}
 	if _, err := tx.ExecContext(ctx, `
 		insert or ignore into video_tags (content_key, tag_id, created_at, tentative)
@@ -201,7 +214,10 @@ func mergeTagsInto(ctx context.Context, tx queryExecer, targetID int64, sourceID
 	if err := rewriteSmartRuleRefs(ctx, tx, domain.SmartRefTag, targetID, sourceIDs); err != nil {
 		return err
 	}
-	return confirmTagInTx(ctx, tx, targetID)
+	if err := confirmTagInTx(ctx, tx, targetID); err != nil {
+		return err
+	}
+	return recordRecordActivity(ctx, tx, c, domain.ActivityRecordMerge, domain.ActivitySubjectTag, names, targetID)
 }
 
 // Resolve normalized names including synonyms, creating a confirmed tag in the same transaction if absent.

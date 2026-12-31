@@ -34,7 +34,7 @@ import {
   entryResult,
   statusMark,
   subjectParts,
-  subjectPerson,
+  subjectPage,
   subjectText,
 } from "./activityEntry";
 import { useActivityDetail } from "./useActivityDetail";
@@ -138,32 +138,25 @@ function Videos({ entry, here }: { entry: ActivityDetail; here: string }) {
   );
 }
 
-function PersonFact({ entry, here }: { entry: ActivityDetail; here: string }) {
-  const [part] = subjectParts(entry);
-  const label = part?.label ?? "";
-  return part?.personId === undefined ? (
+function RecordFact({ entry, here }: { entry: ActivityDetail; here: string }) {
+  const label = subjectText(entry);
+  const page = subjectPage(entry);
+  return page === undefined ? (
     <span>{label}</span>
   ) : (
-    <Link
-      to={`/people/${String(part.personId)}`}
-      state={{ from: here }}
-      className="hover:underline"
-    >
+    <Link to={page.to} state={{ from: here }} className="hover:underline">
       {label}
     </Link>
   );
 }
 
-/** The header's Open: the video of a video subject, or the person of a person subject. */
+/** The header's Open: the video of a video subject, or the page of a person, organization or tag. */
 function headerOpen(entry: ActivityDetail, here: string): ReactNode {
   const video = headerVideo(entry);
-  const person = subjectPerson(entry);
   const target =
     video !== undefined
       ? { to: `/videos/${String(video)}`, label: t.activity.action.open }
-      : person !== undefined
-        ? { to: `/people/${String(person)}`, label: t.activity.action.openPerson }
-        : undefined;
+      : subjectPage(entry);
   if (target === undefined) return undefined;
   return (
     <Button asChild variant="outline" size="sm">
@@ -225,11 +218,16 @@ function summaryFacts(
       term: kind === "pair" ? f.videos : f.video,
       value: <Videos entry={entry} here={here} />,
     });
-  if (kind === "person")
+  if (
+    kind === "person" ||
+    kind === "organization" ||
+    kind === "tag" ||
+    kind === "tag_kind"
+  )
     facts.push({
-      id: "person",
-      term: f.person,
-      value: <PersonFact entry={entry} here={here} />,
+      id: kind,
+      term: t.activity.recordNoun[kind],
+      value: <RecordFact entry={entry} here={here} />,
     });
   facts.push(
     { id: "decider", term: f.decider, value: deciderText(entry) },

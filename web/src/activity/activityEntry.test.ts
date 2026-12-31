@@ -34,6 +34,48 @@ function resultText(value: ActivityEntry, now = new Date("2026-10-16T06:00:00Z")
     .join(" ");
 }
 
+describe("record entries", () => {
+  const byOwner = { decider: "owner", feature: "credits" } as const;
+  const person = { kind: "person", items: [{ label: "Alice", personId: 5 }] } as const;
+  const subject = (value: { kind: string; items: readonly object[] }) =>
+    value as unknown as ActivityEntry["subject"];
+
+  it("says what changed and that it came through the API", () => {
+    const change = { ...byOwner, subject: subject(person), source: "api" } as const;
+    expect(resultText(entry({ ...change, kind: "record_create" }))).toBe(
+      "Person · by you · via API",
+    );
+    expect(resultText(entry({ ...change, kind: "record_rename", detail: "Al" }))).toBe(
+      "Person · was Al · by you · via API",
+    );
+    expect(resultText(entry({ ...change, kind: "record_merge", detail: "B, C" }))).toBe(
+      "Person · merged B, C · by you · via API",
+    );
+    expect(resultText(entry({ ...byOwner, kind: "record_edit" }))).toBe(
+      "Work info · by you",
+    );
+    expect(resultText(entry({ ...byOwner, kind: "record_image" }))).toBe("By you");
+  });
+
+  it("opens the record's page unless it was deleted", () => {
+    const targets = [
+      [person, "/people/5"],
+      [
+        { kind: "organization", items: [{ label: "O", organizationId: 6 }] },
+        "/organizations/6",
+      ],
+      [{ kind: "tag", items: [{ label: "t", tagId: 7 }] }, "/tags/7"],
+    ] as const;
+    for (const [value, to] of targets) {
+      const change = { ...byOwner, subject: subject(value) };
+      expect(
+        openActions(entry({ ...change, kind: "record_edit" })).map((a) => a.to),
+      ).toEqual([to]);
+      expect(openActions(entry({ ...change, kind: "record_delete" }))).toEqual([]);
+    }
+  });
+});
+
 describe("cardTone and statusMark", () => {
   it("colours a card by its status and reason", () => {
     expect(cardTone(entry({ status: "running", reason: "processing" }))).toBe("primary");

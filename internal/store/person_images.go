@@ -112,8 +112,12 @@ func (s *CreditStore) changeCreditImage(ctx context.Context, kind domain.CreditK
 	if err != nil {
 		return domain.Credit{}, fmt.Errorf("cannot change the image of %s %d: %w", kind, id, err)
 	}
+	c := &changes{}
 	if changed {
 		if err := bumpImageRevision(ctx, tx, t, id); err != nil {
+			return domain.Credit{}, err
+		}
+		if err := recordRecordActivity(ctx, tx, c, domain.ActivityRecordImage, t.activitySubject(), "", id); err != nil {
 			return domain.Credit{}, err
 		}
 	}
@@ -121,7 +125,7 @@ func (s *CreditStore) changeCreditImage(ctx context.Context, kind domain.CreditK
 	if err != nil {
 		return domain.Credit{}, err
 	}
-	if err := s.db.commitEvents(ctx, tx); err != nil {
+	if err := s.db.commitEvents(ctx, tx, c.with()...); err != nil {
 		return domain.Credit{}, fmt.Errorf("cannot change the image of %s %d: %w", kind, id, err)
 	}
 	return credit, nil

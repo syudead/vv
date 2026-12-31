@@ -20,17 +20,24 @@ func (s *TagStore) ConfirmTag(ctx context.Context, id int64) (domain.Tag, error)
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	if _, err := tagRefByID(ctx, tx, id); err != nil {
+	ref, err := tagRefByID(ctx, tx, id)
+	if err != nil {
 		return domain.Tag{}, err
 	}
-	if err := confirmTagInTx(ctx, tx, id); err != nil {
-		return domain.Tag{}, err
+	c := &changes{}
+	if ref.Tentative {
+		if err := confirmTagInTx(ctx, tx, id); err != nil {
+			return domain.Tag{}, err
+		}
+		if err := recordRecordActivity(ctx, tx, c, domain.ActivityRecordEdit, domain.ActivitySubjectTag, "", id); err != nil {
+			return domain.Tag{}, err
+		}
 	}
 	tag, err := tagByID(ctx, tx, id)
 	if err != nil {
 		return domain.Tag{}, err
 	}
-	if err := s.db.commitMatchChange(ctx, tx, domain.TagsChanged{}); err != nil {
+	if err := s.db.commitMatchChange(ctx, tx, c.with(domain.TagsChanged{})...); err != nil {
 		return domain.Tag{}, fmt.Errorf("cannot confirm the tag: %w", err)
 	}
 	return tag, nil
@@ -51,8 +58,9 @@ func (s *TagStore) RejectTag(ctx context.Context, id int64) (string, error) {
 	if !ref.Tentative {
 		return "", domain.ErrTagNotTentative
 	}
-	if _, err := tx.ExecContext(ctx, `delete from tags where id = ?`, id); err != nil {
-		return "", fmt.Errorf("cannot reject the tag (id=%d): %w", id, err)
+	c := &changes{}
+	if err := deleteTagsByIDs(ctx, tx, c, []int64{id}); err != nil {
+		return "", err
 	}
 	if _, err := tx.ExecContext(ctx,
 		`insert or ignore into rejected_tag_names (name, sort_key, search_version, created_at) values (?, ?, ?, ?)`,
@@ -61,7 +69,7 @@ func (s *TagStore) RejectTag(ctx context.Context, id int64) (string, error) {
 		return "", fmt.Errorf("cannot remember the rejected tag name (%s): %w", ref.Name, err)
 	}
 
-	if err := s.db.commitMatchChange(ctx, tx, domain.TagsChanged{}); err != nil {
+	if err := s.db.commitMatchChange(ctx, tx, c.with(domain.TagsChanged{})...); err != nil {
 		return "", fmt.Errorf("cannot reject the tag: %w", err)
 	}
 	return ref.Name, nil

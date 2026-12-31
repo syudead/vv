@@ -1,4 +1,5 @@
 import {
+  Building2,
   CircleAlert,
   CircleCheck,
   Clock,
@@ -7,6 +8,7 @@ import {
   LoaderCircle,
   RotateCw,
   Settings,
+  Tag,
   Undo2,
   User,
   UserRound,
@@ -62,6 +64,8 @@ const actionIcon: Record<OpenAction["id"], LucideIcon> = {
   workInfo: FileText,
   settings: Settings,
   person: UserRound,
+  organization: Building2,
+  tag: Tag,
 };
 
 export interface MarkIconProps {

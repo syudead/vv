@@ -29,12 +29,16 @@ func (s *TagStore) AddSynonym(ctx context.Context, tagID int64, name string, mer
 		return domain.Tag{}, err
 	}
 
+	c := &changes{}
 	switch {
 	case !found:
 		if err := insertTagName(ctx, tx, normalized, tagID, false); err != nil {
 			return domain.Tag{}, err
 		}
 		if err := confirmTagInTx(ctx, tx, tagID); err != nil {
+			return domain.Tag{}, err
+		}
+		if err := recordRecordActivity(ctx, tx, c, domain.ActivityRecordEdit, domain.ActivitySubjectTag, "", tagID); err != nil {
 			return domain.Tag{}, err
 		}
 	case lookup.tagID == tagID && lookup.isCanonical:
@@ -45,7 +49,7 @@ func (s *TagStore) AddSynonym(ctx context.Context, tagID int64, name string, mer
 	case mergeTagID == nil || *mergeTagID != lookup.tagID:
 		return domain.Tag{}, &domain.TagMergeRequired{Tag: lookup.ref()}
 	default:
-		if err := mergeTagsInto(ctx, tx, tagID, []int64{lookup.tagID}); err != nil {
+		if err := mergeTagsInto(ctx, tx, c, tagID, []int64{lookup.tagID}); err != nil {
 			return domain.Tag{}, err
 		}
 	}
@@ -54,7 +58,7 @@ func (s *TagStore) AddSynonym(ctx context.Context, tagID int64, name string, mer
 	if err != nil {
 		return domain.Tag{}, err
 	}
-	if err := s.db.commitMatchChange(ctx, tx, domain.TagsChanged{}); err != nil {
+	if err := s.db.commitMatchChange(ctx, tx, c.with(domain.TagsChanged{})...); err != nil {
 		return domain.Tag{}, fmt.Errorf("cannot add the synonym: %w", err)
 	}
 	return tag, nil
@@ -71,17 +75,27 @@ func (s *TagStore) RemoveSynonym(ctx context.Context, tagID int64, name string) 
 	if _, err := canonicalNameByTagID(ctx, tx, tagID); err != nil {
 		return domain.Tag{}, err
 	}
-	if _, err := tx.ExecContext(ctx,
-		`delete from tag_names where name = ? and tag_id = ? and canonical = 0`, name, tagID,
-	); err != nil {
+	result, err := tx.ExecContext(ctx,
+		`delete from tag_names where name = ? and tag_id = ? and canonical = 0`, name, tagID)
+	if err != nil {
 		return domain.Tag{}, fmt.Errorf("cannot remove the synonym (tag=%d): %w", tagID, err)
+	}
+	removed, err := result.RowsAffected()
+	if err != nil {
+		return domain.Tag{}, fmt.Errorf("cannot remove the synonym (tag=%d): %w", tagID, err)
+	}
+	c := &changes{}
+	if removed > 0 {
+		if err := recordRecordActivity(ctx, tx, c, domain.ActivityRecordEdit, domain.ActivitySubjectTag, "", tagID); err != nil {
+			return domain.Tag{}, err
+		}
 	}
 
 	tag, err := tagByID(ctx, tx, tagID)
 	if err != nil {
 		return domain.Tag{}, err
 	}
-	if err := s.db.commitMatchChange(ctx, tx, domain.TagsChanged{}); err != nil {
+	if err := s.db.commitMatchChange(ctx, tx, c.with(domain.TagsChanged{})...); err != nil {
 		return domain.Tag{}, fmt.Errorf("cannot remove the synonym: %w", err)
 	}
 	return tag, nil

@@ -108,15 +108,15 @@ func TestSetWorkInfoReadsBackInOrderWithCurrentNames(t *testing.T) {
 
 func TestSetWorkInfoSkipsUnchangedValues(t *testing.T) {
 	db, ids := versionFixture(t)
+	person := createPerson(t, db, "山田花子")
 	recorder := &eventRecorder{}
 	db.PublishTo(recorder)
-	person := createPerson(t, db, "山田花子")
 	info := domain.WorkInfo{Code: "ABC-1", People: []domain.WorkPerson{performer(person.ID)}}
 
 	start := time.Now()
 	setWorkInfo(t, db, ids["a"], info)
 	assertEditedSince(t, db, ids["a"], start)
-	want := []domain.Event{domain.VideoWorkInfoChanged{VideoIDs: []int64{ids["a"]}}}
+	want := []domain.Event{domain.VideoWorkInfoChanged{VideoIDs: []int64{ids["a"]}}, domain.ActivityChanged{}}
 	if !reflect.DeepEqual(recorder.events, want) {
 		t.Errorf("events = %v, want %v", recorder.events, want)
 	}
@@ -133,10 +133,10 @@ func TestSetWorkInfoSkipsUnchangedValues(t *testing.T) {
 
 func TestSetWorkInfoRefusesMissingReferences(t *testing.T) {
 	db, ids := versionFixture(t)
-	recorder := &eventRecorder{}
-	db.PublishTo(recorder)
 	person := createPerson(t, db, "山田花子")
 	maker := createOrganization(t, db, "メーカーA", nil)
+	recorder := &eventRecorder{}
+	db.PublishTo(recorder)
 
 	_, err := db.WorkInfo().Set(context.Background(), ids["a"], domain.WorkInfo{
 		Code:   "ABC-1",
@@ -206,7 +206,7 @@ func TestWorkInfoFollowsTheBundle(t *testing.T) {
 	recorder := &eventRecorder{}
 	db.PublishTo(recorder)
 	setWorkInfo(t, db, ids["b"], onlyDate("2021"))
-	want := []domain.Event{domain.VideoWorkInfoChanged{VideoIDs: []int64{ids["a"], ids["b"]}}}
+	want := []domain.Event{domain.VideoWorkInfoChanged{VideoIDs: []int64{ids["a"], ids["b"]}}, domain.ActivityChanged{}}
 	if !reflect.DeepEqual(recorder.events, want) {
 		t.Errorf("束への書き込みの events = %v, want %v", recorder.events, want)
 	}
@@ -279,9 +279,9 @@ func TestSuccessionMovesWorkInfoAsOneObject(t *testing.T) {
 func TestSetManyWorkInfo(t *testing.T) {
 	db, ids := versionFixture(t)
 	ctx := context.Background()
+	person := createPerson(t, db, "山田花子")
 	recorder := &eventRecorder{}
 	db.PublishTo(recorder)
-	person := createPerson(t, db, "山田花子")
 
 	out, err := db.WorkInfo().SetMany(ctx, []domain.WorkInfoChange{
 		{Video: domain.VideoRef{ID: ids["a"]}, WorkInfo: domain.WorkInfo{Code: "first"}},
@@ -295,7 +295,7 @@ func TestSetManyWorkInfo(t *testing.T) {
 		out[1].WorkInfo.People[0].Person.Name != "山田花子" {
 		t.Errorf("SetMany = %+v", out)
 	}
-	want := []domain.Event{domain.VideoWorkInfoChanged{VideoIDs: []int64{ids["a"], ids["b"]}}}
+	want := []domain.Event{domain.VideoWorkInfoChanged{VideoIDs: []int64{ids["a"], ids["b"]}}, domain.ActivityChanged{}}
 	if !reflect.DeepEqual(recorder.events, want) {
 		t.Errorf("events = %v, want %v", recorder.events, want)
 	}
@@ -337,9 +337,9 @@ func TestSetManyWorkInfo(t *testing.T) {
 
 func TestSetDetailsWritesBoth(t *testing.T) {
 	db, ids := versionFixture(t)
+	person := createPerson(t, db, "山田花子")
 	recorder := &eventRecorder{}
 	db.PublishTo(recorder)
-	person := createPerson(t, db, "山田花子")
 
 	start := time.Now()
 	video, err := db.WorkInfo().SetDetails(context.Background(), ids["a"], " 新しい題名 ",
@@ -364,6 +364,7 @@ func TestSetDetailsWritesBoth(t *testing.T) {
 	want := []domain.Event{
 		domain.VideoOverrideChanged{VideoID: ids["a"]},
 		domain.VideoWorkInfoChanged{VideoIDs: []int64{ids["a"]}},
+		domain.ActivityChanged{},
 	}
 	if !reflect.DeepEqual(recorder.events, want) {
 		t.Errorf("events = %v, want %v", recorder.events, want)
@@ -394,7 +395,7 @@ func TestSetDetailsOnABundleMember(t *testing.T) {
 	if editedAt(t, db, ids["b"]).Equal(staleEditedAt) {
 		t.Error("表示名を変えたメンバーの更新日時が進まない")
 	}
-	want := []domain.Event{domain.VideoOverrideChanged{VideoID: ids["b"]}}
+	want := []domain.Event{domain.VideoOverrideChanged{VideoID: ids["b"]}, domain.ActivityChanged{}}
 	if !reflect.DeepEqual(recorder.events, want) {
 		t.Errorf("events = %v, want %v", recorder.events, want)
 	}

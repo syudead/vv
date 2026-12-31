@@ -91,7 +91,11 @@ func (s *TagStore) CreateTagKind(ctx context.Context, name string) (domain.TagKi
 	if err != nil {
 		return domain.TagKind{}, err
 	}
-	if err := s.db.commitEvents(ctx, tx, domain.TagsChanged{}); err != nil {
+	c := &changes{}
+	if err := recordRecordActivity(ctx, tx, c, domain.ActivityRecordCreate, domain.ActivitySubjectTagKind, "", id); err != nil {
+		return domain.TagKind{}, err
+	}
+	if err := s.db.commitEvents(ctx, tx, c.with(domain.TagsChanged{})...); err != nil {
 		return domain.TagKind{}, fmt.Errorf("cannot create the tag kind: %w", err)
 	}
 	return kind, nil
@@ -123,7 +127,11 @@ func (s *TagStore) RenameTagKind(ctx context.Context, id int64, name string) (do
 	if _, err := tx.ExecContext(ctx, `update tag_kinds set name = ? where id = ?`, normalized, id); err != nil {
 		return domain.TagKind{}, fmt.Errorf("cannot rename the tag kind (id=%d): %w", id, err)
 	}
-	if err := s.db.commitEvents(ctx, tx, domain.TagsChanged{}); err != nil {
+	c := &changes{}
+	if err := recordRecordActivity(ctx, tx, c, domain.ActivityRecordRename, domain.ActivitySubjectTagKind, current.Name, id); err != nil {
+		return domain.TagKind{}, err
+	}
+	if err := s.db.commitEvents(ctx, tx, c.with(domain.TagsChanged{})...); err != nil {
 		return domain.TagKind{}, fmt.Errorf("cannot rename the tag kind: %w", err)
 	}
 	current.Name = normalized
@@ -138,14 +146,21 @@ func (s *TagStore) SetTagKindCardFirst(ctx context.Context, id int64, cardFirst 
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	if _, err := tx.ExecContext(ctx, `update tag_kinds set card_first = ? where id = ?`, cardFirst, id); err != nil {
-		return domain.TagKind{}, fmt.Errorf("cannot update the tag kind (id=%d): %w", id, err)
-	}
 	kind, err := tagKindByID(ctx, tx, id)
 	if err != nil {
 		return domain.TagKind{}, err
 	}
-	if err := s.db.commitEvents(ctx, tx, domain.TagsChanged{}); err != nil {
+	c := &changes{}
+	if kind.CardFirst != cardFirst {
+		if _, err := tx.ExecContext(ctx, `update tag_kinds set card_first = ? where id = ?`, cardFirst, id); err != nil {
+			return domain.TagKind{}, fmt.Errorf("cannot update the tag kind (id=%d): %w", id, err)
+		}
+		kind.CardFirst = cardFirst
+		if err := recordRecordActivity(ctx, tx, c, domain.ActivityRecordEdit, domain.ActivitySubjectTagKind, "", id); err != nil {
+			return domain.TagKind{}, err
+		}
+	}
+	if err := s.db.commitEvents(ctx, tx, c.with(domain.TagsChanged{})...); err != nil {
 		return domain.TagKind{}, fmt.Errorf("cannot update the tag kind (id=%d): %w", id, err)
 	}
 	return kind, nil
@@ -159,18 +174,17 @@ func (s *TagStore) DeleteTagKind(ctx context.Context, id int64) error {
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	res, err := tx.ExecContext(ctx, `delete from tag_kinds where id = ?`, id)
-	if err != nil {
+	if err := requireTagKind(ctx, tx, id); err != nil {
+		return err
+	}
+	c := &changes{}
+	if err := recordRecordActivity(ctx, tx, c, domain.ActivityRecordDelete, domain.ActivitySubjectTagKind, "", id); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `delete from tag_kinds where id = ?`, id); err != nil {
 		return fmt.Errorf("cannot delete the tag kind (id=%d): %w", id, err)
 	}
-	affected, err := res.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("cannot delete the tag kind (id=%d): %w", id, err)
-	}
-	if affected == 0 {
-		return domain.ErrTagKindNotFound
-	}
-	if err := s.db.commitMatchChange(ctx, tx, domain.TagsChanged{}); err != nil {
+	if err := s.db.commitMatchChange(ctx, tx, c.with(domain.TagsChanged{})...); err != nil {
 		return fmt.Errorf("cannot delete the tag kind (id=%d): %w", id, err)
 	}
 	return nil

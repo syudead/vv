@@ -196,6 +196,7 @@ func toAPIActivityFeatureCounts(counts map[domain.ActivityFeature]int) gen.Activ
 		Scan:           counts[domain.ActivityFeatureScan],
 		DuplicateCheck: counts[domain.ActivityFeatureDuplicateCheck],
 		WorkInfo:       counts[domain.ActivityFeatureWorkInfo],
+		Credits:        counts[domain.ActivityFeatureCredits],
 		Tags:           counts[domain.ActivityFeatureTags],
 		Versions:       counts[domain.ActivityFeatureVersions],
 		MediaFolders:   counts[domain.ActivityFeatureMediaFolders],
@@ -228,6 +229,10 @@ func toAPIActivityEntry(entry domain.ActivityEntry) gen.ActivityEntry {
 	if entry.Outcome != "" {
 		outcome := gen.ActivityOutcome(entry.Outcome)
 		out.Outcome = &outcome
+	}
+	if entry.Source != "" {
+		source := gen.ActivitySource(entry.Source)
+		out.Source = &source
 	}
 	if entry.Detail != "" {
 		detail := entry.Detail
@@ -266,9 +271,14 @@ func toAPIActivitySubject(entry domain.ActivityEntry) gen.ActivitySubject {
 		return out
 	}
 	subject.Items = []gen.ActivitySubjectItem{item(entry.Subject.Label, entry.VideoIDs[0])}
-	if entry.Subject.Kind == domain.ActivitySubjectPerson {
-		if id, err := strconv.ParseInt(entry.Subject.Key, 10, 64); err == nil {
+	if id, err := strconv.ParseInt(entry.Subject.Key, 10, 64); err == nil {
+		switch entry.Subject.Kind {
+		case domain.ActivitySubjectPerson:
 			subject.Items[0].PersonId = &id
+		case domain.ActivitySubjectOrganization:
+			subject.Items[0].OrganizationId = &id
+		case domain.ActivitySubjectTag:
+			subject.Items[0].TagId = &id
 		}
 	}
 	if entry.Subject.Kind == domain.ActivitySubjectPair {
