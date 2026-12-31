@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"image"
+	"image/color"
+	"image/draw"
 	"image/jpeg"
 	"testing"
 
@@ -69,5 +72,49 @@ func TestUploadPersonImageRefusesAnimatedWebPWithoutStoring(t *testing.T) {
 	})}
 	if _, err := images.UploadPersonImage(context.Background(), 7, animatedWebPImage()); !errors.Is(err, domain.ErrPersonImageInvalid) {
 		t.Fatalf("err = %v, want ErrPersonImageInvalid", err)
+	}
+}
+
+// storedFace serves one stored face and records its replacement.
+type storedFace struct {
+	personImageStoreFunc
+	face domain.PersonImage
+}
+
+func (s storedFace) CreditImage(context.Context, domain.CreditKind, int64) (domain.PersonImage, error) {
+	return s.face, nil
+}
+
+func TestReframePersonImageStoresTheCutAt800(t *testing.T) {
+	picture := image.NewGray(image.Rect(0, 0, 120, 60))
+	draw.Draw(picture, image.Rect(80, 0, 120, 60), image.White, image.Point{}, draw.Src)
+	var face bytes.Buffer
+	if err := jpeg.Encode(&face, picture, nil); err != nil {
+		t.Fatal(err)
+	}
+	var stored domain.PersonImage
+	images := &PersonImages{uploads: newUploadGate(), store: storedFace{
+		face: domain.PersonImage{JPEG: face.Bytes(), Width: 120, Height: 60},
+		personImageStoreFunc: func(id int64, image domain.PersonImage) (domain.Credit, error) {
+			stored = image
+			return domain.Credit{ID: id}, nil
+		},
+	}}
+	credit, err := images.ReframePersonImage(context.Background(), 7, domain.PortraitFrame{X: 1, Y: 0.5, Width: 1})
+	if err != nil || credit.ID != 7 {
+		t.Fatalf("credit = %+v, err = %v", credit, err)
+	}
+	cut, err := jpeg.Decode(bytes.NewReader(stored.JPEG))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if size := cut.Bounds().Size(); size != image.Pt(533, 800) || stored.Width != 533 || stored.Height != 800 {
+		t.Errorf("JPEG %v, recorded %d×%d, want 533×800", size, stored.Width, stored.Height)
+	}
+	// Only the white right third is inside the portrait.
+	for _, x := range []int{30, 500} {
+		if gray := color.GrayModel.Convert(cut.At(x, 400)).(color.Gray); gray.Y < 240 {
+			t.Errorf("pixel at x=%d is %d, want white", x, gray.Y)
+		}
 	}
 }

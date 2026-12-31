@@ -149,7 +149,10 @@ func TestMCPToolsMatchExternalAPI(t *testing.T) {
 		"update_person":          {destructive: true, idempotent: true},
 		"update_organization":    {destructive: true, idempotent: true},
 		"set_video_image":        {destructive: true, idempotent: true},
+		"get_person_image":       {readOnly: true},
+		"get_organization_image": {readOnly: true},
 		"set_person_image":       {destructive: true, idempotent: true},
+		"reframe_person_image":   {destructive: true},
 		"set_organization_image": {destructive: true, idempotent: true},
 		"merge_people":           {destructive: true, idempotent: true},
 		"merge_organizations":    {destructive: true, idempotent: true},
@@ -181,7 +184,7 @@ func TestMCPToolsMatchExternalAPI(t *testing.T) {
 			t.Errorf("tool %q: hints = %+v, want %+v", tool.Name, got, w)
 		}
 	}
-	if len(names) != len(want) || len(names) != 32 {
+	if len(names) != len(want) || len(names) != 35 {
 		t.Errorf("tools = %v", names)
 	}
 
@@ -416,4 +419,19 @@ func TestMCPRevokeAbortsInFlightTool(t *testing.T) {
 		t.Fatal("失効で打ち切られなかった")
 	}
 	<-done
+}
+
+func TestMCPReturnsAnImageBodyAsImageContent(t *testing.T) {
+	tools := &mcpTools{api: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "image/jpeg")
+		_, _ = w.Write([]byte("jpeg-bytes"))
+	})}
+	result, _, err := tools.call(context.Background(), http.MethodGet, "/people/image", nil, nil)
+	if err != nil || result.IsError || len(result.Content) != 1 {
+		t.Fatalf("result = %+v, err = %v", result, err)
+	}
+	image, ok := result.Content[0].(*mcp.ImageContent)
+	if !ok || string(image.Data) != "jpeg-bytes" || image.MIMEType != "image/jpeg" {
+		t.Errorf("content = %#v", result.Content[0])
+	}
 }

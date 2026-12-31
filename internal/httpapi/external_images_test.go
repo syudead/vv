@@ -4,9 +4,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"image"
+	"image/jpeg"
 	"image/png"
+	"log/slog"
 	"net/http"
+	"net/http/httptest"
+	"strconv"
 	"testing"
 
 	"github.com/syudead/vv/internal/app"
@@ -102,14 +107,104 @@ func TestExternalCreditImages(t *testing.T) {
 		if set.Code != http.StatusOK || !decode[extgen.Person](t, set).HasImage {
 			t.Errorf("%s: set: %d %s", test.path, set.Code, set.Body)
 		}
+		get := func(id int64, etag string) *httptest.ResponseRecorder {
+			header := bearer(f.secret)
+			if etag != "" {
+				header["If-None-Match"] = etag
+			}
+			return f.env.serve(authRequest{
+				method: http.MethodGet, target: test.path + "/image?id=" + strconv.FormatInt(id, 10), header: header,
+			})
+		}
+		got := get(created.Id, "")
+		if config, err := jpeg.DecodeConfig(got.Body); got.Code != http.StatusOK || err != nil || config.Width != 4 || config.Height != 3 {
+			t.Errorf("%s: get: %d, %+v, %v", test.path, got.Code, config, err)
+		}
+		if again := get(created.Id, got.Header().Get("ETag")); again.Code != http.StatusNotModified {
+			t.Errorf("%s: get with its ETag: %d", test.path, again.Code)
+		}
+		assertExternalError(t, test.path+" get unknown", get(9999, ""),
+			wantExternalError{http.StatusNotFound, extgen.ErrorCodeNotFound, test.notFound, -1, 0})
+		if test.path == "/api/v1/people" {
+			// The route reaches the real cut: 4×3 holds a 2×3 portrait, stored 800 px high.
+			reframed := f.post(t, test.path+"/image/reframe", map[string]any{"id": created.Id})
+			config, err := jpeg.DecodeConfig(get(created.Id, "").Body)
+			if reframed.Code != http.StatusOK || err != nil || config.Width != 533 || config.Height != 800 {
+				t.Errorf("reframe: %d %s, %+v, %v", reframed.Code, reframed.Body, config, err)
+			}
+		}
 		removed := f.post(t, test.path+"/image", map[string]any{"id": created.Id, "image": nil})
 		if removed.Code != http.StatusOK || decode[extgen.Person](t, removed).HasImage {
 			t.Errorf("%s: remove: %d %s", test.path, removed.Code, removed.Body)
 		}
+		assertExternalError(t, test.path+" get without image", get(created.Id, ""),
+			wantExternalError{http.StatusNotFound, extgen.ErrorCodeNotFound, extgen.ImageNotFound, -1, 0})
 		assertExternalError(t, test.path+" without image", f.post(t, test.path+"/image", map[string]any{"id": created.Id}),
 			wantExternalError{http.StatusBadRequest, extgen.ErrorCodeInvalidRequest, "", -1, 0})
 		assertExternalError(t, test.path+" unknown", f.post(t, test.path+"/image", map[string]any{"id": 9999, "image": pngBase64(t)}),
 			wantExternalError{http.StatusNotFound, extgen.ErrorCodeNotFound, test.notFound, -1, 0})
+	}
+}
+
+// reframeRecorder stands in for the images and records the frame it is asked to cut.
+type reframeRecorder struct {
+	PersonImages
+	calls []domain.PortraitFrame
+	err   error
+}
+
+func (r *reframeRecorder) ReframePersonImage(_ context.Context, id int64, frame domain.PortraitFrame) (domain.Credit, error) {
+	r.calls = append(r.calls, frame)
+	return domain.Credit{ID: id, ImageRevision: 2}, r.err
+}
+
+func TestExternalPersonImageReframe(t *testing.T) {
+	images := &reframeRecorder{}
+	handler := &externalServer{s: &server{personImages: images, logger: slog.New(slog.DiscardHandler)}}
+	post := func(body map[string]any) *httptest.ResponseRecorder {
+		encoded, err := json.Marshal(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/people/image/reframe", bytes.NewReader(encoded))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		handler.ReframePersonImage(rec, req)
+		return rec
+	}
+
+	for _, test := range []struct {
+		body map[string]any
+		want domain.PortraitFrame
+	}{
+		{map[string]any{"id": 7}, domain.WidestPortrait},
+		{map[string]any{"id": 7, "x": 0, "y": 0.25, "width": 0.4}, domain.PortraitFrame{X: 0, Y: 0.25, Width: 0.4}},
+	} {
+		images.calls = nil
+		rec := post(test.body)
+		if rec.Code != http.StatusOK || decode[extgen.Person](t, rec).Id != 7 {
+			t.Fatalf("%v: %d %s", test.body, rec.Code, rec.Body)
+		}
+		if len(images.calls) != 1 || images.calls[0] != test.want {
+			t.Errorf("%v: frames = %+v, want %+v", test.body, images.calls, test.want)
+		}
+	}
+
+	images.calls = nil
+	invalid := wantExternalError{http.StatusBadRequest, extgen.ErrorCodeInvalidRequest, "", -1, 0}
+	assertExternalError(t, "no id", post(map[string]any{"x": 0.5}), invalid)
+	assertExternalError(t, "out of range", post(map[string]any{"id": 7, "x": 1.5}), invalid)
+	if len(images.calls) != 0 {
+		t.Errorf("a refused request was run: %+v", images.calls)
+	}
+
+	for err, reason := range map[error]extgen.ErrorReason{
+		domain.ErrPersonImageNotFound: extgen.ImageNotFound,
+		domain.ErrNotFound:            extgen.PersonNotFound,
+	} {
+		images.err = err
+		assertExternalError(t, string(reason), post(map[string]any{"id": 7}),
+			wantExternalError{http.StatusNotFound, extgen.ErrorCodeNotFound, reason, -1, 0})
 	}
 }
 

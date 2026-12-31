@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"image"
 	"image/jpeg"
 
@@ -58,6 +59,37 @@ func (p *PersonImages) UploadCreditImage(ctx context.Context, kind domain.Credit
 	return p.store.SetCreditImage(ctx, kind, id, fitted)
 }
 
+// ReframePersonImage replaces a person's stored face with the portrait frame cuts out of it. A person without a face
+// returns ErrPersonImageNotFound.
+func (p *PersonImages) ReframePersonImage(ctx context.Context, id int64, frame domain.PortraitFrame) (domain.Credit, error) {
+	stored, err := p.store.CreditImage(ctx, domain.CreditPerson, id)
+	if err != nil {
+		return domain.Credit{}, err
+	}
+	cut, err := p.cutPortrait(ctx, stored, frame)
+	if err != nil {
+		return domain.Credit{}, err
+	}
+	return p.store.SetCreditImage(ctx, domain.CreditPerson, id, cut)
+}
+
+// cutPortrait enlarges a small cut to PersonImageMaxSide, as the screen's framing does, so a Retina profile does not
+// enlarge its JPEG blocks.
+func (p *PersonImages) cutPortrait(ctx context.Context, stored domain.PersonImage, frame domain.PortraitFrame) (domain.PersonImage, error) {
+	release, err := p.uploads.acquire(ctx)
+	if err != nil {
+		return domain.PersonImage{}, err
+	}
+	defer release()
+	decoded, err := jpeg.Decode(bytes.NewReader(stored.JPEG))
+	if err != nil {
+		return domain.PersonImage{}, fmt.Errorf("cannot decode the stored face: %w", err)
+	}
+	bounds := decoded.Bounds()
+	cut := frame.Rect(bounds.Dx(), bounds.Dy()).Add(bounds.Min)
+	return scalePersonImage(decoded, cut, (domain.PersonImageMaxSide*2+1)/3, domain.PersonImageMaxSide)
+}
+
 // fit runs fitPersonImage under the upload gate.
 func (p *PersonImages) fit(ctx context.Context, data []byte) (domain.PersonImage, error) {
 	release, err := p.uploads.acquire(ctx)
@@ -93,9 +125,14 @@ func fitPersonImage(data []byte) (domain.PersonImage, error) {
 func encodePersonImage(decoded image.Image) (domain.PersonImage, error) {
 	bounds := decoded.Bounds()
 	width, height := fitWithin(bounds.Dx(), bounds.Dy(), domain.PersonImageMaxSide)
+	return scalePersonImage(decoded, bounds, width, height)
+}
+
+// scalePersonImage resamples the cut of img to width x height as a stored face's JPEG.
+func scalePersonImage(img image.Image, cut image.Rectangle, width, height int) (domain.PersonImage, error) {
 	canvas := image.NewRGBA(image.Rect(0, 0, width, height))
 	draw.Draw(canvas, canvas.Bounds(), image.Black, image.Point{}, draw.Src)
-	draw.CatmullRom.Scale(canvas, canvas.Bounds(), decoded, bounds, draw.Over, nil)
+	draw.CatmullRom.Scale(canvas, canvas.Bounds(), img, cut, draw.Over, nil)
 	var buf bytes.Buffer
 	if err := jpeg.Encode(&buf, canvas, &jpeg.Options{Quality: personImageJPEGQuality}); err != nil {
 		return domain.PersonImage{}, err
