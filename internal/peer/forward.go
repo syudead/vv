@@ -1,6 +1,7 @@
 package peer
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -97,11 +98,13 @@ func (f *Forwarder) Forward(req *http.Request, slot int64, guest, media bool) (*
 	return resp, nil
 }
 
-// peerUnknown reads and closes the body of a 401.
+// peerUnknown reads and closes the body of a 401 and leaves what it read as the body, since another 401 is the
+// caller's to read.
 func peerUnknown(resp *http.Response) bool {
 	defer func() { _ = resp.Body.Close() }()
 	var answer gen.Error
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, maxResponseSize))
+	defer func() { resp.Body = io.NopCloser(bytes.NewReader(body)) }()
 	_ = json.Unmarshal(body, &answer)
 	return answer.Reason != nil && *answer.Reason == gen.ErrorReasonPeerUnknown
 }
