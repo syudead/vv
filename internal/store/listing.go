@@ -474,6 +474,8 @@ var listOrders = map[domain.VideoSort]listOrder{
 	// Use location creation time, falling back to modification time.
 	domain.SortCreatedAsc:   {value: locationCreatedAtExpr("loc")},
 	domain.SortCreatedDesc:  {value: locationCreatedAtExpr("loc"), desc: true},
+	domain.SortEditedAsc:    {value: editedAtExpr("videos")},
+	domain.SortEditedDesc:   {value: editedAtExpr("videos"), desc: true},
 	domain.SortTitleAsc:     {value: locationTitleKeyExpr("loc"), kind: sortText},
 	domain.SortTitleDesc:    {value: locationTitleKeyExpr("loc"), kind: sortText, desc: true},
 	domain.SortDurationAsc:  {value: `videos.duration_ms`, nullable: true},

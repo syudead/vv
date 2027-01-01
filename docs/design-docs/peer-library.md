@@ -288,6 +288,7 @@ the links in slot order. `total` is the sum of every part's total.
 | Filter by a local tag, kind, person or organization | Sent to each link by name; a name a link lacks makes its part empty |
 | Link not `connected` when a listing starts | Not asked; that listing leaves it out to the end, so the page does not wait for it |
 | Link fails during a listing | That listing skips it to the end; a reload shows it again |
+| Link runs a version without the requested order, such as `editedDesc` | It refuses the request, so that listing leaves it out like a failed link |
 | Link paired or connected during a listing | The listing does not hold it and leaves it out; a reload shows it |
 | The same file on two nodes | Two items |
 

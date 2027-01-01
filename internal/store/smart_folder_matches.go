@@ -29,6 +29,7 @@ func smartBaseCTE(audience domain.Audience) (string, []any) {
 			` + locationMTimeExpr("loc") + ` as mtime, ` + locationCreatedAtExpr("loc") + ` as created_at,
 			` + locationTitleKeyExpr("loc") + ` as title_key,
 			loc.size_bytes as size_bytes, p.updated_at as played_at, fav.favorited_at as favorited_at,
+			` + editedAtExpr("k") + ` as edited_at,
 			` + videoWatchStateExpr + ` as watch_state
 		from smart_keys k` + chosenLocationJoin("k.path", "k") + `
 		left join playback_progress p on p.content_key = k.user_key and k.content_key <> ''

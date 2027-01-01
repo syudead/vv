@@ -1499,7 +1499,7 @@ describe("FolderPage", () => {
       expect(screen.queryByRole("button", { name: /^Filter/ })).toBeNull();
       await user.click(screen.getByRole("button", { name: /^Sort by:/ }));
       const menu = await screen.findByRole("menu");
-      expect(within(menu).getAllByRole("menuitemradio")).toHaveLength(7);
+      expect(within(menu).getAllByRole("menuitemradio")).toHaveLength(8);
       expect(within(menu).queryByText("Date favorited")).toBeNull();
     });
 

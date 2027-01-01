@@ -36,8 +36,11 @@ const (
 	// Creation-time sorting falls back to modification time when creation time is unavailable.
 	SortCreatedAsc  VideoSort = "createdAsc"
 	SortCreatedDesc VideoSort = "createdDesc"
-	SortTitleAsc    VideoSort = "titleAsc"
-	SortTitleDesc   VideoSort = "titleDesc"
+	// Videos without an edit sort by added time.
+	SortEditedAsc  VideoSort = "editedAsc"
+	SortEditedDesc VideoSort = "editedDesc"
+	SortTitleAsc   VideoSort = "titleAsc"
+	SortTitleDesc  VideoSort = "titleDesc"
 	// Videos with unknown duration sort last.
 	SortDurationAsc VideoSort = "durationAsc"
 	// Videos with unknown duration sort last.
@@ -58,7 +61,7 @@ const (
 func (s VideoSort) Valid() bool {
 	switch s {
 	case SortAddedAsc, SortAddedDesc, SortModifiedAsc, SortModifiedDesc,
-		SortCreatedAsc, SortCreatedDesc, SortTitleAsc, SortTitleDesc, SortDurationAsc, SortDurationDesc,
+		SortCreatedAsc, SortCreatedDesc, SortEditedAsc, SortEditedDesc, SortTitleAsc, SortTitleDesc, SortDurationAsc, SortDurationDesc,
 		SortSizeAsc, SortSizeDesc, SortPlayedAsc, SortPlayedDesc, SortFavoritedAsc, SortFavoritedDesc, SortRandom:
 		return true
 	default:

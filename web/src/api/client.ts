@@ -15,6 +15,8 @@ export const videoSorts: readonly VideoSort[] = [
   "modifiedDesc",
   "createdAsc",
   "createdDesc",
+  "editedAsc",
+  "editedDesc",
   "titleAsc",
   "titleDesc",
   "durationAsc",

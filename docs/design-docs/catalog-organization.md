@@ -66,6 +66,7 @@ keep the virtual key alive as a bundle keeps absorbed keys.
 | Read | Value for a virtual video |
 | --- | --- |
 | Added, created and modified sort | Its creation time |
+| Edited sort | Its last edit, or its creation time without one |
 | Title sort and search | Its own title and search keys; search scans them instead of the location FTS index |
 | Duration and size sort | Unknown, so it sorts last |
 | Folder reads, external API, MCP | Absent, because they read locations |

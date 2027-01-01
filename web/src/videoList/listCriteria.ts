@@ -23,6 +23,7 @@ export type SortKind =
   | "added"
   | "modified"
   | "created"
+  | "edited"
   | "title"
   | "duration"
   | "size"
@@ -44,6 +45,7 @@ export const sortKinds: readonly SortKindInfo[] = [
   { kind: "added", initial: "addedDesc", asc: "addedAsc", desc: "addedDesc" },
   { kind: "modified", initial: "modifiedDesc", asc: "modifiedAsc", desc: "modifiedDesc" },
   { kind: "created", initial: "createdDesc", asc: "createdAsc", desc: "createdDesc" },
+  { kind: "edited", initial: "editedDesc", asc: "editedAsc", desc: "editedDesc" },
   { kind: "title", initial: "titleAsc", asc: "titleAsc", desc: "titleDesc" },
   { kind: "duration", initial: "durationDesc", asc: "durationAsc", desc: "durationDesc" },
   { kind: "size", initial: "sizeDesc", asc: "sizeAsc", desc: "sizeDesc" },

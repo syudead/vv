@@ -282,7 +282,8 @@ func itemSortValue(sort domain.VideoSort, seed int64, item domain.LibraryItem, p
 	}
 	if group := item.Group; group != nil {
 		switch sort {
-		case domain.SortAddedAsc, domain.SortAddedDesc:
+		// The fixture has no edits, so the edited order falls back to added time.
+		case domain.SortAddedAsc, domain.SortAddedDesc, domain.SortEditedAsc, domain.SortEditedDesc:
 			return false, group.AddedAt.Unix(), ""
 		case domain.SortModifiedAsc, domain.SortModifiedDesc:
 			var latest int64
@@ -317,6 +318,8 @@ func itemSortValue(sort domain.VideoSort, seed int64, item domain.LibraryItem, p
 	switch sort {
 	case domain.SortAddedAsc, domain.SortAddedDesc:
 		return false, video.AddedAt.Unix(), ""
+	case domain.SortEditedAsc, domain.SortEditedDesc:
+		return false, video.EditedAt.Unix(), ""
 	case domain.SortModifiedAsc, domain.SortModifiedDesc:
 		return false, video.MTime.Unix(), ""
 	case domain.SortCreatedAsc, domain.SortCreatedDesc:

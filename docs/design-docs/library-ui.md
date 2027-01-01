@@ -287,11 +287,16 @@ moves into the icon-only `Sort` popover.
 The count sits in the row above the grid for search results,
 and in the section heading for a folder's direct contents.
 
-The sort orders are date added, date modified, date created, title, duration,
-file size, recently played, date favorited and random; guests lose the
-owner-only recently played and date favorited. Date created sits
-with the other dates;
+The sort orders are date added, date modified, date created, date edited,
+title, duration, file size, recently played, date favorited and random; guests
+lose the owner-only recently played and date favorited. Date created and date
+edited sit with the other dates;
 date favorited follows recently played and sorts newest first.
+
+| Order | Follows | Moves when |
+| --- | --- | --- |
+| `Date modified` | The file's modification time | A scan reads a changed file |
+| `Date edited` | The last edit recorded in vv (`updatedAt`), or added time without one; a group takes its latest member edit | The display name, tags, visibility, thumbnail or work information changes, on a screen or through the API |
 
 On group and smart-folder pages the filter popover holds only
 `Favorites only` (URL `fav=1`). On the library and folder pages it lists

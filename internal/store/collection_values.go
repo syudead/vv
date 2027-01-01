@@ -122,12 +122,13 @@ func groupValuesSelect(members, roots string, audience domain.Audience) string {
 	return `with m as materialized (
 		select gm.group_id, gm.video_id, gm.position, videos.added_at, videos.duration_ms,
 			rl.mtime, ` + fileCreatedAtExpr("rl") + ` as created_at, rl.size_bytes,
-			` + progress + `
+			` + editedAtExpr("videos") + ` as edited_at, ` + progress + `
 		from ` + members + ` gm join videos on videos.id = gm.video_id` + representativeLocationJoin("gm", audience) + join + `
 		where gm.group_id in (` + roots + `))
 		select g.id, ` + a + `, count(m.video_id), max(m.added_at), max(m.mtime), max(m.created_at), max(m.played_at),
 			sum(m.duration_ms), coalesce(sum(m.size_bytes), 0), ` + groupWatchCountsSQL + `,
 			(select video_id from m chosen where chosen.group_id = g.id
-			 order by case when completed = 1 then 2 when position_ms > 0 then 0 else 1 end, position limit 1)
+			 order by case when completed = 1 then 2 when position_ms > 0 then 0 else 1 end, position limit 1),
+			max(m.edited_at)
 		from groups g left join m on m.group_id = g.id where g.id in (` + roots + `) group by g.id`
 }

@@ -10,8 +10,13 @@ import (
 
 // Track actual owner edits by content key, falling back to added time when absent; each role updates it within its own transaction.
 
-const editedAtColumn = `coalesce((select e.edited_at from video_edits e
-		where e.content_key = videos.content_key and videos.content_key <> ''), videos.added_at) as edited_at`
+var editedAtColumn = editedAtExpr("videos") + ` as edited_at`
+
+// editedAtExpr reads the edit time of a row that has content_key and added_at.
+func editedAtExpr(video string) string {
+	return `coalesce((select e.edited_at from video_edits e
+		where e.content_key = ` + video + `.content_key and ` + video + `.content_key <> ''), ` + video + `.added_at)`
+}
 
 // Use one captured transaction time and one set-based statement, excluding empty keys.
 func touchEditedAt(ctx context.Context, tx *sql.Tx, contentKeys []string, now time.Time) error {

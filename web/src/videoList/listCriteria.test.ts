@@ -74,7 +74,7 @@ describe("parseListCriteria（URL の解釈）", () => {
 
   it("メニューに種類がある並び順をすべて読む", () => {
     const listed = videoSorts.filter((sort) => isListSort(sort));
-    expect(listed).toHaveLength(17);
+    expect(listed).toHaveLength(19);
     expect(listed).toContain("favoritedAsc");
     expect(listed).toContain("favoritedDesc");
     expect(listed).toContain("createdDesc");
@@ -194,11 +194,12 @@ describe("parseSeed と newSeed", () => {
 });
 
 describe("並べ替えの種類と向き", () => {
-  it("9 つの種類と、選んだときの向き", () => {
+  it("10 の種類と、選んだときの向き", () => {
     expect(sortKinds.map((info) => [sortKindLabel(info.kind), info.initial])).toEqual([
       ["Date added", "addedDesc"],
       ["Date modified", "modifiedDesc"],
       ["Date created", "createdDesc"],
+      ["Date edited", "editedDesc"],
       ["Title", "titleAsc"],
       ["Length", "durationDesc"],
       ["File size", "sizeDesc"],
