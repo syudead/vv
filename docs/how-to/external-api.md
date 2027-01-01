@@ -9,12 +9,8 @@ information through
 External tools use only `/api/v1` and `/mcp`; the screens' `/api/*` changes
 without notice.
 
-`/api/v1` and `/mcp` read and write the videos, tags, people and
-organizations of the VVMDM they are called on. When it is
-[reading another VVMDM](running-vv.md#read-another-vvmdm), the video
-operations also [reach that VVMDM's videos](#videos-of-a-read-vvmdm). A tag,
-person or organization renamed, merged or deleted through the API changes this
-VVMDM only.
+`/api/v1` and `/mcp` read and write the videos, tags, people and organizations
+of the VVMDM they are called on.
 
 ```mermaid
 flowchart LR
@@ -213,44 +209,6 @@ curl -G -H "Authorization: Bearer $TOKEN" "$BASE/api/v1/videos/lookup" \
   NFD (as on macOS), pass `locations[].path` from the list unchanged.
 - A video that does not exist, or has no location under a registered folder,
   returns `404` (`video_not_found`).
-
-## Videos of a read VVMDM
-
-A VVMDM that [reads others](running-vv.md#read-another-vvmdm) lists and changes
-their videos with its own token.
-
-```sh
-curl -H "Authorization: Bearer $TOKEN" "$BASE/api/v1/peers"
-# {"items":[{"id":1,"name":"living-room","connected":true}]}
-curl -H "Authorization: Bearer $TOKEN" "$BASE/api/v1/videos?peer=1"
-# {"items":[{"id":1099511627788,"contentKey":"…", …}],"nextCursor":"…"}
-curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  "$BASE/api/v1/video-tags" \
-  -d '{"videos":[{"id":1099511627788}],"action":"add","tags":["旅行"]}'
-```
-
-1. Get the VVMDM's `id` from `GET /api/v1/peers`.
-2. Get its videos with `peer` on the [list](#read-the-video-list), or on the
-   [lookup](#look-up-one-video) with `contentKey` or `path`. The `id` a video
-   has here also appears in its address on the screens (`/videos/{id}`).
-3. Send that `id` to the operations that take a video: tags, display names,
-   thumbnail positions, cover images and work information. The change is saved
-   on the VVMDM that holds the video.
-
-| Case | Behaviour |
-| --- | --- |
-| `contentKey` or `path` in a write, or in a lookup without `peer` | Names this VVMDM's own video, never the other's |
-| Videos of two VVMDMs in one request | `400` (`mixed_nodes`), nothing changed; send one request per VVMDM |
-| Tags | Go by name, as for this VVMDM's videos, and are created on the other VVMDM |
-| People and organizations in work information | Send the ids this VVMDM lists; each goes by name and is created on the other VVMDM when missing, and stays there if the request then fails. An image goes along when the other VVMDM has none for that name. A person without a name returns `400` (`provisional_person_remote`) |
-| Ids of tags, people and organizations in an answer | This VVMDM's id of the same name; otherwise that VVMDM's own entry, which the work information of a video on either VVMDM takes: for this VVMDM's video it goes by name and is created here when missing |
-| `peer` that is not in `GET /api/v1/peers` | `404` (`peer_not_found`) |
-| The other VVMDM does not answer | `503` (`peer_unreachable`); a write may have been applied, so look the video up or resend it |
-| The other VVMDM runs an older release | `503` (`peer_unsupported`), nothing changed; update it |
-
-Pass `nextCursor` back with the same `peer`. Pairing again gives the VVMDM a new
-`id`, so its videos get new ids too; key your records on the VVMDM's name and
-`contentKey`. [Webhooks](#webhooks) report this VVMDM's own videos only.
 
 ## Tag videos
 
@@ -882,7 +840,6 @@ claude mcp add --transport http vv https://vv.example/mcp --header "Authorizatio
 | --- | --- |
 | `list_videos` | `GET /api/v1/videos` |
 | `get_video` | `GET /api/v1/videos/lookup` |
-| `list_peers` | `GET /api/v1/peers` |
 | `list_tags` | `GET /api/v1/tags`; `limit` defaults to 100 in the tool |
 | `update_video_tags` | `POST /api/v1/video-tags` |
 | `start_scan` | `POST /api/v1/scans` |

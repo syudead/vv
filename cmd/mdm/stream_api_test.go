@@ -32,8 +32,7 @@ func TestStreamServesIndexedFileWithStore(t *testing.T) {
 		t.Fatal(err)
 	}
 	handler := httpapi.NewRouter(httpapi.Options{
-		Vocabulary: newVocabularyChanges(f.db),
-		Videos:     f.db.Library(), MediaFolders: f.db.Settings(), Files: mediafs.New(), Assets: fstest.MapFS{}, Auth: ownerAuth{},
+		Videos: f.db.Library(), MediaFolders: f.db.Settings(), Files: mediafs.New(), Assets: fstest.MapFS{}, Auth: ownerAuth{},
 	})
 
 	rec := httptest.NewRecorder()

@@ -37,11 +37,6 @@ type Library interface {
 	// domain.TranscodeProbeUsable.
 	TranscodeProbe(ctx context.Context, videoID int64) (*domain.StoredTranscodeProbe, error)
 	KeyframeSpacing(ctx context.Context, videoID int64) (domain.KeyframeProbe, error)
-	// NameFilters replaces q's tag, kind, person and organization IDs by names for the paired node; found is
-	// false when one names nothing.
-	NameFilters(ctx context.Context, q domain.VideoQuery) (named domain.VideoQuery, found bool, err error)
-	// VocabularyJoin holds this node's tags, kinds, people and organizations by name for the peer's answers.
-	VocabularyJoin(ctx context.Context) (domain.VocabularyJoin, error)
 }
 
 // Playback survives deleted video rows through content keys and writes history atomically when
@@ -117,12 +112,6 @@ type Tags interface {
 
 	// BatchTags rejects nonexistent kind IDs without writes.
 	BatchTags(ctx context.Context, req domain.TagBatchRequest, ids []int64) (domain.TagBatchOutcome, error)
-	// LookupTagName finds the tag holding the normalized name as its canonical name or a synonym.
-	LookupTagName(ctx context.Context, normalized string) (domain.TagRef, bool, error)
-	TagNames(ctx context.Context, ids []int64) (map[int64]string, error)
-	// ApplyTagByName applies a change of the paired node by canonical name, refusing a taken new name with
-	// *domain.TagNameConflict.
-	ApplyTagByName(ctx context.Context, change domain.VocabularyChange) (domain.VocabularyOutcome, error)
 	TagImpact(ctx context.Context, action domain.TagImpactAction, ids []int64) (domain.TagImpact, error)
 
 	ListTagKinds(ctx context.Context) ([]domain.TagKind, error)
@@ -130,31 +119,6 @@ type Tags interface {
 	RenameTagKind(ctx context.Context, id int64, name string) (domain.TagKind, error)
 	SetTagKindCardFirst(ctx context.Context, id int64, cardFirst bool) (domain.TagKind, error)
 	DeleteTagKind(ctx context.Context, id int64) error
-}
-
-// VocabularyChanges writes a change of a tag, person or organization name on every paired link by name and then
-// here, in the order and under the tag-name lock docs/design-docs/peer-library.md#vocabulary-by-name describes;
-// app.VocabularyChanges implements it. Its errors are *domain.VocabularyNameTakenError, *domain.VocabularyLinkError,
-// *domain.VocabularyStepError or the local store's.
-type VocabularyChanges interface {
-	// HoldTagNames takes the lock every local write that can give, change or take away a tag's name holds.
-	HoldTagNames() (unlock func())
-	RenameTag(ctx context.Context, links domain.VocabularyLinks, id int64, name string) (domain.Tag, error)
-	PromoteTagSynonym(ctx context.Context, links domain.VocabularyLinks, id int64, name string) (domain.Tag, error)
-	// RenameRemoteTag runs before the rename of the link's tag of the remote id is forwarded to that link.
-	RenameRemoteTag(ctx context.Context, links domain.VocabularyLinks, id int64, name string) error
-	UpdateCredit(
-		ctx context.Context, links domain.VocabularyLinks, kind domain.CreditKind, id int64, patch domain.CreditPatch,
-	) (domain.Credit, error)
-	// RenameRemoteCredit runs before a patch setting the display name newName is forwarded to the remote id's link.
-	RenameRemoteCredit(ctx context.Context, links domain.VocabularyLinks, kind domain.CreditKind, id int64, newName string) error
-	// DeleteOnLinks reports whether the local deletion follows the links'.
-	DeleteOnLinks(ctx context.Context, links domain.VocabularyLinks, kind domain.VocabularyKind, id int64) (bool, error)
-	Propagates(ctx context.Context, links domain.VocabularyLinks) (bool, error)
-	// Names are ids' canonical names; shared are those naming several people or organizations of the id's node.
-	Names(ctx context.Context, links domain.VocabularyLinks, kind domain.VocabularyKind, ids []int64) (
-		names map[int64]string, shared map[string]bool, err error)
-	Send(ctx context.Context, links domain.VocabularyLinks, change domain.VocabularyChange, skip int64) (domain.VocabularyOutcome, error)
 }
 
 // Transcoder produces fragmented MP4 per request; Start returns with initial data and probes into
@@ -233,15 +197,6 @@ type VideoCatalog interface {
 	PresentVideos(ctx context.Context, videos []domain.Video) []domain.VideoView
 	SeekThumbnailState(ctx context.Context, video domain.Video) (domain.SeekThumbnailState, error)
 	RelatedVideos(ctx context.Context, audience domain.Audience, video domain.Video, page domain.RelatedPage) (domain.RelatedVideos, error)
-	// MergedRelatedVideos is RelatedVideos over this node and peers; a failing peer is skipped.
-	MergedRelatedVideos(ctx context.Context, audience domain.Audience, video domain.Video, page domain.MergedRelatedPage, peers []domain.RelatedPeer) (domain.MergedRelated, error)
-	// RemoteRelatedVideos is the related list over this node and peers of a link's video with clues.
-	RemoteRelatedVideos(ctx context.Context, audience domain.Audience, clues domain.RelatedClues, page domain.MergedRelatedPage, peers []domain.RelatedPeer) (domain.MergedRelated, error)
-	// PeerRelated scores this node's videos, except exclude, against the clues the peer sent; openID, when not
-	// 0, is the open video in this node's ids, whose directory adds the folder points.
-	PeerRelated(ctx context.Context, audience domain.Audience, clues domain.RelatedClues, openID int64, exclude []int64, after *domain.RelatedCursor, limit int) (domain.ScoredRelated, error)
-	// RelatedClues reports false for a video the audience cannot see.
-	RelatedClues(ctx context.Context, audience domain.Audience, id int64) (domain.RelatedClues, bool, error)
 	// VideoGroup returns visible playback order and reads detail only inside window; false means no
 	// group context.
 	VideoGroup(ctx context.Context, audience domain.Audience, video domain.Video, opened domain.VideoContext, window domain.GroupWindow) (domain.VideoGroup, bool, error)
@@ -304,9 +259,6 @@ type Options struct {
 	Tags Tags
 
 	Credits Credits
-	// Vocabulary is required: tag renames, promotes, merges and deletions and person and organization updates,
-	// merges and deletions run through it, and every other tag-name write holds its lock.
-	Vocabulary VocabularyChanges
 	// Nil WorkInfo makes writes fail and omits workInfo from video responses.
 	WorkInfo WorkInfo
 	// Nil MediaInfo omits mediaInfo from video responses.
@@ -399,10 +351,6 @@ type Options struct {
 	Webhooks  Webhooks
 
 	ExternalVideos ExternalVideos
-	// Nil Pairing fails the pairing routes with 500 and refuses every peer credential.
-	Pairing Pairing
-	// Nil PeerLink answers every request for a remote id as if the peer were unreachable.
-	PeerLink PeerLink
 	// SessionRecheck defaults to thirty seconds when zero.
 	SessionRecheck time.Duration
 	// Nil Now uses time.Now for cookie Max-Age.
@@ -424,7 +372,6 @@ type server struct {
 	folderUsage      MediaFolderUsage
 	tags             Tags
 	credits          Credits
-	vocabulary       VocabularyChanges
 	workInfo         WorkInfo
 	mediaInfo        MediaInfoReader
 	visibility       Visibility
@@ -477,8 +424,6 @@ type server struct {
 	apiTokens       APITokens
 	webhooks        Webhooks
 	externalVideos  ExternalVideos
-	pairing         Pairing
-	peerLink        PeerLink
 	sessions        *sessionLedger
 
 	guests *guestLedger
@@ -488,12 +433,8 @@ type server struct {
 }
 
 // NewRouter registers generated UI/external APIs and Bearer-only MCP, returns JSON 404 for unknown
-// API paths, and falls back to the SPA elsewhere. It panics without opts.Vocabulary, which every tag-name write takes
-// its lock from.
+// API paths, and falls back to the SPA elsewhere.
 func NewRouter(opts Options) http.Handler {
-	if opts.Vocabulary == nil {
-		panic("httpapi: Options.Vocabulary is required")
-	}
 	logger := opts.Logger
 	if logger == nil {
 		logger = slog.Default()
@@ -515,7 +456,6 @@ func NewRouter(opts Options) http.Handler {
 		folderUsage:            opts.FolderUsage,
 		tags:                   opts.Tags,
 		credits:                opts.Credits,
-		vocabulary:             opts.Vocabulary,
 		workInfo:               opts.WorkInfo,
 		mediaInfo:              opts.MediaInfo,
 		visibility:             opts.Visibility,
@@ -563,8 +503,6 @@ func NewRouter(opts Options) http.Handler {
 		apiTokens:              opts.APITokens,
 		webhooks:               opts.Webhooks,
 		externalVideos:         opts.ExternalVideos,
-		pairing:                opts.Pairing,
-		peerLink:               opts.PeerLink,
 		sessions:               newSessionLedger(opts.SessionRecheck, logger),
 		guests:                 newGuestLedger(),
 		now:                    opts.Now,
@@ -584,7 +522,7 @@ func NewRouter(opts Options) http.Handler {
 	registerExternalAPI(mux, srv)
 	mux.Handle(mcpPath, newMCPHandler(srv))
 	generated := gen.HandlerWithOptions(srv, generatedOptions(mux, logger))
-	return compressResponses(noStoreOnError(srv.authBoundary(srv.mutationBoundary(srv.remoteBoundary(generated)))))
+	return compressResponses(noStoreOnError(srv.authBoundary(srv.mutationBoundary(generated))))
 }
 
 func generatedOptions(base *http.ServeMux, logger *slog.Logger) gen.StdHTTPServerOptions {
@@ -644,10 +582,9 @@ func (s *server) mutationBoundary(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
-			// Origin checks protect automatic cookie credentials; Bearer routes and peer requests ignore
-			// cookies and need no Origin restriction.
-			if class, _ := classifyRequest(r); class != accessBearer && !isPeerRequest(r.Context()) &&
-				!s.acceptsSameOrigin(w, r) {
+			// Origin checks protect automatic cookie credentials; Bearer routes ignore cookies and need no
+			// Origin restriction.
+			if class, _ := classifyRequest(r); class != accessBearer && !s.acceptsSameOrigin(w, r) {
 				return
 			}
 		}
@@ -678,12 +615,6 @@ func requiresOtherJSONBody(r *http.Request) bool {
 	return false
 }
 
-// idActionBodyPaths are the POST {prefix}{id}/{action} paths that take a JSON body.
-var idActionBodyPaths = []struct{ prefix, action string }{
-	{"/api/peer/links/", "certificate"},
-	{"/api/virtual-videos/", "merge"},
-}
-
 func requiresPostJSONBody(path string) bool {
 	switch path {
 	case "/api/media-folders", "/api/scans", "/api/scans/rescan", "/api/tags", "/api/tags/batch", "/api/tags/impact", "/api/tag-kinds",
@@ -696,16 +627,12 @@ func requiresPostJSONBody(path string) bool {
 		"/api/v1/video-images", "/api/v1/people/image", "/api/v1/people/image/reframe", "/api/v1/organizations/image",
 		"/api/v1/people/delete", "/api/v1/organizations", "/api/v1/organizations/update",
 		"/api/v1/organizations/merge", "/api/v1/organizations/delete",
-		"/api/v1/tag-kinds", "/api/v1/tag-kinds/update", "/api/v1/tag-kinds/delete",
-		"/api/peer/pair", "/api/peer/pairings", "/api/peer/related", "/api/peer/vocabulary",
-		"/api/peer/rule-counts":
+		"/api/v1/tag-kinds", "/api/v1/tag-kinds/update", "/api/v1/tag-kinds/delete":
 		return true
 	}
-	for _, action := range idActionBodyPaths {
-		if suffix, ok := strings.CutPrefix(path, action.prefix); ok {
-			id, rest, found := strings.Cut(suffix, "/")
-			return found && id != "" && rest == action.action
-		}
+	if suffix, ok := strings.CutPrefix(path, "/api/virtual-videos/"); ok {
+		id, rest, found := strings.Cut(suffix, "/")
+		return found && id != "" && rest == "merge"
 	}
 
 	if suffix, ok := strings.CutPrefix(path, "/api/playlists/"); ok {
@@ -765,10 +692,6 @@ func requiresPutJSONBody(path string) bool {
 		id, rest, found := strings.Cut(suffix, "/")
 		return found && id != "" && rest == "card-first"
 	}
-	if suffix, ok := strings.CutPrefix(path, "/api/peer/links/"); ok {
-		id, rest, found := strings.Cut(suffix, "/")
-		return found && id != "" && (rest == "address" || isLinkFolderSwitch(rest))
-	}
 	if suffix, ok := strings.CutPrefix(path, "/api/media-folders/"); ok {
 		id, rest, found := strings.Cut(suffix, "/")
 		return id != "" && (!found || rest == "enabled")
@@ -778,12 +701,6 @@ func requiresPutJSONBody(path string) bool {
 		return found && id != "" && isVideoJSONPut(rest)
 	}
 	return false
-}
-
-// isLinkFolderSwitch matches media-folders/{folderId}/enabled under a link's path.
-func isLinkFolderSwitch(rest string) bool {
-	folder, action, found := strings.Cut(strings.TrimPrefix(rest, "media-folders/"), "/")
-	return strings.HasPrefix(rest, "media-folders/") && found && folder != "" && action == "enabled"
 }
 
 func requiresPatchJSONBody(path string) bool {

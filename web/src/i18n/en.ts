@@ -375,35 +375,12 @@ const errorReasons = {
     "The two descriptions together are too long. Shorten one and try again.",
   too_many_urls:
     "The two videos have more than 20 links together. Remove some and try again.",
-  peer_unknown: "The other VVMDM no longer knows this one.",
-  peer_not_allowed: "The other VVMDM can't use this operation.",
-  invalid_address:
-    "Enter an address starting with http:// or https://, with a host and no path.",
-  invalid_code:
-    "The other VVMDM didn't accept this code. Codes last 10 minutes; show a new one there and try again.",
-  already_paired:
-    "This VVMDM already reads the VVMDM at this address, or another VVMDM already reads it. Remove that pairing on its Pairing page first.",
-  peer_limit: "This VVMDM already reads 8 VVMDMs, the most it can. Unpair one first.",
-  peer_unreachable: "Couldn't reach the other VVMDM",
-  certificate_untrusted: "The other VVMDM uses a certificate this one can't verify.",
-  fingerprint_changed: "The certificate changed again. Compare the new fingerprint.",
   image_search_unreadable:
     "The file isn't a PNG, JPEG or still WebP image or a video of at least a second, or it can't be read.",
   image_search_uninformative: "The file is too plain to search by.",
   image_search_too_long: "The video is too long: up to 3 hours.",
   image_search_too_large:
     "The file is too large: images up to 64 MB and 120 megapixels, videos up to 4 GB.",
-  mixed_nodes:
-    "Videos and groups of different VVMDMs can't be organized together. Select those of one VVMDM.",
-  tag_name_taken: ({ tagName }) =>
-    tagName === undefined
-      ? "A tag on the other VVMDM already has that name."
-      : `"${tagName}" is already a tag on the other VVMDM.`,
-  person_name_taken: "A person on this or the other VVMDM already has that name.",
-  organization_name_taken:
-    "An organization on this or the other VVMDM already has that name.",
-  provisional_person_remote:
-    "Give the person a name before adding them to videos on the other VVMDM",
 } satisfies Record<ErrorReason, ErrorEntry>;
 
 const probeErrors = {
@@ -579,7 +556,6 @@ export const en = {
       thumbnail: {
         duration: "49:10",
         watched: "Share of the video watched",
-        remote: "On studio-pc",
       },
       favoriteOff: "Add to favorites",
       favoriteOn: "Remove from favorites",
@@ -1104,14 +1080,7 @@ export const en = {
       watched: "Watched",
       noImage: "No image",
       preparing: "Preparing",
-      // `name` is the peer's host name, which guests do not receive.
-      remote: {
-        on: (name: string | undefined) =>
-          name === undefined ? "On another VVMDM" : `On ${name}`,
-        name: (name: string | undefined) => name ?? "Another VVMDM",
-      },
-      folderOff: (name: string | undefined) =>
-        name === undefined ? "Folder off" : `Folder off on ${name}`,
+      folderOff: "Folder off",
     },
   },
   library: {
@@ -1415,18 +1384,6 @@ export const en = {
           ? `${smartFolders(folderCount)} selected`
           : `${videos(videoCount)} and ${smartFolders(folderCount)} selected`,
       smartFoldersUnsupported: "Not available for smart folders",
-      mixedNodes: "Select videos from one VVMDM to do this",
-      remotePartial: {
-        changedTitle: (name: string) => `Not changed on ${name}`,
-        changed: (count: number, name: string, reason: string) =>
-          `${videos(count)} on ${name} ${count === 1 ? "wasn't" : "weren't"} changed: ${reason}. The others were saved.`,
-        changedList: "Videos not changed",
-        deletedTitle: (name: string) => `Not deleted on ${name}`,
-        deleted: (count: number, name: string, reason: string) =>
-          `${formatNumber(count)} on ${name} ${count === 1 ? "wasn't" : "weren't"} deleted: ${reason}. The others were.`,
-        deletedList: "Groups and smart folders not deleted",
-        close: "Close",
-      },
       clear: "Clear selection (Esc)",
       addTag: "Add tag",
       removeTag: "Remove tag",
@@ -3487,7 +3444,6 @@ export const en = {
       label: "Add to group",
       search: "Search or create a group",
       list: "Groups",
-      peerHeading: (name: string) => `Groups on ${name}`,
       create: (name: string) => `Create "${name}"`,
       none: "No groups yet. Type a name to create one.",
       nameTooLong: "Use a name of up to 100 characters",
@@ -3744,19 +3700,6 @@ export const en = {
       menu: "Menu",
       closeMenu: "Close menu",
     },
-    peer: {
-      networkTitle: (name: string) => `Can't reach ${name}`,
-      networkBody: "Its videos, groups and smart folders are hidden until it answers.",
-      certificateTitle: (name: string) => `${name}'s certificate changed`,
-      certificateBody: "Confirm it in Pairing to reconnect.",
-      revokedTitle: (name: string) => `Access removed by ${name}`,
-      revokedBody: "It no longer shares its library with this VVMDM.",
-      severalTitle: (count: number) => `${String(count)} VVMDMs aren't connected`,
-      severalBody: "Their videos, groups and smart folders are hidden until they answer.",
-      guestTitle: "The other library isn't available right now",
-      guestBody: "Some videos aren't shown until it is.",
-      openPairing: "Open Pairing",
-    },
     // Shared by the Settings section and the bottom-right indicator's summary.
     background: {
       switchLabel: "Pause background work",
@@ -3883,7 +3826,6 @@ export const en = {
       library: "Library",
       conversion: "Video conversion",
       network: "Network",
-      pairing: "Pairing",
       account: "Account",
       api: "API",
     },
@@ -4100,18 +4042,6 @@ export const en = {
       on: "On",
       off: "Off",
       switchFailed: (reason: string) => `Couldn't switch the folder: ${reason}`,
-      link: {
-        description: (name: string) =>
-          `Its media folders, as it lists them. A switch here changes only what this VVMDM shows; ${name} is unchanged.`,
-        list: (name: string) => `Media folders on ${name}`,
-        loading: (name: string) => `Loading the folders on ${name}`,
-        loadFailed: (name: string, reason: string) =>
-          `Couldn't load the folders on ${name}: ${reason}`,
-        empty: (name: string) => `No media folders on ${name}`,
-        emptyHint: "Folders it adds show here while it is connected.",
-        switchLabel: (path: string, name: string) =>
-          `Show videos from ${path} on ${name}`,
-      },
       usage: {
         loading: "Checking disk space",
         free: (size: string) => `${size} free`,
@@ -4185,109 +4115,6 @@ export const en = {
       addresses: "Open one of these addresses on the other device:",
       noAddresses:
         "This PC has no local network address right now. Connect it to a network and reload this page.",
-    },
-    pairing: {
-      loading: "Loading the pairing",
-      invalidAddress:
-        "Enter an address starting with http:// or https://, with a host and no path.",
-      certificateBody: (address: string) =>
-        `${address} uses a certificate this VVMDM can't verify. Compare this fingerprint with the certificate on the other side before you trust it.`,
-      loadFailed: (reason: string) => `Couldn't load the pairing: ${reason}`,
-      read: {
-        heading: "Read another VVMDM",
-        description:
-          "Enter the pairing code another VVMDM on your local network shows to browse, play and organize its library from this one. Only this VVMDM connects to it, so it needs no address of this one.",
-        limit: "This VVMDM reads 8 VVMDMs, the most it can. Unpair one to read another.",
-      },
-      readers: {
-        heading: "VVMDMs that read this one",
-        description:
-          "Show a pairing code here and enter it on the other VVMDM. It can then browse, play and organize this library; this VVMDM never connects to it.",
-        reads: (name: string) => `${name} can read and organize this VVMDM`,
-        pairedAt: (when: string) => `Paired ${when}`,
-        remove: "Remove access",
-        removeDialog: {
-          title: (name: string) => `Remove ${name}'s access?`,
-          description:
-            "It no longer sees this library. To let it read this VVMDM again, show a new code and enter it there.",
-          action: "Remove access",
-          done: (name: string) => `Removed ${name}'s access`,
-          failed: (reason: string) => `Couldn't remove the access: ${reason}`,
-        },
-      },
-      code: {
-        label: "Pairing code",
-        description: "Show a code here when another VVMDM should read this one.",
-        show: "Show pairing code",
-        hint: "Enter this code on the other VVMDM, together with an address it can reach this one at, such as",
-        expiresIn: (time: string) => `Expires in ${time}`,
-        expired: "Expired",
-        renew: "New code",
-        copy: "Copy",
-        copied: "Copied",
-        copyFailed: "Couldn't copy. Select the code and copy it yourself.",
-        failed: (reason: string) => `Couldn't make a pairing code: ${reason}`,
-      },
-      form: {
-        title: "Enter the other VVMDM's code",
-        address: "Address of the other VVMDM",
-        addressPlaceholder: "http://192.168.1.20:8080",
-        addressDescription: "http:// or https://, as you open it in a browser.",
-        code: "Its pairing code",
-        codeDescription: "The 8 characters its Pairing page shows.",
-        submit: "Pair",
-        submitting: "Pairing…",
-        invalidCode:
-          "The other VVMDM didn't accept this code. Codes last 10 minutes; show a new one there and try again.",
-        alreadyPaired:
-          "This VVMDM already reads the VVMDM at this address, or another VVMDM already reads it. Remove that pairing on its Pairing page first.",
-        peerLimit:
-          "This VVMDM already reads 8 VVMDMs, the most it can. Unpair one first.",
-        unreachable: (message: string) => `Couldn't complete the pairing: ${message}`,
-        failed: (reason: string) => `Couldn't complete the pairing: ${reason}`,
-        untrustedTitle: "Certificate not trusted",
-        trust: "Trust and pair",
-      },
-      link: {
-        description: "Its videos, groups and smart folders show in this library.",
-        version: "Version",
-        address: "Address",
-        addressDescription:
-          "Changing it keeps the pairing; the connection is retried at once.",
-        saving: "Saving…",
-        saved: "Saved.",
-        saveFailed: (reason: string) => `Couldn't change the address: ${reason}`,
-        certificateTitle: "Confirm the new certificate",
-        certificateChanged: "The certificate changed again. Compare the new fingerprint.",
-        certificateFailed: (reason: string) =>
-          `Couldn't trust the certificate: ${reason}`,
-        trust: "Trust and reconnect",
-        unpair: "Unpair",
-        remove: "Remove pairing",
-        removeFailed: (reason: string) => `Couldn't remove the pairing: ${reason}`,
-      },
-      badge: {
-        connected: "Connected",
-        unreachable: "Not connected",
-        revoked: "Access removed",
-      },
-      state: {
-        networkDetail:
-          "Its videos, groups and smart folders are hidden until it answers. Check that it is running and that the address below is right.",
-        certificateDetail:
-          "Its certificate is not the one you trusted. Confirm the new one below to reconnect.",
-        untrustedDetail: "Confirm its certificate below to connect.",
-        revokedDetail:
-          "It no longer shares its library with this VVMDM. Remove the pairing, then enter a new code from it to read it again.",
-      },
-      unpairDialog: {
-        title: (name: string) => `Stop reading ${name}?`,
-        description:
-          "This VVMDM keeps its own videos, tags, groups and smart folders and no longer shows those of the other.",
-        action: "Unpair",
-        done: (name: string) => `Unpaired from ${name}`,
-        failed: (reason: string) => `Couldn't unpair: ${reason}`,
-      },
     },
     apiTokens: {
       heading: "API tokens",
@@ -4418,8 +4245,6 @@ export const en = {
     code: errorCodes,
     reason: errorReasons,
     requestFailed: (status: number) => `Request failed (HTTP ${String(status)})`,
-    peerUnreachable: (name: string) => `Couldn't reach ${name}`,
-    onPeer: (name: string, message: string) => `On ${name}: ${message}`,
     unreachable: "Couldn't reach the server. Check that VVMDM is running and try again.",
     unexpected: "Something went wrong.",
     probe: probeErrors,

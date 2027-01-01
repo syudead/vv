@@ -15,7 +15,6 @@ import type { Video } from "../api/client";
 import { probeErrorText, t, type UiText } from "../i18n";
 import { cn } from "../lib/cn";
 import { formatDuration } from "../lib/format";
-import { isRemoteId } from "../lib/remoteId";
 import { useBackgroundPaused } from "../shell/BackgroundProvider";
 import { Button } from "../ui/shadcn/button";
 import type { PlaybackFailureKind } from "./playbackRecovery";
@@ -144,8 +143,7 @@ const stageIcons: Record<StageState, ReactNode> = {
 };
 
 export function ProcessingStages({ video }: { video: Video }) {
-  // The status is this node's, so it does not explain a paired node's stages.
-  const paused = useBackgroundPaused() && !isRemoteId(video.id);
+  const paused = useBackgroundPaused();
   return (
     <Surface>
       <div className="flex w-full max-w-sm flex-col gap-3 text-left">
@@ -229,7 +227,7 @@ function ReadFailureActions({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const { open, failure: openFailure } = useOpenFile(video.id);
-  const openable = video.location?.openable === true && !isRemoteId(video.id);
+  const openable = video.location?.openable === true;
 
   const reprobe = () => {
     setBusy(true);

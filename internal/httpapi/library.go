@@ -27,18 +27,13 @@ func (s *server) ListLibrary(w http.ResponseWriter, r *http.Request, params gen.
 		query: params.Query, sort: params.Sort,
 		seed: params.Seed, cursor: params.Cursor, limit: params.Limit, tag: params.Tag,
 		favorite: params.Favorite, person: params.Person, organization: params.Organization,
-		tagKind: params.TagKind, tagName: params.TagName, tagKindName: params.TagKindName,
-		personName: params.PersonName, organizationName: params.OrganizationName,
+		tagKind: params.TagKind,
 		conditions: conditionParams{
 			minDurationMs: params.MinDurationMs, maxDurationMs: params.MaxDurationMs,
 			addedFrom: params.AddedFrom, addedTo: params.AddedTo, watchState: params.WatchState,
 		},
 	})
 	if !ok {
-		return
-	}
-	if s.readsPeer(r.Context()) {
-		s.listMergedLibrary(w, r, query)
 		return
 	}
 
@@ -52,8 +47,7 @@ func (s *server) ListLibrary(w http.ResponseWriter, r *http.Request, params gen.
 		return
 	}
 	payload := gen.LibraryPage{
-		Items: items, Total: page.Total, PeerItems: peerItemsFor(r.Context(), page.ItemCursors),
-		EmptyReason: apiEmptyReason(page.EmptyReason),
+		Items: items, Total: page.Total, EmptyReason: apiEmptyReason(page.EmptyReason),
 	}
 	if page.NextCursor != "" {
 		next := page.NextCursor
@@ -95,12 +89,6 @@ func (s *server) libraryItems(ctx context.Context, page domain.LibraryPage) ([]g
 
 	items := make([]gen.LibraryItem, 0, len(page.Items))
 	for _, item := range page.Items {
-		if item.SmartFolder != nil {
-			// Smart-folder items contain summaries; cards are fetched separately.
-			folder := toAPISmartFolderSummary(audience, *item.SmartFolder)
-			items = append(items, gen.LibraryItem{Kind: gen.LibraryItemKindSmartFolder, SmartFolder: &folder})
-			continue
-		}
 		if item.Video != nil {
 			video := lookup.video(ctx, audience, roots, *item.Video)
 			items = append(items, gen.LibraryItem{Kind: gen.LibraryItemKindVideo, Video: &video})

@@ -7,7 +7,6 @@ import {
   emptySelection,
   isGroupSelected,
   type LibrarySelection,
-  retainVideos,
   selectedCount,
   selectedGroupOf,
   setGroup,
@@ -80,10 +79,6 @@ export function useListSelection({
     point(null);
     setSelection(emptySelection);
   }, [point]);
-  const retain = useCallback(
-    (kept: ReadonlySet<number>) => setSelection((current) => retainVideos(current, kept)),
-    [],
-  );
   useEscapeClearsSelection(selectedCount(selection) > 0, clear);
 
   const container = useRef<HTMLDivElement | null>(null);
@@ -104,7 +99,6 @@ export function useListSelection({
     /** Call with the displayed items after each render, before any press can read them. */
     show,
     clear,
-    retain,
     changeVideo,
     changeGroup,
     changeSmartFolder,

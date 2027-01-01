@@ -25,10 +25,6 @@ func (e *externalServer) ListVideos(w http.ResponseWriter, r *http.Request, para
 		return
 	}
 	query := domain.ExternalVideoQuery{Audience: domain.AudienceOwner, Limit: domain.ExternalVideoDefaultLimit}
-	if isPeerRequest(r.Context()) {
-		// The reader's folder switches for this node, never this node's own.
-		query.Audience = audienceFrom(r.Context())
-	}
 	if params.Limit != nil {
 		if *params.Limit < 1 || *params.Limit > domain.MaxLimit {
 			e.invalidRequest(w, nil, "limit must be between 1 and 200.")
@@ -38,14 +34,6 @@ func (e *externalServer) ListVideos(w http.ResponseWriter, r *http.Request, para
 	}
 	if params.Cursor != nil {
 		query.Cursor = *params.Cursor
-	}
-	slot, ok := e.peerParam(w, r, params.Peer)
-	if !ok {
-		return
-	}
-	if slot != 0 {
-		e.listPeerVideos(w, r, slot, query)
-		return
 	}
 	page, err := e.s.externalVideos.ListExternalVideos(r.Context(), query)
 	if errors.Is(err, domain.ErrInvalidCursor) {
@@ -95,13 +83,6 @@ func (e *externalServer) LookupVideo(w http.ResponseWriter, r *http.Request, par
 	}
 	if (params.ContentKey != nil && ref.ContentKey == "") || (params.Path != nil && ref.Path == "") {
 		e.invalidRequest(w, nil, "contentKey and path must not be empty.")
-		return
-	}
-	if params.Peer != nil && params.Id != nil {
-		e.invalidRequest(w, nil, "Give peer with contentKey or path only; an id already names its VVMDM.")
-		return
-	}
-	if e.lookupPeerVideo(w, r, params.Peer, ref) {
 		return
 	}
 	// Nonpositive IDs are lookup misses, producing 404.

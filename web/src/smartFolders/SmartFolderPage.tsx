@@ -42,7 +42,6 @@ import { ListPage } from "../ui/patterns/list-page";
 import { LoadMoreRow } from "../ui/patterns/load-more-row";
 import { LoadingState } from "../ui/patterns/loading-state";
 import { PageHeader } from "../ui/patterns/page-header";
-import { RemoteCountLine } from "../videoList/RemoteItemMark";
 import { Button } from "../ui/shadcn/button";
 import { TableBody } from "../ui/shadcn/table";
 import { Grid } from "../videoList/Grid";
@@ -206,7 +205,6 @@ function SmartFolderScreen({ id }: { id: number | null }) {
               onTagRemoved={refresh}
               onBundled={afterBulk}
               onCollectionsDeleted={afterBulk}
-              onRetain={selection.retain}
             />
           )
         }
@@ -398,11 +396,10 @@ function SmartFolderHeader({
             {folder.name}
           </span>
         }
-        count={
-          <RemoteCountLine itemId={folder.id}>
-            {t.groups.detail.count(folder.videoCount, formatDuration(folder.durationMs))}
-          </RemoteCountLine>
-        }
+        count={t.groups.detail.count(
+          folder.videoCount,
+          formatDuration(folder.durationMs),
+        )}
         description={
           owner &&
           settings !== undefined && (

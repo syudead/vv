@@ -56,7 +56,6 @@ describe("settingsPages", () => {
       "library",
       "conversion",
       "network",
-      "pairing",
       "account",
       "api",
     ]);

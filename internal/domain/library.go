@@ -105,17 +105,6 @@ type VideoQuery struct {
 	// Kind narrows the listing to file or virtual videos; empty means VideoKindAll.
 	Kind VideoKind
 	VideoConditions
-	// TagNames, TagKindName, PersonName and OrganizationName filter by name with the semantics of the ID
-	// filters beside them; a name no entity has matches nothing. The paired node sends its filters this way.
-	TagNames         []string
-	TagKindName      string
-	PersonName       string
-	OrganizationName string
-}
-
-// ByName reports whether q filters by any name.
-func (q VideoQuery) ByName() bool {
-	return len(q.TagNames) > 0 || q.TagKindName != "" || q.PersonName != "" || q.OrganizationName != ""
 }
 
 type VideoPage struct {
@@ -126,8 +115,6 @@ type VideoPage struct {
 	// Limit reports the effective, potentially clamped page size.
 	Limit         int
 	MissingTagIDs []int64
-	// ItemCursors holds each item's place in order, for merging with the paired node's list.
-	ItemCursors []ItemCursor
 	// EmptyReason is set only on an empty page whose emptiness has a cause the screens name.
 	EmptyReason EmptyReason
 }
@@ -135,7 +122,7 @@ type VideoPage struct {
 // EmptyReason names why a list has no item.
 type EmptyReason string
 
-// EmptyAllFoldersOff marks a library left empty because every folder this node shows is switched off.
+// EmptyAllFoldersOff marks a library left empty because every media folder is switched off.
 const EmptyAllFoldersOff EmptyReason = "all_folders_off"
 
 // LibraryEmptyReason answers EmptyAllFoldersOff for an empty page while folders exist and none is on.

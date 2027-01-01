@@ -45,24 +45,11 @@ func (e *externalServer) UpdateVideoWorkInfo(w http.ResponseWriter, r *http.Requ
 		}
 		changes = append(changes, change)
 	}
-	slot, ok := peerVideos(e, w, r, body.Items, func(item *workInfoItem) *extgen.VideoRef { return &item.Video })
-	if !ok {
-		return
-	}
-	if slot != 0 {
-		if e.peerWorkInfoItems(w, r, slot, body.Items) {
-			forwardExternal(e, w, r, externalForward{slot: slot, path: "/video-work-info", body: body}, rewriteExternalWorkInfo)
-		}
-		return
-	}
 	if e.s.workInfo == nil {
 		e.internalError(w, "Work information storage is not configured.", nil)
 		return
 	}
 
-	if !e.localWorkInfoCredits(w, r, changes) {
-		return
-	}
 	videos, err := e.s.workInfo.SetMany(r.Context(), changes)
 	if err != nil {
 		e.writeWorkInfoItemsError(w, err)

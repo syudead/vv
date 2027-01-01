@@ -137,7 +137,7 @@ export interface paths {
         };
         /**
          * List videos
-         * @description Cursor-paginated videos with locations under registered media folders, filtered by `query`, tags, people, organizations, tag kind and favorites. `total` counts all matches independently of pagination. Version bundles appear only as their effective representative: the chosen representative when visible, otherwise the visible version with the lowest ID. A query matching any version location selects the representative; tags and sorting use bundle values. Other versions remain available through `GET /api/videos/{id}`. Guests see public videos only and queries exclude tag names and synonyms. Owner-dependent filters (played/favorited sorting, `tag`, `favorite=true`, `person`, `organization`, `tagKind`) return `400 invalid_request`, except to the paired VVMDM's credential, which filters for its guests the videos it adds to a smart folder. See docs/design-docs/catalog-organization.md.
+         * @description Cursor-paginated videos with locations under registered media folders, filtered by `query`, tags, people, organizations, tag kind and favorites. `total` counts all matches independently of pagination. Version bundles appear only as their effective representative: the chosen representative when visible, otherwise the visible version with the lowest ID. A query matching any version location selects the representative; tags and sorting use bundle values. Other versions remain available through `GET /api/videos/{id}`. Guests see public videos only and queries exclude tag names and synonyms. Owner-dependent filters (played/favorited sorting, `tag`, `favorite=true`, `person`, `organization`, `tagKind`) return `400 invalid_request`. See docs/design-docs/catalog-organization.md.
          */
         get: operations["listVideos"];
         put?: never;
@@ -261,7 +261,7 @@ export interface paths {
         };
         /**
          * Return related videos
-         * @description Returns up to `limit` visible videos after `cursor`, ordered by similarity. Excludes this video, non-representative versions and members of its group. Scores combine matching fingerprint scenes (40), tags (30), title/filename words excluding digits (25), immediate directory (20) and added-time proximity (5); ties prefer newer additions, then higher IDs. See docs/design-docs/related-videos.md. Follow `nextCursor` without a total limit; resuming strictly after the returned position prevents duplicates during additions/deletions. Only the first request (without `cursor`) includes `nextId`, `prevId` and `group`. For grouped videos, the contextual group supplies playback order and a window of up to 100 members centered on this video. Read members outside that window with `listVideoGroupMembers`. On a node that reads other VVMDMs the list holds the visible videos of this node and every connected link, a remote id also opens one, and the directory clue is 0 between nodes; a link that cannot be reached is left out for the rest of the list.
+         * @description Returns up to `limit` visible videos after `cursor`, ordered by similarity. Excludes this video, non-representative versions and members of its group. Scores combine matching fingerprint scenes (40), tags (30), title/filename words excluding digits (25), immediate directory (20) and added-time proximity (5); ties prefer newer additions, then higher IDs. See docs/design-docs/related-videos.md. Follow `nextCursor` without a total limit; resuming strictly after the returned position prevents duplicates during additions/deletions. Only the first request (without `cursor`) includes `nextId`, `prevId` and `group`. For grouped videos, the contextual group supplies playback order and a window of up to 100 members centered on this video. Read members outside that window with `listVideoGroupMembers`.
          */
         get: operations["getRelatedVideos"];
         put?: never;
@@ -522,7 +522,7 @@ export interface paths {
         get?: never;
         /**
          * Save playback position
-         * @description The server determines watched state; clients send only the position. Records follow video content across moves and renames. For the peer's video (an id at or above 2^40) the position and history entry are saved on the peer, whose Progress is returned as it is.
+         * @description The server determines watched state; clients send only the position. Records follow video content across moves and renames.
          */
         put: operations["putVideoProgress"];
         post?: never;
@@ -562,7 +562,7 @@ export interface paths {
         get?: never;
         /**
          * Replace video work information
-         * @description Owner-only. Replaces saved work information; omitted, null or trimmed-empty fields clear their values, and `{}` clears all. People and organizations are referenced by ID. A peer's person or organization follows the rule of setVideoDetails. Returns the first invalid field with `field` and writes nothing. Returns Video with updated workInfo, omitted when empty. After a change commits, emits a video event for every video sharing the same user-data key.
+         * @description Owner-only. Replaces saved work information; omitted, null or trimmed-empty fields clear their values, and `{}` clears all. People and organizations are referenced by ID. Returns the first invalid field with `field` and writes nothing. Returns Video with updated workInfo, omitted when empty. After a change commits, emits a video event for every video sharing the same user-data key.
          */
         put: operations["setVideoWorkInfo"];
         post?: never;
@@ -582,7 +582,7 @@ export interface paths {
         get?: never;
         /**
          * Save display name and work information atomically
-         * @description Owner-only. Applies display-name and work-info endpoint rules in one transaction, writing neither if either fails. Validates displayName first, then WorkInfo field order, returning only the first error. Error `field` is displayName or a location within workInfo. Returns the same Video shape as GET details. For a virtual video displayName sets its title: contentVersion is required, an empty displayName returns 400 invalid_title, a deleted or merged video returns 404 video_not_found and another contentVersion returns 409 content_changed. For the peer's video a person or organization may be given by name, which the peer creates when it lacks it. For this node's video a peer's person or organization (an id at or above 2^40) is saved as this node's of the same name, created here with its image when missing; a provisional one returns 400 invalid_request with provisional_person_remote at its field, and a peer that does not answer 503 peer_unreachable.
+         * @description Owner-only. Applies display-name and work-info endpoint rules in one transaction, writing neither if either fails. Validates displayName first, then WorkInfo field order, returning only the first error. Error `field` is displayName or a location within workInfo. Returns the same Video shape as GET details. For a virtual video displayName sets its title: contentVersion is required, an empty displayName returns 400 invalid_title, a deleted or merged video returns 404 video_not_found and another contentVersion returns 409 content_changed.
          */
         put: operations["setVideoDetails"];
         post?: never;
@@ -802,7 +802,7 @@ export interface paths {
         get?: never;
         /**
          * Switch a media folder on or off
-         * @description Owner-only. A switched-off folder's videos leave this node's lists, searches, counts and folder reads; scans, watching, ingest and jobs go on, and a read by id answers them with folderOff. Writes only the switch, so path and version stay and it is allowed during a scan. Sends mediaFolders on /api/events after commit when the value changes.
+         * @description Owner-only. A switched-off folder's videos leave lists, searches, counts and folder reads; scans, watching, ingest and jobs go on, and a read by id answers them with folderOff. Writes only the switch, so path and version stay and it is allowed during a scan. Sends mediaFolders on /api/events after commit when the value changes.
          */
         put: operations["setMediaFolderEnabled"];
         post?: never;
@@ -1072,346 +1072,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/peer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Return the pairing state
-         * @description Pairing is one-directional: links are the VVMDMs this node reads, at most 8, and grant the VVMDM that reads this one, at most one; each direction is absent until paired, and they are independent, so a mutual pairing is two pairings. links are in slot order; a link's ids in the screen API are its own ids plus slot times 2^40. Owners receive each link's node id, name, address, version and waiting fingerprint, the grant's name and pairing time, and this node's identity; guests receive each link's slot, state and reason only. A link's state is its connection, held in memory: after a start it is revoked when the read node refused the link's secret, and unreachable with reason network otherwise, until a connection succeeds. Each link keeps its own open event stream to its node as the liveness signal: connected while it is open, unreachable when it fails, retried after 5 s doubling to 60 s, independently of the other links. Each reconnection compares the read node's node id (reason network when it differs); versions are never compared, and the read node's version is shown for reference only; a pinned certificate that changed stops it with reason certificate and the new fingerprint; 401 peer_unknown from the read node marks the link revoked and gives revoked.
-         */
-        get: operations["getPeer"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/links/{nodeId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Stop reading one VVMDM
-         * @description Tells the read node through its forgetPeer, best effort, then deletes that link and nothing else, which also clears a revoked state; the other links and the grant, if any, stay. A node that could not be told learns it from the 401 peer_unknown its reader's next request receives. A node id this node does not read also returns 204.
-         */
-        delete: operations["unpairPeer"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/grant": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Withdraw the reading VVMDM's access
-         * @description Deletes the grant and cancels the reading node's requests in flight; its next request receives 401 peer_unknown, after which it shows this node as revoked. The link, if any, stays. Without a grant it also returns 204.
-         */
-        delete: operations["revokePeerGrant"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/code": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Issue this node's pairing code
-         * @description Returns 8 characters valid for 10 minutes and replaces an unused code. The code is kept in memory, so a restart ends it, and the pairing that uses it consumes it. A node another VVMDM already reads returns 409 conflict with already_paired; the owner withdraws that access first.
-         */
-        post: operations["issuePairingCode"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/pair": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Read the node whose code the owner typed
-         * @description Sends the code and this node's identity to the other node's acceptPairing and stores the link in the next slot with the secret it answers; the other node stores a grant and never connects to this one, so this node needs no address of its own and no inbound reachability. An address without http or https scheme or host, or with a path, query or user, returns 400 invalid_request with invalid_address and field. A refused code returns 400 invalid_code; a node this node already reads, or whose target another node already reads, 409 already_paired; a ninth link 409 peer_limit, before the other node is called; a failed call 409 peer_unreachable; an HTTPS certificate the system roots do not verify 409 certificate_untrusted with fingerprint. Sending fingerprint again accepts a certificate with that SPKI and pins it.
-         */
-        post: operations["pairPeer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/links/{nodeId}/address": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Change a read node's address
-         * @description Keeps the link. An invalid address returns 400 invalid_request with invalid_address; a node id this node does not read, 404 not_found.
-         */
-        put: operations["updatePeerAddress"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/links/{nodeId}/certificate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Trust a read node's changed certificate
-         * @description Pins the SPKI fingerprint that getPeer shows for that link with state unreachable and reason certificate, and reconnects it at once; the next peer event reports the result. Another fingerprint, or none waiting, returns 409 conflict with fingerprint_changed and the fingerprint waiting, if any. A certificate the system roots verify is never pinned, so it needs no confirmation. A node id this node does not read, 404 not_found.
-         */
-        post: operations["confirmPeerCertificate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/links/{nodeId}/media-folders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List a read node's media folders with this node's switches
-         * @description Answers this node's snapshot of the link's media folders, in the link's id order and in the link's own ids, with the owner's switch of each and the link's state as getPeer gives it, whether or not the link is connected. The snapshot is refreshed when the link's event stream opens and on each mediaFolders the link sends: a folder the link no longer lists leaves it, and a folder whose path or version changed is replaced with its switch on. Every request this node sends to the link carries the switched-off ids in X-VV-Peer-Excluded-Folders. A node id this node does not read, 404 not_found.
-         */
-        get: operations["listPeerLinkMediaFolders"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/links/{nodeId}/media-folders/{folderId}/enabled": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Switch a read node's media folder on or off on this node
-         * @description Changes the owner's switch in this node's snapshot only; the link is never written and its own switches and other readers are not affected. Sends mediaFolders on /api/events to this node's viewers when the value changes, never to a peer-credential stream. A folder the snapshot of that link lacks, or a node id this node does not read, 404 not_found.
-         */
-        put: operations["setPeerLinkMediaFolderEnabled"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/media-folders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List this node's media folders to the reading node
-         * @description Called by the reading node with its credential, never by the screens; any other caller gets 404. Answers each media folder's id, path and version in id order, so the reader keeps its snapshot and switches; listMediaFolders stays refused to the credential.
-         */
-        get: operations["listPeerMediaFolders"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/pairings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Grant the sender read access to this node
-         * @description Called by the node that will read this one, never by the screens; the code authenticates it. Stores the grant with the sender's identity and answers the secret the sender presents from then on; this node never connects to the sender. Only a pairing that succeeded clears the code. An unknown or expired code returns 400 invalid_request with invalid_code; malformed values, or the node's own id, 400 invalid_request; a node another VVMDM already reads 409 already_paired.
-         */
-        post: operations["acceptPairing"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/handshake": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Return this node's identity to the reading node
-         * @description Requires `Authorization: VV-Peer <secret>` with the grant's credential. Anything else returns 401 unauthenticated with peer_unknown.
-         */
-        get: operations["peerHandshake"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/pairings/{nodeId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Delete the grant of a reading node that unpaired
-         * @description Called by the reading node with its credential after it removed its link. Deletes the grant when nodeId matches; a missing or different grant also returns 204.
-         */
-        delete: operations["forgetPeer"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/related": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Score this node's videos against a video of the other node
-         * @description Called by the peer with its credential, never by the screens; any other caller gets 404. Scores the visible videos of this node, except `exclude`, against `clues` with the related-video scorer and returns one page in the related order (score, then newer addedAt, then larger id) after `cursor`. The clues carry no directory: the same-directory clue counts only when `openVideoId` names this node's video that the caller's audience can see, and then from that video's representative directory, as this node's own related list does. An unknown or hidden `openVideoId` gives no folder points and no error. See docs/design-docs/related-videos.md.
-         */
-        post: operations["rankPeerRelated"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/vocabulary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Rename, merge or delete a tag, person or organization, promote a tag's synonym, or unname a person, by name
-         * @description Called by the peer with its credential, never by the screens; any other caller gets 404. Applies the change by canonical name in one transaction. A missing `name` changes nothing and returns `changed: false`; `unname` empties the person's names, its other names included; a merge skips the absent `sources`, returning them in `skipped`, and creates `into` only when a source exists. A person or organization name held by several entries names the lowest id. A `newName` another entry holds returns 409 conflict with tag_name_taken (with `tagName`), person_name_taken or organization_name_taken; a `newName` or `into` that breaks the name rule returns 400 invalid_request with the tag name or work-info reasons. Nothing changes on an error.
-         */
-        post: operations["applyPeerVocabulary"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/videos/{id}/clues": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Return the related-video clues of one video
-         * @description Called by the peer with its credential, never by the screens; any other caller gets 404. A video the request's audience cannot see, or a missing one, returns 404.
-         */
-        get: operations["getPeerRelatedClues"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/peer/rule-counts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Count this node's videos matching smart-folder rules given by name
-         * @description Called by the peer with its credential, never by the screens; any other caller gets 404. For each rule, counts the videos of this node the request's audience can see that match it as a smart folder of this node would: q with the owner's search fields, and tags, kind, person and organization by canonical name, where a name this node lacks matches no video. Returns the counts in the order of rules.
-         */
-        post: operations["countPeerRuleMatches"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/tags": {
         parameters: {
             query?: never;
@@ -1442,7 +1102,7 @@ export interface paths {
         };
         /**
          * Read one tag
-         * @description Returns the Tag that listTags gives for the same tag: names, video count, tentative state and kind. A missing tag (deleted, or merged into another tag) or a remote id (at or above 2^40) returns 404 tag_not_found.
+         * @description Returns the Tag that listTags gives for the same tag: names, video count, tentative state and kind. A missing tag (deleted, or merged into another tag) returns 404 tag_not_found.
          */
         get: operations["getTag"];
         put?: never;
@@ -1513,7 +1173,7 @@ export interface paths {
         put?: never;
         /**
          * Make a synonym of tag id its canonical name
-         * @description The synonym `name` becomes the canonical name and the old canonical name a synonym; attachments do not change and the tag becomes confirmed. A `name` breaking the tag-name rule returns 400 invalid_request with its reason; a missing tag or a remote id (at or above 2^40) returns 404 tag_not_found; a `name` that is not a synonym of id now, its canonical name included, returns 409 tag_synonym_not_found. While this node reads others, the tag of the canonical name is changed on every read VVMDM first, as renameTag is, and keeps the old canonical name as a synonym there; a read VVMDM where an earlier promote already applied is left as it is, so repeating a promote that stopped after the read VVMDMs completes it. A new name another tag there holds returns 409 tag_name_taken with `tagName` and `peer`, and a read VVMDM that is not connected returns 409 conflict with peer_unreachable. Nothing changes on an error.
+         * @description The synonym `name` becomes the canonical name and the old canonical name a synonym; attachments do not change and the tag becomes confirmed. A `name` breaking the tag-name rule returns 400 invalid_request with its reason; a missing tag returns 404 tag_not_found; a `name` that is not a synonym of id now, its canonical name included, returns 409 tag_synonym_not_found. Nothing changes on an error.
          */
         post: operations["promoteTagSynonym"];
         delete?: never;
@@ -1533,7 +1193,7 @@ export interface paths {
         put?: never;
         /**
          * Move a synonym of tag id to another tag
-         * @description The synonym `name` leaves tag id and becomes a synonym of `targetId`, which becomes confirmed; explicit attachments and the tentative state of id do not change, and videos under a folder of that name follow the name. Applies to this node only. A `name` breaking the tag-name rule, or `targetId` equal to id (move_same_tag), returns 400 invalid_request; a missing or remote id or `targetId` returns 404 tag_not_found; a `name` that is not a synonym of id now returns 409 tag_synonym_not_found. Nothing changes on an error.
+         * @description The synonym `name` leaves tag id and becomes a synonym of `targetId`, which becomes confirmed; explicit attachments and the tentative state of id do not change, and videos under a folder of that name follow the name. A `name` breaking the tag-name rule, or `targetId` equal to id (move_same_tag), returns 400 invalid_request; a missing id or `targetId` returns 404 tag_not_found; a `name` that is not a synonym of id now returns 409 tag_synonym_not_found. Nothing changes on an error.
          */
         post: operations["moveTagSynonym"];
         delete?: never;
@@ -1553,7 +1213,7 @@ export interface paths {
         put?: never;
         /**
          * Detach a synonym of tag id into a new tag
-         * @description Removes the synonym `name` from tag id and creates a confirmed tag with it as the canonical name, no kind and no explicit attachments; videos under a folder of that name follow the name. Applies to this node only. A `name` breaking the tag-name rule returns 400 invalid_request; a missing or remote id returns 404 tag_not_found; a `name` that is not a synonym of id now returns 409 tag_synonym_not_found. Nothing changes on an error.
+         * @description Removes the synonym `name` from tag id and creates a confirmed tag with it as the canonical name, no kind and no explicit attachments; videos under a folder of that name follow the name. A `name` breaking the tag-name rule returns 400 invalid_request; a missing id returns 404 tag_not_found; a `name` that is not a synonym of id now returns 409 tag_synonym_not_found. Nothing changes on an error.
          */
         post: operations["detachTagSynonym"];
         delete?: never;
@@ -1675,7 +1335,7 @@ export interface paths {
         };
         /**
          * Count the tags left to tidy
-         * @description Owner-only. Counts the whole vocabulary's tentative tags, tags without a kind and tags with zero videos; each equals the total listTags gives for tentative=true, kind=none or unused=true alone. While this node reads others, the counts are over every node's tags joined by name, as listTags joins them, reading each link's tags once.
+         * @description Owner-only. Counts the whole vocabulary's tentative tags, tags without a kind and tags with zero videos; each equals the total listTags gives for tentative=true, kind=none or unused=true alone.
          */
         get: operations["getTagTallies"];
         put?: never;
@@ -1985,7 +1645,7 @@ export interface paths {
         put?: never;
         /**
          * Add or remove a video tag
-         * @description Applies action (add/remove) and tag to videoIds plus the current member videos of smartFolderIds, for single-video and bulk callers. Removal requires tag.id; name returns 400. Addition by name resolves synonyms and creates a missing tag. The union must hold 1–20,000 distinct videos after smart folders are resolved, or the request returns 400 too_many_videos without changes; all changes are atomic. Ids at or above 2^40 name read VVMDMs' videos and smart folders by their slot: the request splits by node, applies the local part first in one transaction and then each link's part in one forwarded request in slot order; a local smart folder adds every connected link's videos matching its rule, and a link's smart folder adds this node's. The limit counts every node's resolved videos together. Tags go to each link by name, created there when missing; applied counts every node and remote sums the links' parts, with the video ids of the links that failed.
+         * @description Applies action (add/remove) and tag to videoIds plus the current member videos of smartFolderIds, for single-video and bulk callers. Removal requires tag.id; name returns 400. Addition by name resolves synonyms and creates a missing tag. The union must hold 1–20,000 distinct videos after smart folders are resolved, or the request returns 400 too_many_videos without changes; all changes are atomic.
          */
         post: operations["updateVideoTags"];
         delete?: never;
@@ -2005,7 +1665,7 @@ export interface paths {
         put?: never;
         /**
          * Summarize tags on selected videos
-         * @description Summarizes videoIds plus the current member videos of smartFolderIds, under the same 1–20,000 distinct-video limit as updateVideoTags. total counts those videos currently in the library; each tag's count counts assignments among them. count < total indicates partial assignment. items includes tags assigned to at least one video, in natural name order. Ids at or above 2^40 name the paired VVMDM's videos and smart folders: the request splits by node and reads each node's summary, and a smart folder of either node adds the other node's videos matching its rule. The limit counts both nodes' resolved videos together. Counts merge by tag name; when the peer does not answer, the summary covers this node's videos only.
+         * @description Summarizes videoIds plus the current member videos of smartFolderIds, under the same 1–20,000 distinct-video limit as updateVideoTags. total counts those videos currently in the library; each tag's count counts assignments among them. count < total indicates partial assignment. items includes tags assigned to at least one video, in natural name order.
          */
         post: operations["summarizeVideoTags"];
         delete?: never;
@@ -2024,7 +1684,7 @@ export interface paths {
         get?: never;
         /**
          * Change video visibility
-         * @description Sets public atomically on videoIds plus the current member videos of smartFolderIds, for single-video and bulk callers. The union must hold 1–20,000 distinct videos after smart folders are resolved, or the request returns 400 too_many_videos without changes. Already-matching videos count as applied. Active guest streams are terminated when their video becomes private. Ids at or above 2^40 name the paired VVMDM's videos and smart folders: the request splits by node, applies the local part first in one transaction and then the peer's part in one forwarded request, and a smart folder of either node adds the other node's videos matching its rule. The limit counts both nodes' resolved videos together. applied counts both nodes and remote reports the peer's part, with the peer's video ids that were not changed when it failed.
+         * @description Sets public atomically on videoIds plus the current member videos of smartFolderIds, for single-video and bulk callers. The union must hold 1–20,000 distinct videos after smart folders are resolved, or the request returns 400 too_many_videos without changes. Already-matching videos count as applied. Active guest streams are terminated when their video becomes private.
          */
         put: operations["updateVideoVisibility"];
         post?: never;
@@ -2045,7 +1705,7 @@ export interface paths {
         put?: never;
         /**
          * Summarize the editable values of selected videos
-         * @description Owner-only. Summarizes videoIds plus the current member videos of smartFolderIds, under the same 1–20,000 distinct-video limit as updateVideoTags, for the bulk editor. total counts the resolved videos in the library, counting videos that share a user-data key once; every other count is out of total, so count < total means only some videos have the value. tags is updateVideoTags' summary; people and organizations are in role order, then natural name order; dates lists each kind at least one video has. Ids at or above 2^40 name the paired VVMDM's videos and smart folders: the request splits by node and reads each node's summary, and a smart folder of either node adds the other node's videos matching its rule. The limit counts both nodes' resolved videos together. Counts merge by the name of the tag, person or organization, a provisional person staying apart; when the peer does not answer, the summary covers this node's videos only.
+         * @description Owner-only. Summarizes videoIds plus the current member videos of smartFolderIds, under the same 1–20,000 distinct-video limit as updateVideoTags, for the bulk editor. total counts the resolved videos in the library, counting videos that share a user-data key once; every other count is out of total, so count < total means only some videos have the value. tags is updateVideoTags' summary; people and organizations are in role order, then natural name order; dates lists each kind at least one video has.
          */
         post: operations["summarizeVideoEdits"];
         delete?: never;
@@ -2065,7 +1725,7 @@ export interface paths {
         put?: never;
         /**
          * Apply one bulk edit to selected videos
-         * @description Owner-only. Applies every present part to videoIds plus the current member videos of smartFolderIds, under the same 1–20,000 distinct-video limit as updateVideoTags, in one transaction; videos sharing a user-data key change together. tags.add attaches by ID or by name (resolving synonyms and creating a missing tag), tags.remove detaches manual attachments by ID; credits follows VideoCreditEdit; dates sets each listed kind, null clearing it; public sets visibility and ends guest streams of videos made private. Other values stay as they are. A request without any change returns 400 invalid_request. Errors write nothing: a missing tag returns 404 tag_not_found, a missing credit 404 person_not_found or organization_not_found, and an invalid value 400 with `field` at its location in the request, such as credits[0].ids[1] or dates[0].date. Emits the same events and activity as the single-part endpoints. Ids at or above 2^40 name the paired VVMDM's videos and smart folders: the request splits by node, applies the local part first in one transaction and then the peer's part in one forwarded request, and a smart folder of either node adds the other node's videos matching its rule. The limit counts both nodes' resolved videos together. Tags, people and organizations go to the other node by name, created there when missing; a provisional person, which has no name, with a target on the other node returns 400 invalid_request with provisional_person_remote at its field. applied counts both nodes and remote reports the peer's part, with the peer's video ids that were not changed when it failed. See docs/design-docs/bulk-editing.md.
+         * @description Owner-only. Applies every present part to videoIds plus the current member videos of smartFolderIds, under the same 1–20,000 distinct-video limit as updateVideoTags, in one transaction; videos sharing a user-data key change together. tags.add attaches by ID or by name (resolving synonyms and creating a missing tag), tags.remove detaches manual attachments by ID; credits follows VideoCreditEdit; dates sets each listed kind, null clearing it; public sets visibility and ends guest streams of videos made private. Other values stay as they are. A request without any change returns 400 invalid_request. Errors write nothing: a missing tag returns 404 tag_not_found, a missing credit 404 person_not_found or organization_not_found, and an invalid value 400 with `field` at its location in the request, such as credits[0].ids[1] or dates[0].date. Emits the same events and activity as the single-part endpoints. See docs/design-docs/bulk-editing.md.
          */
         post: operations["applyVideoEdits"];
         delete?: never;
@@ -2085,7 +1745,7 @@ export interface paths {
         put?: never;
         /**
          * Dissolve groups and delete smart folders in bulk
-         * @description Owner-only. Dissolves groupIds as dissolveGroup does and deletes smartFolderIds with their descendants as deleteSmartFolder does, in one transaction; videos are never deleted. Requires 1–20,000 distinct IDs across the arrays or returns 400 too_many_videos without changes. Missing groups and smart folders are ignored. Emits the same group and smart-folder change events as the single operations. Ids at or above 2^40 name the paired VVMDM's collections: the local ids are applied first in one transaction, then the peer's in one forwarded request; the counts cover both nodes, and remote reports the peer's part, with the peer's ids that were not removed when it failed.
+         * @description Owner-only. Dissolves groupIds as dissolveGroup does and deletes smartFolderIds with their descendants as deleteSmartFolder does, in one transaction; videos are never deleted. Requires 1–20,000 distinct IDs across the arrays or returns 400 too_many_videos without changes. Missing groups and smart folders are ignored. Emits the same group and smart-folder change events as the single operations.
          */
         post: operations["deleteCollections"];
         delete?: never;
@@ -2104,7 +1764,7 @@ export interface paths {
         get?: never;
         /**
          * Set or clear favorites on videos and groups
-         * @description Owner-only. Sets favorite on videoIds, groupIds, smartFolderIds and personIds. Requires 1–20,000 distinct IDs across the arrays or returns 400 too_many_videos without changes. Missing people, smart folders, groups and videos outside the library are ignored. Unchanged items count, and setting an existing favorite preserves its timestamp. Favoriting a group does not favorite members; group favorites disappear on dissolution. Changes are atomic. A request that names a video, group or smart folder emits the `smartFolder` event for every folder, because a folder rule can read favorites; a request naming only people emits no event. Ids at or above 2^40 name read VVMDMs' entities by their slot: each link's part is sent first as one request in its own ids, in slot order, then this node's part is applied, and the applied counts are the sums. While a link the ids name is not connected nothing changes on any node and 503 service_unavailable with peer_unreachable is returned; when a link refuses, its error is returned and this node is unchanged, while the links before it stay changed; when a link gives no answer, this node is unchanged, 503 peer_unreachable is returned, and that link's write committed or did not.
+         * @description Owner-only. Sets favorite on videoIds, groupIds, smartFolderIds and personIds. Requires 1–20,000 distinct IDs across the arrays or returns 400 too_many_videos without changes. Missing people, smart folders, groups and videos outside the library are ignored. Unchanged items count, and setting an existing favorite preserves its timestamp. Favoriting a group does not favorite members; group favorites disappear on dissolution. Changes are atomic. A request that names a video, group or smart folder emits the `smartFolder` event for every folder, because a folder rule can read favorites; a request naming only people emits no event.
          */
         put: operations["updateFavorites"];
         post?: never;
@@ -2235,14 +1895,14 @@ export interface paths {
         };
         /**
          * List watch history, newest first
-         * @description Owner-only. Orders by playback start descending, then ID descending. Includes video only when its content currently exists in the library with an accessible location, including non-representative versions. watch, query and date are ANDed before pagination. Invalid cursor returns 400 invalid_cursor. Invalid limit/watch/date/tz, query over 100 characters or date without tz returns 400 invalid_request. While this node reads other VVMDMs, the entries of this node and every link are merged newest first by playedAt, this node's first on equal times and then the links in slot order, and nextCursor holds each node's cursor; a link's entry ids and video ids carry its offset, and its videos keep that link's progress and favorite. A link that is not connected when the list starts, or fails, is left out for the rest of the list. A peer that does not answer is left out for the rest of the listing.
+         * @description Owner-only. Orders by playback start descending, then ID descending. Includes video only when its content currently exists in the library with an accessible location, including non-representative versions. watch, query and date are ANDed before pagination. Invalid cursor returns 400 invalid_cursor. Invalid limit/watch/date/tz, query over 100 characters or date without tz returns 400 invalid_request.
          */
         get: operations["listWatchHistory"];
         put?: never;
         post?: never;
         /**
          * Clear all watch history
-         * @description Owner-only; returns 204 even when empty. Preserves playback position, watched state and last-played time; emits no events. While paired, the peer's history is cleared first, then this node's: while the peer is not connected neither changes and 503 service_unavailable with peer_unreachable is returned; when the peer gives no answer, this node's history is unchanged, 503 peer_unreachable is returned, and the peer's clear committed or did not.
+         * @description Owner-only; returns 204 even when empty. Preserves playback position, watched state and last-played time; emits no events.
          */
         delete: operations["clearWatchHistory"];
         options?: never;
@@ -2259,7 +1919,7 @@ export interface paths {
         };
         /**
          * List days with watch history, newest first
-         * @description Owner-only. Returns YYYY-MM-DD dates in tz with entries matching watch and query; dates or their months can be passed to the list date filter. Missing/unknown tz, invalid watch or query over 100 characters returns 400 invalid_request. While this node reads other VVMDMs, returns the union of the dates of this node and every connected link, leaving out a link that does not answer.
+         * @description Owner-only. Returns YYYY-MM-DD dates in tz with entries matching watch and query; dates or their months can be passed to the list date filter. Missing/unknown tz, invalid watch or query over 100 characters returns 400 invalid_request.
          */
         get: operations["listWatchHistoryDates"];
         put?: never;
@@ -2282,7 +1942,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a watch-history entry
-         * @description Owner-only. Missing entry returns 404 not_found. Preserves playback position, watched state and last-played time; emits no events. An id at or above 2^40 deletes the peer's entry: while the peer is not connected nothing changes and 503 service_unavailable with peer_unreachable is returned.
+         * @description Owner-only. Missing entry returns 404 not_found. Preserves playback position, watched state and last-played time; emits no events.
          */
         delete: operations["deleteWatchHistoryEntry"];
         options?: never;
@@ -2321,7 +1981,7 @@ export interface paths {
         put?: never;
         /**
          * Bundle videos as versions of the same video
-         * @description Owner-only. Bundles videoIds using representativeId as the listed representative and source of bundle tags, progress and visibility. Existing bundles expand to all members. Counts distinct input IDs: fewer than two returns 400 too_few_videos; over 20,000 returns too_many_videos; unselected representative returns representative_not_selected. Missing videos or videos without registered-folder locations return 404 video_not_found; a virtual video returns 409 virtual_video. Errors change nothing. Emits video events for all members after commit. Ids at or above 2^40 name the paired VVMDM's videos and groups: when every id does, the request is forwarded to the peer and its answer's ids carry 2^40; ids of both nodes return 400 invalid_request with mixed_nodes.
+         * @description Owner-only. Bundles videoIds using representativeId as the listed representative and source of bundle tags, progress and visibility. Existing bundles expand to all members. Counts distinct input IDs: fewer than two returns 400 too_few_videos; over 20,000 returns too_many_videos; unselected representative returns representative_not_selected. Missing videos or videos without registered-folder locations return 404 video_not_found; a virtual video returns 409 virtual_video. Errors change nothing. Emits video events for all members after commit.
          */
         post: operations["bundleVideos"];
         delete?: never;
@@ -2576,13 +2236,13 @@ export interface paths {
         };
         /**
          * List visible groups by name
-         * @description Add-to-group picker: returns visible groups at any depth, in natural name order then ID, up to limit after cursor. Trimmed q is a case-insensitive name substring; empty q selects all. Values follow getGroup and guest values use public videos only. Excludes groups without visible videos. Invalid cursor returns 400 invalid_cursor; invalid limit returns 400 invalid_request. With node=peer the request is forwarded to the paired VVMDM, whose nextCursor is passed through and whose group and video ids carry 2^40; while the peer is not connected it returns 503 service_unavailable with peer_unreachable.
+         * @description Add-to-group picker: returns visible groups at any depth, in natural name order then ID, up to limit after cursor. Trimmed q is a case-insensitive name substring; empty q selects all. Values follow getGroup and guest values use public videos only. Excludes groups without visible videos. Invalid cursor returns 400 invalid_cursor; invalid limit returns 400 invalid_request.
          */
         get: operations["listGroups"];
         put?: never;
         /**
          * Create a group from videos and groups
-         * @description Owner-only. Trimmed name must contain 1–100 code points; duplicate names are allowed. Adds videoIds then groupIds in request order. Empty/oversized name or no members returns 400 invalid_request. Any missing video/group returns 404 group_target_not_found without creating anything. Ids at or above 2^40 name the paired VVMDM's videos and groups: when every id does, the request is forwarded to the peer and its answer's ids carry 2^40; ids of both nodes return 400 invalid_request with mixed_nodes.
+         * @description Owner-only. Trimmed name must contain 1–100 code points; duplicate names are allowed. Adds videoIds then groupIds in request order. Empty/oversized name or no members returns 400 invalid_request. Any missing video/group returns 404 group_target_not_found without creating anything.
          */
         post: operations["createGroup"];
         delete?: never;
@@ -2634,7 +2294,7 @@ export interface paths {
         put?: never;
         /**
          * Append videos and groups to a group
-         * @description Owner-only. Appends videoIds then groupIds in request order, skipping existing items. Empty input returns 400 invalid_request. Missing targets return 404 group_target_not_found; adding self or an ancestor returns 409 group_cycle. These errors add nothing. Missing destination returns 404 not_found. Ids at or above 2^40 name the paired VVMDM's videos and groups: when every id does, the request is forwarded to the peer and its answer's ids carry 2^40; ids of both nodes return 400 invalid_request with mixed_nodes.
+         * @description Owner-only. Appends videoIds then groupIds in request order, skipping existing items. Empty input returns 400 invalid_request. Missing targets return 404 group_target_not_found; adding self or an ancestor returns 409 group_cycle. These errors add nothing. Missing destination returns 404 not_found.
          */
         post: operations["addGroupItems"];
         delete?: never;
@@ -2806,7 +2466,7 @@ export interface paths {
         put?: never;
         /**
          * Reorder group items together and return an undo token
-         * @description Owner-only. Atomically moves itemIds in display order immediately after after in groupId, or to the start when omitted. Returns undoToken. Empty itemIds or after within itemIds returns 400 invalid_request. Missing group/items/after or items outside the group return 404 group_target_not_found without writing. Ids at or above 2^40 name the paired VVMDM's videos and groups: when every id does, the request is forwarded to the peer and its answer's ids carry 2^40; ids of both nodes return 400 invalid_request with mixed_nodes.
+         * @description Owner-only. Atomically moves itemIds in display order immediately after after in groupId, or to the start when omitted. Returns undoToken. Empty itemIds or after within itemIds returns 400 invalid_request. Missing group/items/after or items outside the group return 404 group_target_not_found without writing.
          */
         post: operations["organizeReorder"];
         delete?: never;
@@ -2826,7 +2486,7 @@ export interface paths {
         put?: never;
         /**
          * Create a group from dragged videos and the drop target
-         * @description Owner-only. Names the new group from the first 100 characters of target's title, adding target then items in display order. When from is supplied, the new group replaces target there and removes target/items from from. Atomic; returns groupId and undoToken. Empty items or group items return 400 invalid_request. Missing videos/from or videos outside from return 404 group_target_not_found without writing. Ids at or above 2^40 name the paired VVMDM's videos and groups: when every id does, the request is forwarded to the peer and its answer's ids carry 2^40; ids of both nodes return 400 invalid_request with mixed_nodes.
+         * @description Owner-only. Names the new group from the first 100 characters of target's title, adding target then items in display order. When from is supplied, the new group replaces target there and removes target/items from from. Atomic; returns groupId and undoToken. Empty items or group items return 400 invalid_request. Missing videos/from or videos outside from return 404 group_target_not_found without writing.
          */
         post: operations["organizeGroup"];
         delete?: never;
@@ -2846,7 +2506,7 @@ export interface paths {
         put?: never;
         /**
          * Move cards into, between or out of groups and return an undo token
-         * @description Owner-only. Appends items to to in display order, skipping duplicates, and removes them from optional from. Omitted to means removal only (drop on library). Records exclusions for removed folder-derived members and dissolves an emptied from group. Atomic; returns undoToken. Missing or identical from/to returns 400 invalid_request. Missing groups/cards or cards outside from returns 404 group_target_not_found. Moving to self/descendant returns 409 group_cycle. Errors write nothing. Ids at or above 2^40 name the paired VVMDM's videos and groups: when every id does, the request is forwarded to the peer and its answer's ids carry 2^40; ids of both nodes return 400 invalid_request with mixed_nodes.
+         * @description Owner-only. Appends items to to in display order, skipping duplicates, and removes them from optional from. Omitted to means removal only (drop on library). Records exclusions for removed folder-derived members and dissolves an emptied from group. Atomic; returns undoToken. Missing or identical from/to returns 400 invalid_request. Missing groups/cards or cards outside from returns 404 group_target_not_found. Moving to self/descendant returns 409 group_cycle. Errors write nothing.
          */
         post: operations["organizeMove"];
         delete?: never;
@@ -2866,7 +2526,7 @@ export interface paths {
         put?: never;
         /**
          * Merge dragged groups and return an undo token
-         * @description Owner-only. Processes items in display order: merges groups into into and appends videos, skipping duplicates. Merging X appends its items, carries its favorite, replaces playlist/parent items at X's position with into, then deletes X. If the parent already contains into or into is the parent/ancestor, removes X's item instead. Optional from removes dragged cards in the same transaction without replacing group items with into; folder-derived members get exclusions. Atomic; returns undoToken. No group items returns 400 invalid_request; missing targets/from/cards or cards outside from returns 404 group_target_not_found; merging self/ancestor returns 409 group_cycle. Errors write nothing. Ids at or above 2^40 name the paired VVMDM's videos and groups: when every id does, the request is forwarded to the peer and its answer's ids carry 2^40; ids of both nodes return 400 invalid_request with mixed_nodes.
+         * @description Owner-only. Processes items in display order: merges groups into into and appends videos, skipping duplicates. Merging X appends its items, carries its favorite, replaces playlist/parent items at X's position with into, then deletes X. If the parent already contains into or into is the parent/ancestor, removes X's item instead. Optional from removes dragged cards in the same transaction without replacing group items with into; folder-derived members get exclusions. Atomic; returns undoToken. No group items returns 400 invalid_request; missing targets/from/cards or cards outside from returns 404 group_target_not_found; merging self/ancestor returns 409 group_cycle. Errors write nothing.
          */
         post: operations["organizeMerge"];
         delete?: never;
@@ -2886,7 +2546,7 @@ export interface paths {
         put?: never;
         /**
          * Bundle dragged videos with the drop target as representative
-         * @description Owner-only. Bundles videoIds with target as representative, expanding existing bundles to all members. Uses video-bundles rules atomically and returns undoToken. No video besides target returns 400 invalid_request; over 20 videos after expansion returns 400 too_many_videos; videos absent from the library return 404 group_target_not_found; a virtual video returns 409 virtual_video. Errors write nothing. Ids at or above 2^40 name the paired VVMDM's videos and groups: when every id does, the request is forwarded to the peer and its answer's ids carry 2^40; ids of both nodes return 400 invalid_request with mixed_nodes.
+         * @description Owner-only. Bundles videoIds with target as representative, expanding existing bundles to all members. Uses video-bundles rules atomically and returns undoToken. No video besides target returns 400 invalid_request; over 20 videos after expansion returns 400 too_many_videos; videos absent from the library return 404 group_target_not_found; a virtual video returns 409 virtual_video. Errors write nothing.
          */
         post: operations["organizeBundle"];
         delete?: never;
@@ -2906,7 +2566,7 @@ export interface paths {
         put?: never;
         /**
          * Undo a drag operation
-         * @description Owner-only. Restores the state before token's operation. Changed rows since the operation return 409 undo_conflict without writing. Missing, consumed or over-ten-minute-old tokens return 410 undo_expired. Single-use. A token from a forwarded operation is undone on the paired VVMDM.
+         * @description Owner-only. Restores the state before token's operation. Changed rows since the operation return 409 undo_conflict without writing. Missing, consumed or over-ten-minute-old tokens return 410 undo_expired. Single-use.
          */
         post: operations["organizeUndo"];
         delete?: never;
@@ -3024,7 +2684,7 @@ export interface paths {
         };
         /**
          * Stream import and video changes through Server-Sent Events
-         * @description Sends changes only, except connection-keeping comments. scan carries Scan when scanning, job results or current work change; video carries VideoChanged for detail refetch; group carries GroupChanged IDs for the changed group and ancestors; smartFolder carries SmartFolderChanged IDs for edited folders, descendants and parent, or all folders when matching may change (tags, people, organizations, favorites, watch state, library videos, bundles or groups). onboarding carries an empty object to owners when setup progress changes; refetch GET /api/onboarding. candidates and activity carry empty objects after committed changes; refetch their lists/counts. peer carries PeerState in the audience's shape (as getPeer returns it) on every change of any link's state or of the grant, and once on connection. Each link's video, group and smartFolder events are forwarded with that link's ids plus its slot times 2^40. Sends one current scan on connection when available, but does not replay missed video/group/smartFolder/candidates/activity/onboarding/tags events. mediaFolders carries an empty object after a media folder is added, replaced, deleted or switched on or off; refetch the media folders and reload open lists. It is also sent when one of a link's folders is switched, and when a link sends mediaFolders, which first refreshes this node's snapshot of that link's folders. A peer-credential stream receives it only for an added, replaced or deleted folder of this node, never for a switch or a link's mediaFolders. tags carries an empty object to owners after a committed change to the rows of the tag list (tag names, synonyms, kinds, tentative state, creation, deletion, merges and video attachments, including automatic tagging), coalesced like candidates; a scan's folder-derived count changes do not send it, and a link's tags events are not forwarded (the link's changes arrive through peer); refetch the loaded rows. background carries an empty object to owners when the background work pause switch, the running work or a remaining count changes, at most once a second with one trailing event for changes within that second; refetch GET /api/background. Guests receive only group, smartFolder, mediaFolders and peer; scan, video, onboarding, candidates, activity, tags and background are owner-only; a peer-credential stream receives no tags.
+         * @description Sends changes only, except connection-keeping comments. scan carries Scan when scanning, job results or current work change; video carries VideoChanged for detail refetch; group carries GroupChanged IDs for the changed group and ancestors; smartFolder carries SmartFolderChanged IDs for edited folders, descendants and parent, or all folders when matching may change (tags, people, organizations, favorites, watch state, library videos, bundles or groups). onboarding carries an empty object to owners when setup progress changes; refetch GET /api/onboarding. candidates and activity carry empty objects after committed changes; refetch their lists/counts. Sends one current scan on connection when available, but does not replay missed video/group/smartFolder/candidates/activity/onboarding/tags events. mediaFolders carries an empty object after a media folder is added, replaced, deleted or switched on or off; refetch the media folders and reload open lists. tags carries an empty object to owners after a committed change to the rows of the tag list (tag names, synonyms, kinds, tentative state, creation, deletion, merges and video attachments, including automatic tagging), coalesced like candidates; a scan's folder-derived count changes do not send it; refetch the loaded rows. background carries an empty object to owners when the background work pause switch, the running work or a remaining count changes, at most once a second with one trailing event for changes within that second; refetch GET /api/background. Guests receive only group, smartFolder and mediaFolders; scan, video, onboarding, candidates, activity, tags and background are owner-only.
          */
         get: operations["streamEvents"];
         put?: never;
@@ -3100,7 +2760,7 @@ export interface components {
             path: string;
             /** Format: int64 */
             version: number;
-            /** @description False while the folder is switched off: its videos are left out of this node's lists, searches and counts. */
+            /** @description False while the folder is switched off: its videos are left out of lists, searches and counts. */
             enabled: boolean;
             /** Format: date-time */
             createdAt: string;
@@ -3752,12 +3412,10 @@ export interface components {
             /** @description Ordered by (source, value). */
             externalIds: components["schemas"]["ExternalId"][];
         };
-        /** @description Write reference to one person or organization: id, or name alone in work information saved for the peer's video (an id at or above 2^40), which the peer resolves by name and creates when it lacks it. A name in any other save, or both or neither, returns 400 invalid_request. */
+        /** @description Write reference to one person or organization. */
         CreditIdRef: {
             /** Format: int64 */
-            id?: number;
-            /** @description A person or organization the peer may lack, so this node creates nothing for the peer's video. */
-            name?: string;
+            id: number;
         };
         WorkPersonInput: {
             role: components["schemas"]["WorkPersonRole"];
@@ -4017,7 +3675,6 @@ export interface components {
             tag: components["schemas"]["TagRef"];
             /** @description Number of resolved videos (videoIds plus smart-folder members) currently in the library. */
             applied: number;
-            remote?: components["schemas"]["RemoteSelectionResult"];
         };
         VideoVisibilityRequest: {
             /** @description Video IDs to change. May be empty when smartFolderIds is not. */
@@ -4038,15 +3695,6 @@ export interface components {
             dissolvedGroups: number;
             /** @description Distinct requested smart folders that existed and were deleted, including ones removed as descendants of another requested folder; unrequested descendants are not counted. */
             deletedSmartFolders: number;
-            remote?: components["schemas"]["RemoteSelectionResult"];
-        };
-        /** @description The read VVMDMs' part of an operation over a selection, present when the operation had a part there: ids at or above 2^40, or videos of a read VVMDM matching a smart folder. The local part is applied first, then each link's part in slot order; a part that is applied stays applied when a later one fails. */
-        RemoteSelectionResult: {
-            /** @description Videos or collections changed on the read VVMDMs, summed. */
-            applied: number;
-            /** @description Requested ids of the read VVMDMs that were not changed, in their remote ids; for collections, the group and smart-folder ids. Empty on success. */
-            failedVideoIds: number[];
-            reason?: components["schemas"]["ErrorReason"];
         };
         FavoritesRequest: {
             /** @description Video IDs whose favorite state changes. */
@@ -4179,7 +3827,6 @@ export interface components {
             applied: number;
             /** @description The tags of tags.add as resolved, in request order without repeats. */
             tags: components["schemas"]["TagRef"][];
-            remote?: components["schemas"]["RemoteSelectionResult"];
         };
         VideoEditSummary: {
             total: number;
@@ -4222,7 +3869,6 @@ export interface components {
         VideoVisibilityResponse: {
             /** @description Number of resolved videos (videoIds plus smart-folder members) currently in the library, including videos already in the requested state. */
             applied: number;
-            remote?: components["schemas"]["RemoteSelectionResult"];
         };
         VideoTagsSummaryRequest: {
             /** @description Video IDs to summarize. May be empty when smartFolderIds is not. */
@@ -4271,8 +3917,6 @@ export interface components {
             nextCursor?: string;
             /** @description Missing IDs from tag; omitted when none. */
             missingTagIds?: number[];
-            /** @description Per-item cursors, one per item in order; only in answers to the paired VVMDM's peer credential. */
-            peerItems?: components["schemas"]["PeerListItem"][];
             emptyReason?: components["schemas"]["EmptyReason"];
         };
         LibraryPage: {
@@ -4283,29 +3927,19 @@ export interface components {
             nextCursor?: string;
             /** @description Missing IDs from tag; omitted when none. */
             missingTagIds?: number[];
-            /** @description Per-item cursors, one per item in order; only in answers to the paired VVMDM's peer credential. */
-            peerItems?: components["schemas"]["PeerListItem"][];
             emptyReason?: components["schemas"]["EmptyReason"];
         };
         /**
-         * @description Why a page has no item, set only on an empty page whose cause the screens name: all_folders_off when media folders exist and every one is switched off. Omitted otherwise, and in answers to a request whose folder scope is explicit.
+         * @description Why a page has no item, set only on an empty page whose cause the screens name: all_folders_off when media folders exist and every one is switched off. Omitted otherwise.
          * @enum {string}
          */
         EmptyReason: "all_folders_off";
-        /** @description One listed item's place for merging lists of two paired VVMDMs. */
-        PeerListItem: {
-            /** @description Cursor that continues the list after this item. */
-            cursor: string;
-            /** @description The item's value under the request's sort as the cursor encodes it; null sorts last. */
-            sortValue: string | null;
-        };
-        /** @description One library item containing exactly one of video, group or smartFolder according to kind. GET /api/library no longer returns a smartFolder item; the kind remains only for compatibility with paired nodes on older releases, whose folder-led first page the merged list leaves out. */
+        /** @description One library item containing exactly one of video or group according to kind. */
         LibraryItem: {
             /** @enum {string} */
-            kind: "video" | "group" | "smartFolder";
+            kind: "video" | "group";
             video?: components["schemas"]["Video"];
             group?: components["schemas"]["LibraryGroup"];
-            smartFolder?: components["schemas"]["SmartFolderSummary"];
         };
         /** @description Group values aggregate visible descendant videos in playback order: depth-first through subgroups, deduplicating by first occurrence. Address groups by id; guest responses omit watchedCount, watchState, lastPlayedAt and favorite, and return empty tags. */
         LibraryGroup: {
@@ -4657,7 +4291,6 @@ export interface components {
             /** @description Whether the owner favorited the folder; owner responses only. */
             favorite?: boolean;
             conditions?: components["schemas"]["SmartFolderConditions"];
-            peerRule?: components["schemas"]["PeerSmartRule"];
         };
         /** @description The duration, added-day and watch-state fields of the folder's own rule, for the card's condition chips. listSmartFolderCards owner responses only; omitted when the rule sets none of them. */
         SmartFolderConditions: {
@@ -4701,16 +4334,12 @@ export interface components {
             items: components["schemas"]["SmartFolderItem"][];
             /** @description Included only when more results remain; pass to listSmartFolderItems. */
             nextCursor?: string;
-            /** @description Requests with the paired VVMDM's credential only: one entry per video or group item, in order, after the child folders. */
-            peerItems?: components["schemas"]["PeerListItem"][];
         };
         /** @description GET /api/smart-folders/{id}/items response. */
         SmartFolderItemPage: {
             items: components["schemas"]["SmartFolderItem"][];
             /** @description Included only when more results remain. */
             nextCursor?: string;
-            /** @description Requests with the paired VVMDM's credential only: one entry per item, in order. */
-            peerItems?: components["schemas"]["PeerListItem"][];
         };
         /** @description POST /api/smart-folders body. */
         SmartFolderCreate: {
@@ -5740,8 +5369,6 @@ export interface components {
             items: components["schemas"]["WatchHistoryEntry"][];
             /** @description Included only when more results remain. */
             nextCursor?: string;
-            /** @description Per-item cursors, one per item in order, with playedAt in Unix milliseconds as the sort value; only in answers to the paired VVMDM's peer credential. */
-            peerItems?: components["schemas"]["PeerListItem"][];
         };
         /** @description One history entry per playback. video appears only when that content is currently in the library and openable, using list shape including progress, tags and favorite; otherwise the entry cannot be played. */
         WatchHistoryEntry: {
@@ -6059,246 +5686,6 @@ export interface components {
              */
             id: number;
         };
-        PeerNode: {
-            /** @description Node id, a UUID created on first start */
-            id: string;
-            /** @description Host name */
-            name: string;
-            /** @description Release version, as getHealth reports it; shown for reference, never compared */
-            version: string;
-        };
-        /** @description One VVMDM this node reads, with its connection. Guests receive slot, state and reason only. */
-        PeerLinkState: {
-            /**
-             * Format: int64
-             * @description The link's slot, 1 or more and never reused; its entities' ids in the screen API are their own ids plus slot times 2^40
-             */
-            slot: number;
-            /** @description Its node id, the path parameter of the link's operations. Owner only. */
-            nodeId?: string;
-            /**
-             * @description The connection to that VVMDM
-             * @enum {string}
-             */
-            state: "connected" | "unreachable" | "revoked";
-            /**
-             * @description Present with unreachable
-             * @enum {string}
-             */
-            reason?: "network" | "certificate";
-            /** @description Its host name at pairing. Owner only. */
-            name?: string;
-            /** @description Its base URL. Owner only. */
-            address?: string;
-            /** @description Whether a certificate fingerprint is pinned for it, so reason certificate means the certificate changed rather than one never trusted. Owner only. */
-            pinned?: boolean;
-            /** @description Its version last seen, shown for reference. Owner only. */
-            version?: string;
-            /** @description With reason certificate: the SPKI fingerprint waiting for confirmation. Owner only. */
-            fingerprint?: string;
-        };
-        /** @description The VVMDM that reads this one */
-        PeerGrant: {
-            /** @description Its host name at pairing */
-            name: string;
-            /** Format: date-time */
-            pairedAt: string;
-        };
-        /** @description Guests receive links in their guest shape only; owners also receive grant (while one reads this node) and node, this node's identity. */
-        PeerState: {
-            /** @description The VVMDMs this node reads, in slot order; empty while it reads none */
-            links: components["schemas"]["PeerLinkState"][];
-            grant?: components["schemas"]["PeerGrant"];
-            node?: components["schemas"]["PeerNode"];
-        };
-        /** @description One media folder of the read node as it answers its reader */
-        PeerFolder: {
-            /** Format: int64 */
-            id: number;
-            path: string;
-            /** Format: int64 */
-            version: number;
-        };
-        /** @description One media folder of a link in this node's snapshot, with the owner's switch on this node */
-        PeerMediaFolder: {
-            /**
-             * Format: int64
-             * @description The folder's id on the link
-             */
-            id: number;
-            /** @description Its path on the link, as last listed */
-            path: string;
-            /** @description False while switched off on this node: the link leaves its videos out of this node's reads */
-            enabled: boolean;
-            /**
-             * Format: date-time
-             * @description When the snapshot was last reconciled with the link's listing
-             */
-            refreshedAt: string;
-        };
-        PeerLinkMediaFolders: {
-            /**
-             * @description The link's connection, as getPeer answers it
-             * @enum {string}
-             */
-            state: "connected" | "unreachable" | "revoked";
-            /**
-             * @description Present with unreachable
-             * @enum {string}
-             */
-            reason?: "network" | "certificate";
-            /** @description In the link's id order */
-            folders: components["schemas"]["PeerMediaFolder"][];
-        };
-        PairingCode: {
-            code: string;
-            /** Format: date-time */
-            expiresAt: string;
-        };
-        PairPeerRequest: {
-            /** @description The other node's base URL, http or https, without a path */
-            address: string;
-            /** @description The code the other node's Pairing page shows */
-            code: string;
-            /** @description The SPKI fingerprint the owner confirmed after certificate_untrusted */
-            fingerprint?: string;
-        };
-        UpdatePeerAddressRequest: {
-            address: string;
-        };
-        PeerCertificateRequest: {
-            /** @description The fingerprint getPeer shows, base64 SHA-256 of the certificate's SPKI */
-            fingerprint: string;
-        };
-        /** @description The sender's identity; no address, because the receiver never connects to the sender. */
-        PairingRequest: {
-            code: string;
-            node: components["schemas"]["PeerNode"];
-        };
-        PairingAnswer: {
-            node: components["schemas"]["PeerNode"];
-            /** @description What the sender presents to the receiver from then on: vvp_ and 43 base64url characters */
-            secret: string;
-        };
-        PeerHandshake: {
-            node: components["schemas"]["PeerNode"];
-        };
-        /** @description What the node holding a video sends so the other node can score its own videos against it; no directory. */
-        RelatedClues: {
-            fingerprint?: components["schemas"]["RelatedFingerprint"];
-            /** @description Names of the video's confirmed, tentative and folder-name tags */
-            tags: string[];
-            /** @description The words the scorer takes from the title and the file name */
-            words: string[];
-            /** Format: date-time */
-            addedAt: string;
-        };
-        RelatedFingerprint: {
-            version: number;
-            /** Format: int64 */
-            intervalMs: number;
-            /**
-             * Format: byte
-             * @description The encoded frame hashes, as stored
-             */
-            frames: string;
-        };
-        PeerRelatedRequest: {
-            clues: components["schemas"]["RelatedClues"];
-            /** @description This node's video ids to leave out: the open video and its group members when held here */
-            exclude?: number[];
-            /**
-             * Format: int64
-             * @description The open video, in this node's ids, when this node holds it; omit when the caller holds it. It adds the same-directory clue for this node's videos in its directory
-             */
-            openVideoId?: number;
-            /** @description Previous `nextCursor`; omit to start at the beginning */
-            cursor?: string;
-            /** @default 30 */
-            limit: number;
-        };
-        PeerVocabularyRequest: {
-            /** @enum {string} */
-            kind: "tag" | "person" | "organization";
-            /**
-             * @description `unname` empties a person's names, making it provisional; it takes kind `person` only. `promote` makes `newName` the canonical name of the tag named `name` and keeps `name` as its synonym: a synonym `newName` of that tag swaps with `name`, and otherwise `newName` is added; a tag whose canonical name is `newName` and which holds `name` as a synonym, an earlier promote applied, returns `changed: false`; it takes kind `tag` only
-             * @enum {string}
-             */
-            action: "rename" | "merge" | "delete" | "unname" | "promote";
-            /** @description The current canonical name; required for rename, promote, delete and unname */
-            name?: string;
-            /** @description Required for rename and promote */
-            newName?: string;
-            /** @description The merge destination, created when absent; required for merge */
-            into?: string;
-            /** @description The names merged into `into`; required for merge */
-            sources?: string[];
-        };
-        PeerVocabularyResult: {
-            /** @description False when the entry is absent on this node, or no source of a merge is */
-            changed: boolean;
-            /** @description The merge sources absent on this node */
-            skipped: string[];
-        };
-        PeerRelatedPage: {
-            items: components["schemas"]["PeerRelatedItem"][];
-            /** @description Value for the next cursor; omitted at the end */
-            nextCursor?: string;
-        };
-        PeerRelatedItem: {
-            /**
-             * Format: int64
-             * @description The scorer's points in millionths
-             */
-            score: number;
-            video: components["schemas"]["Video"];
-        };
-        /** @description A smart folder's rule joined with its ancestors' rules into one, naming tags, kind, person and organization by canonical name, for the paired VVMDM to match its own videos. A name the node lacks matches no video; {} matches every video. */
-        SmartRuleByName: {
-            /** @description Search input; the rules' inputs joined by spaces. */
-            q?: string;
-            /** @description Tags every matching video carries. */
-            tagNames?: string[];
-            tagKindName?: string;
-            personName?: string;
-            organizationName?: string;
-            /** @description Whether a matching video must be a favorite of the node that holds it. */
-            favorite?: boolean;
-        };
-        /** @description One entity a smart rule names, with its canonical name. */
-        SmartRuleRefName: {
-            /** @enum {string} */
-            kind: "tag" | "tagKind" | "person" | "organization";
-            /** Format: int64 */
-            id: number;
-            name: string;
-        };
-        /** @description Requests with the paired VVMDM's credential only, whatever the audience: what the paired VVMDM needs to add its own videos to this folder. */
-        PeerSmartRule: {
-            /** @description Whether this folder's or an ancestor's rule has favorite; the paired VVMDM then matches its own favorites, as match.favorite also says. */
-            favorite: boolean;
-            match?: components["schemas"]["SmartRuleByName"];
-            sort?: components["schemas"]["VideoSort"];
-            /** @description getSmartFolder only, with sort: the entities of this folder's own rule with their names; a missing one is left out. */
-            names?: components["schemas"]["SmartRuleRefName"][];
-        };
-        PeerRuleCountsRequest: {
-            rules: components["schemas"]["SmartRuleByName"][];
-        };
-        PeerRuleCounts: {
-            /** @description In the order of rules. */
-            items: components["schemas"]["PeerRuleCount"][];
-        };
-        PeerRuleCount: {
-            videoCount: number;
-            /**
-             * Format: int64
-             * @description Sum of known durations; omitted when none is known.
-             */
-            durationMs?: number;
-            /** Format: int64 */
-            sizeBytes: number;
-        };
         Error: {
             /**
              * @description Machine-readable error code. This schema is authoritative and task generate produces Go constants; add new codes here first.
@@ -6314,16 +5701,12 @@ export interface components {
             field?: string;
             /** @description Conflicting tag's original name as untranslated user data; only for tag_name_taken and tag_merge_required. */
             tagName?: string;
-            /** @description Base64 SHA-256 of the certificate's SPKI; for certificate_untrusted and fingerprint_changed. */
-            fingerprint?: string;
-            /** @description The name of the read VVMDM that caused the error; for peer_unreachable and a read VVMDM's refusal of a rename, merge or deletion of a tag, person or organization. */
-            peer?: string;
         };
         /**
          * @description Specific reason within an error code, included only for cases listed in the contract. This schema is authoritative; task generate produces Go constants.
          * @enum {string}
          */
-        ErrorReason: "name_is_tag" | "name_is_synonym" | "username_length" | "password_length" | "tag_name_empty" | "tag_name_control_characters" | "tag_name_too_long" | "merge_same_tag" | "move_same_tag" | "search_too_long" | "too_many_tag_filters" | "too_many_videos" | "too_many_tags" | "guest_filter_not_allowed" | "invalid_cursor" | "invalid_folder_path" | "relative_directory_path" | "video_not_found" | "folder_not_found" | "no_scan" | "directory_not_found" | "file_unavailable" | "media_folders_changed" | "group_target_not_found" | "group_cycle" | "probe_info_missing" | "seek_preview_generating" | "transcode_unavailable" | "cross_origin" | "open_not_local" | "encoder_unavailable" | "api_token_name_empty" | "api_token_name_control_characters" | "api_token_name_too_long" | "webhook_url_invalid" | "webhook_events_invalid" | "webhook_secret_invalid" | "subtitle_unavailable" | "display_name_control_characters" | "display_name_too_long" | "duration_unknown" | "thumbnail_position_out_of_range" | "thumbnail_frame_unavailable" | "too_few_videos" | "representative_not_selected" | "not_bundled" | "listen_failed" | "version_judging_off" | "version_not_rejudgeable" | "thumbnail_image_invalid" | "thumbnail_upload_too_large" | "thumbnail_upload_invalid" | "content_changed" | "work_info_control_characters" | "work_info_too_long" | "work_info_too_many" | "work_info_invalid_date" | "work_info_invalid_url" | "work_info_invalid_language" | "work_info_duplicate" | "work_info_empty" | "work_info_out_of_range" | "undo_conflict" | "undo_expired" | "person_not_found" | "organization_not_found" | "organization_parent_cycle" | "merge_same_person" | "person_image_not_found" | "person_image_invalid" | "person_image_too_large" | "merge_same_organization" | "external_id_taken" | "tag_kind_not_found" | "tag_kind_name_taken" | "invalid_title" | "not_virtual" | "virtual_video" | "description_too_long" | "too_many_urls" | "peer_unknown" | "peer_not_allowed" | "invalid_address" | "invalid_code" | "already_paired" | "peer_limit" | "peer_unreachable" | "mixed_nodes" | "provisional_person_remote" | "tag_name_taken" | "person_name_taken" | "organization_name_taken" | "certificate_untrusted" | "fingerprint_changed" | "image_search_unreadable" | "image_search_uninformative" | "image_search_too_long" | "image_search_too_large";
+        ErrorReason: "name_is_tag" | "name_is_synonym" | "username_length" | "password_length" | "tag_name_empty" | "tag_name_control_characters" | "tag_name_too_long" | "merge_same_tag" | "move_same_tag" | "search_too_long" | "too_many_tag_filters" | "too_many_videos" | "too_many_tags" | "guest_filter_not_allowed" | "invalid_cursor" | "invalid_folder_path" | "relative_directory_path" | "video_not_found" | "folder_not_found" | "no_scan" | "directory_not_found" | "file_unavailable" | "media_folders_changed" | "group_target_not_found" | "group_cycle" | "probe_info_missing" | "seek_preview_generating" | "transcode_unavailable" | "cross_origin" | "open_not_local" | "encoder_unavailable" | "api_token_name_empty" | "api_token_name_control_characters" | "api_token_name_too_long" | "webhook_url_invalid" | "webhook_events_invalid" | "webhook_secret_invalid" | "subtitle_unavailable" | "display_name_control_characters" | "display_name_too_long" | "duration_unknown" | "thumbnail_position_out_of_range" | "thumbnail_frame_unavailable" | "too_few_videos" | "representative_not_selected" | "not_bundled" | "listen_failed" | "version_judging_off" | "version_not_rejudgeable" | "thumbnail_image_invalid" | "thumbnail_upload_too_large" | "thumbnail_upload_invalid" | "content_changed" | "work_info_control_characters" | "work_info_too_long" | "work_info_too_many" | "work_info_invalid_date" | "work_info_invalid_url" | "work_info_invalid_language" | "work_info_duplicate" | "work_info_empty" | "work_info_out_of_range" | "undo_conflict" | "undo_expired" | "person_not_found" | "organization_not_found" | "organization_parent_cycle" | "merge_same_person" | "person_image_not_found" | "person_image_invalid" | "person_image_too_large" | "merge_same_organization" | "external_id_taken" | "tag_kind_not_found" | "tag_kind_name_taken" | "invalid_title" | "not_virtual" | "virtual_video" | "description_too_long" | "too_many_urls" | "image_search_unreadable" | "image_search_uninformative" | "image_search_too_long" | "image_search_too_large";
     };
     responses: {
         /** @description Resource not found */
@@ -6380,21 +5763,8 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description The paired VVMDM is not connected or gave no answer (code service_unavailable, reason peer_unreachable) */
-        PeerUnreachable: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
     };
     parameters: {
-        /** @description The node id of a link, as getPeer answers it */
-        PeerLinkNodeId: string;
-        /** @description The folder's id on the link, as listPeerLinkMediaFolders answers it */
-        PeerLinkFolderId: number;
         /** @description Activity record ID */
         ActivityId: number;
         /** @description Group from which the video was opened. If its visible playback order contains the video, uses that order for context, navigation and member windows/pages. If omitted or inapplicable, uses the lowest-ID visible group directly containing the video. */
@@ -6405,9 +5775,9 @@ export interface components {
         VideoId: number;
         /** @description Positive person ID, matching videos associated in any role and ANDed with other filters including total. Unknown IDs return an empty list without errors or missing-ID reports. Invalid IDs return 400 invalid_request; guests return 400 invalid_request/guest_filter_not_allowed. */
         PersonFilter: number;
-        /** @description Keeps only videos linked to `person` in this role, including total. Requires `person` or `personName`; without either, or with an unknown role, returns 400 invalid_request. Guests return 400 invalid_request/guest_filter_not_allowed. */
+        /** @description Keeps only videos linked to `person` in this role, including total. Requires `person`; without either, or with an unknown role, returns 400 invalid_request. Guests return 400 invalid_request/guest_filter_not_allowed. */
         PersonRoleFilter: components["schemas"]["WorkPersonRole"];
-        /** @description Keeps only videos linked to `organization` in this role, including total. Requires `organization` or `organizationName`; without either, or with an unknown role, returns 400 invalid_request. Guests return 400 invalid_request/guest_filter_not_allowed. */
+        /** @description Keeps only videos linked to `organization` in this role, including total. Requires `organization`; without either, or with an unknown role, returns 400 invalid_request. Guests return 400 invalid_request/guest_filter_not_allowed. */
         OrganizationRoleFilter: components["schemas"]["WorkOrganizationRole"];
         /** @description Organization ID, matching any role; follows person filter semantics */
         OrganizationFilter: number;
@@ -6423,14 +5793,6 @@ export interface components {
         AddedToFilter: string;
         /** @description Videos in this watch state, derived from playback positions as the cards' `watchState` is. Guests return 400 invalid_request/guest_filter_not_allowed. */
         WatchStateFilter: components["schemas"]["WatchState"];
-        /** @description One parameter per tag name (`tagName=a&tagName=b`), matching a tag by its name or a synonym, combined by AND with `tag`. At most 16 together with `tag`; more returns 400. A name no tag has matches no video. Guests return 400 invalid_request/guest_filter_not_allowed. */
-        TagNameFilter: string[];
-        /** @description Tag-kind name; follows `tagKind` semantics, and a name no kind has matches no video. */
-        TagKindNameFilter: string;
-        /** @description Canonical person name; follows `person` semantics for every person with that name, and `personRole` applies to it as to `person`. A name no person has matches no video. */
-        PersonNameFilter: string;
-        /** @description Canonical organization name; follows `organization` semantics for every organization with that name, and on `listVideos`, the only list that takes `organizationRole`, the role applies to it as to `organization`. A name no organization has matches no video. */
-        OrganizationNameFilter: string;
         /** @description Media folder ID */
         MediaFolderId: number;
         /** @description API token ID */
@@ -6720,11 +6082,11 @@ export interface operations {
                 tag?: number[];
                 /** @description Positive person ID, matching videos associated in any role and ANDed with other filters including total. Unknown IDs return an empty list without errors or missing-ID reports. Invalid IDs return 400 invalid_request; guests return 400 invalid_request/guest_filter_not_allowed. */
                 person?: components["parameters"]["PersonFilter"];
-                /** @description Keeps only videos linked to `person` in this role, including total. Requires `person` or `personName`; without either, or with an unknown role, returns 400 invalid_request. Guests return 400 invalid_request/guest_filter_not_allowed. */
+                /** @description Keeps only videos linked to `person` in this role, including total. Requires `person`; without either, or with an unknown role, returns 400 invalid_request. Guests return 400 invalid_request/guest_filter_not_allowed. */
                 personRole?: components["parameters"]["PersonRoleFilter"];
                 /** @description Organization ID, matching any role; follows person filter semantics */
                 organization?: components["parameters"]["OrganizationFilter"];
-                /** @description Keeps only videos linked to `organization` in this role, including total. Requires `organization` or `organizationName`; without either, or with an unknown role, returns 400 invalid_request. Guests return 400 invalid_request/guest_filter_not_allowed. */
+                /** @description Keeps only videos linked to `organization` in this role, including total. Requires `organization`; without either, or with an unknown role, returns 400 invalid_request. Guests return 400 invalid_request/guest_filter_not_allowed. */
                 organizationRole?: components["parameters"]["OrganizationRoleFilter"];
                 /** @description Positive tag-kind ID, matching any manual or folder-derived tag of that kind, ANDed with other filters including total. Unknown IDs return an empty list without errors/reports. Invalid IDs return 400 invalid_request; guests return 400 invalid_request/guest_filter_not_allowed. */
                 tagKind?: components["parameters"]["TagKindFilter"];
@@ -6738,14 +6100,6 @@ export interface operations {
                 addedTo?: components["parameters"]["AddedToFilter"];
                 /** @description Videos in this watch state, derived from playback positions as the cards' `watchState` is. Guests return 400 invalid_request/guest_filter_not_allowed. */
                 watchState?: components["parameters"]["WatchStateFilter"];
-                /** @description One parameter per tag name (`tagName=a&tagName=b`), matching a tag by its name or a synonym, combined by AND with `tag`. At most 16 together with `tag`; more returns 400. A name no tag has matches no video. Guests return 400 invalid_request/guest_filter_not_allowed. */
-                tagName?: components["parameters"]["TagNameFilter"];
-                /** @description Tag-kind name; follows `tagKind` semantics, and a name no kind has matches no video. */
-                tagKindName?: components["parameters"]["TagKindNameFilter"];
-                /** @description Canonical person name; follows `person` semantics for every person with that name, and `personRole` applies to it as to `person`. A name no person has matches no video. */
-                personName?: components["parameters"]["PersonNameFilter"];
-                /** @description Canonical organization name; follows `organization` semantics for every organization with that name, and on `listVideos`, the only list that takes `organizationRole`, the role applies to it as to `organization`. A name no organization has matches no video. */
-                organizationName?: components["parameters"]["OrganizationNameFilter"];
                 /** @description Restrict to videos with a file (`file`) or virtual videos (`virtual`); `all` lists both. */
                 kind?: "all" | "file" | "virtual";
             };
@@ -6800,14 +6154,6 @@ export interface operations {
                 addedTo?: components["parameters"]["AddedToFilter"];
                 /** @description Videos in this watch state, derived from playback positions as the cards' `watchState` is. Guests return 400 invalid_request/guest_filter_not_allowed. */
                 watchState?: components["parameters"]["WatchStateFilter"];
-                /** @description One parameter per tag name (`tagName=a&tagName=b`), matching a tag by its name or a synonym, combined by AND with `tag`. At most 16 together with `tag`; more returns 400. A name no tag has matches no video. Guests return 400 invalid_request/guest_filter_not_allowed. */
-                tagName?: components["parameters"]["TagNameFilter"];
-                /** @description Tag-kind name; follows `tagKind` semantics, and a name no kind has matches no video. */
-                tagKindName?: components["parameters"]["TagKindNameFilter"];
-                /** @description Canonical person name; follows `person` semantics for every person with that name, and `personRole` applies to it as to `person`. A name no person has matches no video. */
-                personName?: components["parameters"]["PersonNameFilter"];
-                /** @description Canonical organization name; follows `organization` semantics for every organization with that name, and on `listVideos`, the only list that takes `organizationRole`, the role applies to it as to `organization`. A name no organization has matches no video. */
-                organizationName?: components["parameters"]["OrganizationNameFilter"];
             };
             header?: never;
             path?: never;
@@ -8488,434 +7834,6 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
-    getPeer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Pairing state */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PeerState"];
-                };
-            };
-        };
-    };
-    unpairPeer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The node id of a link, as getPeer answers it */
-                nodeId: components["parameters"]["PeerLinkNodeId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Unpaired */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    revokePeerGrant: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Revoked */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    issuePairingCode: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Pairing code */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PairingCode"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    pairPeer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PairPeerRequest"];
-            };
-        };
-        responses: {
-            /** @description Paired; the state is connected */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PeerState"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    updatePeerAddress: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The node id of a link, as getPeer answers it */
-                nodeId: components["parameters"]["PeerLinkNodeId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdatePeerAddressRequest"];
-            };
-        };
-        responses: {
-            /** @description Pairing state */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PeerState"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    confirmPeerCertificate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The node id of a link, as getPeer answers it */
-                nodeId: components["parameters"]["PeerLinkNodeId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PeerCertificateRequest"];
-            };
-        };
-        responses: {
-            /** @description Pairing state */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PeerState"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    listPeerLinkMediaFolders: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The node id of a link, as getPeer answers it */
-                nodeId: components["parameters"]["PeerLinkNodeId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The link's folders and state */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PeerLinkMediaFolders"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    setPeerLinkMediaFolderEnabled: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The node id of a link, as getPeer answers it */
-                nodeId: components["parameters"]["PeerLinkNodeId"];
-                /** @description The folder's id on the link, as listPeerLinkMediaFolders answers it */
-                folderId: components["parameters"]["PeerLinkFolderId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetMediaFolderEnabledRequest"];
-            };
-        };
-        responses: {
-            /** @description The folder with its switch */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PeerMediaFolder"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    listPeerMediaFolders: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description This node's media folders */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PeerFolder"][];
-                };
-            };
-            404: components["responses"]["NotFound"];
-        };
-    };
-    acceptPairing: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PairingRequest"];
-            };
-        };
-        responses: {
-            /** @description Paired; secret is what the sender presents to this node */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PairingAnswer"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    peerHandshake: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description This node */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PeerHandshake"];
-                };
-            };
-            /** @description Unknown secret */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    forgetPeer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The caller's node id */
-                nodeId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Forgotten */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    rankPeerRelated: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PeerRelatedRequest"];
-            };
-        };
-        responses: {
-            /** @description One page of scored videos */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PeerRelatedPage"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    applyPeerVocabulary: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PeerVocabularyRequest"];
-            };
-        };
-        responses: {
-            /** @description Whether this node changed, and the absent sources */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PeerVocabularyResult"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    getPeerRelatedClues: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Video ID */
-                id: components["parameters"]["VideoId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The video's clues */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelatedClues"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-        };
-    };
-    countPeerRuleMatches: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PeerRuleCountsRequest"];
-            };
-        };
-        responses: {
-            /** @description One count per rule */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PeerRuleCounts"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            404: components["responses"]["NotFound"];
-        };
-    };
     listTags: {
         parameters: {
             query?: {
@@ -10273,7 +9191,6 @@ export interface operations {
                 };
             };
             400: components["responses"]["InvalidRequest"];
-            503: components["responses"]["PeerUnreachable"];
         };
     };
     listPlaylists: {
@@ -10544,7 +9461,6 @@ export interface operations {
                 content?: never;
             };
             403: components["responses"]["Forbidden"];
-            503: components["responses"]["PeerUnreachable"];
         };
     };
     listWatchHistoryDates: {
@@ -10597,7 +9513,6 @@ export interface operations {
             400: components["responses"]["InvalidRequest"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            503: components["responses"]["PeerUnreachable"];
         };
     };
     getPlaylistPlayback: {
@@ -10966,20 +9881,12 @@ export interface operations {
                 tag?: number[];
                 /** @description Positive person ID, matching videos associated in any role and ANDed with other filters including total. Unknown IDs return an empty list without errors or missing-ID reports. Invalid IDs return 400 invalid_request; guests return 400 invalid_request/guest_filter_not_allowed. */
                 person?: components["parameters"]["PersonFilter"];
-                /** @description Keeps only videos linked to `person` in this role, including total. Requires `person` or `personName`; without either, or with an unknown role, returns 400 invalid_request. Guests return 400 invalid_request/guest_filter_not_allowed. */
+                /** @description Keeps only videos linked to `person` in this role, including total. Requires `person`; without either, or with an unknown role, returns 400 invalid_request. Guests return 400 invalid_request/guest_filter_not_allowed. */
                 personRole?: components["parameters"]["PersonRoleFilter"];
                 /** @description Organization ID, matching any role; follows person filter semantics */
                 organization?: components["parameters"]["OrganizationFilter"];
                 /** @description Positive tag-kind ID, matching any manual or folder-derived tag of that kind, ANDed with other filters including total. Unknown IDs return an empty list without errors/reports. Invalid IDs return 400 invalid_request; guests return 400 invalid_request/guest_filter_not_allowed. */
                 tagKind?: components["parameters"]["TagKindFilter"];
-                /** @description One parameter per tag name (`tagName=a&tagName=b`), matching a tag by its name or a synonym, combined by AND with `tag`. At most 16 together with `tag`; more returns 400. A name no tag has matches no video. Guests return 400 invalid_request/guest_filter_not_allowed. */
-                tagName?: components["parameters"]["TagNameFilter"];
-                /** @description Tag-kind name; follows `tagKind` semantics, and a name no kind has matches no video. */
-                tagKindName?: components["parameters"]["TagKindNameFilter"];
-                /** @description Canonical person name; follows `person` semantics for every person with that name, and `personRole` applies to it as to `person`. A name no person has matches no video. */
-                personName?: components["parameters"]["PersonNameFilter"];
-                /** @description Canonical organization name; follows `organization` semantics for every organization with that name, and on `listVideos`, the only list that takes `organizationRole`, the role applies to it as to `organization`. A name no organization has matches no video. */
-                organizationName?: components["parameters"]["OrganizationNameFilter"];
             };
             header?: never;
             path: {
@@ -11006,8 +9913,6 @@ export interface operations {
     listGroups: {
         parameters: {
             query?: {
-                /** @description Node whose groups are listed: this one (local) or the paired VVMDM (peer). The picker sends the node of the selected videos. */
-                node?: "local" | "peer";
                 /** @description Trimmed, case-insensitive name substring */
                 q?: string;
                 /** @description Opaque `nextCursor` from the previous response */

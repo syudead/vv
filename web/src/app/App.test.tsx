@@ -72,7 +72,6 @@ describe("App", () => {
       const url = String(input);
       if (url === "/api/auth/session") return Promise.resolve(json({ state: "owner" }));
       if (url === "/api/media-folders") return Promise.resolve(json([{}]));
-      if (url === "/api/peer") return Promise.resolve(json({ links: [] }));
       if (url.startsWith("/api/activity?")) {
         return Promise.resolve(
           json({
@@ -217,9 +216,7 @@ describe("App", () => {
     installFakeEventSource();
     fetchMock.mockImplementation((input) =>
       Promise.resolve(
-        String(input) === "/api/auth/session"
-          ? json({ state: "guest" })
-          : json(String(input) === "/api/peer" ? { links: [] } : {}),
+        String(input) === "/api/auth/session" ? json({ state: "guest" }) : json({}),
       ),
     );
     render(<App />);
@@ -234,10 +231,8 @@ describe("App", () => {
     expect(names).toEqual(["Home", "Folders", "Sign in"]);
 
     await new Promise((resolve) => setTimeout(resolve, 0));
-    // The pairing state is guest-capable: it decides the guest's peer notice.
     expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual([
       "/api/auth/session",
-      "/api/peer",
     ]);
     expect(FakeEventSource.instances).toHaveLength(0);
   });

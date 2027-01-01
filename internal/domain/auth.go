@@ -150,7 +150,7 @@ func (a Audience) CheckVideoQuery(q VideoQuery) error {
 	}
 	if len(q.TagIDs) > 0 || q.FavoriteOnly || q.Person != 0 || q.PersonRole != "" || q.Organization != 0 ||
 		q.OrganizationRole != "" || q.TagKindID != 0 ||
-		q.WatchState != "" || q.ByName() {
+		q.WatchState != "" {
 		return ErrGuestQueryNotAllowed
 	}
 	return nil

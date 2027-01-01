@@ -1,10 +1,8 @@
 package httpapi
 
 import (
-	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"slices"
 
@@ -40,81 +38,27 @@ func (s *server) UpdateVideoTags(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, "Tag storage is not configured.", nil)
 		return
 	}
-	sel, ok := s.resolveSelection(w, r, body.VideoIds, body.SmartFolderIds, maxVideoTagsIDs)
+	videoIDs, ok := s.resolveVideoTargets(w, r, body.VideoIds, body.SmartFolderIds, maxVideoTagsIDs)
 	if !ok {
 		return
 	}
-	edit := domain.VideoEdit{TagsAdd: []domain.TagInput{{ID: tagID, Name: tagName}}}
-	if body.Action == gen.Remove {
-		edit = domain.VideoEdit{TagsRemove: []int64{*tagID}}
+	var ref domain.TagRef
+	var applied int
+	var err error
+	switch {
+	case body.Action == gen.Remove:
+		ref, applied, err = s.tags.DetachTag(r.Context(), videoIDs, *tagID)
+	case tagID != nil:
+		ref, applied, err = s.tags.AttachTagByID(r.Context(), videoIDs, *tagID)
+	default:
+		ref, applied, err = s.tags.AttachTagByName(r.Context(), videoIDs, *tagName)
 	}
-	parts, ok := s.splitVideoEdit(w, r, edit, sel)
-	if !ok {
+	if err != nil {
+		s.writeVideoTagsError(w, err)
 		return
-	}
-	out := gen.VideoTagsResponse{Tag: gen.TagRef{Name: valueOrEmpty(tagName)}}
-	if tagID != nil {
-		out.Tag.Id = *tagID
-	}
-	if parts.local != nil {
-		ref, applied, err := s.applyTag(r.Context(), sel.local, *parts.local)
-		if err != nil {
-			s.writeVideoTagsError(w, err)
-			return
-		}
-		out.Tag, out.Applied = toAPITagRef(ref), applied
-	}
-	tagSet := parts.local != nil
-	for _, link := range parts.links {
-		ref, applied := s.tagOnPeer(r, body.Action, link, &out)
-		if ref != nil && !tagSet {
-			out.Tag, tagSet = *ref, true
-		}
-		out.Applied += applied
 	}
 	w.Header().Set("Cache-Control", cacheNoStore)
-	writeJSON(w, http.StatusOK, out, s.logger)
-}
-
-// applyTag applies the one tag of edit, an addition or a removal, to this node's videos.
-func (s *server) applyTag(ctx context.Context, videoIDs []int64, edit domain.VideoEdit) (domain.TagRef, int, error) {
-	if len(edit.TagsRemove) > 0 {
-		return s.tags.DetachTag(ctx, videoIDs, edit.TagsRemove[0])
-	}
-	if input := edit.TagsAdd[0]; input.ID != nil {
-		return s.tags.AttachTagByID(ctx, videoIDs, *input.ID)
-	}
-	defer s.holdTagNames()()
-	return s.tags.AttachTagByName(ctx, videoIDs, *edit.TagsAdd[0].Name)
-}
-
-// tagOnPeer applies one link's part of a tag change and adds its result to out; it returns the link's tag in this
-// node's ids, when the link answered one, and the videos it changed.
-func (s *server) tagOnPeer(r *http.Request, action gen.VideoTagsAction, link linkEdit, out *gen.VideoTagsResponse) (*gen.TagRef, int) {
-	if link.err != nil || link.edit == nil {
-		addRemoteResult(&out.Remote, s.remoteSelectionResult(link.slot, 0, link.peer, link.err))
-		return nil, 0
-	}
-	ids, folders := link.peerTargets()
-	request := gen.VideoTagsRequest{Action: action, VideoIds: ids, SmartFolderIds: folders}
-	if len(link.edit.TagsRemove) > 0 {
-		request.Tag.Id = &link.edit.TagsRemove[0]
-	} else {
-		request.Tag = gen.TagInput{Id: link.edit.TagsAdd[0].ID, Name: link.edit.TagsAdd[0].Name}
-	}
-	var answer gen.VideoTagsResponse
-	err := s.peerCall(r, link.slot, http.MethodPost, "/api/video-tags", nil, request, &answer)
-	addRemoteResult(&out.Remote, s.remoteSelectionResult(link.slot, answer.Applied, link.peer, err))
-	if err != nil {
-		return nil, 0
-	}
-	join, err := s.vocabularyJoin(r.Context(), link.slot)
-	if err != nil {
-		s.logger.Warn("could not join the other VVMDM's tag", slog.Any("error", err))
-		return nil, answer.Applied
-	}
-	rewriteRemoteVideoTagsResponse(&answer, join)
-	return &answer.Tag, answer.Applied
+	writeJSON(w, http.StatusOK, gen.VideoTagsResponse{Applied: applied, Tag: toAPITagRef(ref)}, s.logger)
 }
 
 func (s *server) SummarizeVideoTags(w http.ResponseWriter, r *http.Request) {
@@ -126,34 +70,15 @@ func (s *server) SummarizeVideoTags(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, "Tag storage is not configured.", nil)
 		return
 	}
-	sel, ok := s.resolveSelection(w, r, body.VideoIds, body.SmartFolderIds, maxVideoTagsIDs)
+	videoIDs, ok := s.resolveVideoTargets(w, r, body.VideoIds, body.SmartFolderIds, maxVideoTagsIDs)
 	if !ok {
 		return
 	}
-	summary := domain.TagSummary{Items: []domain.TagSummaryItem{}}
-	if len(sel.local) > 0 {
-		var err error
-		if summary, err = s.tags.Summary(r.Context(), sel.local); err != nil {
-			s.internalError(w, "Could not load the tag summary.", err)
-			return
-		}
-	}
-	join, err := s.selectionJoin(r.Context(), sel)
+	summary, err := s.tags.Summary(r.Context(), videoIDs)
 	if err != nil {
 		s.internalError(w, "Could not load the tag summary.", err)
 		return
 	}
-	for _, link := range sel.links {
-		var peer gen.VideoTagsSummary
-		if !s.peerSelectionRead(r, "/api/video-tags/summary", link, &peer) {
-			continue
-		}
-		rewriteRemoteTagsSummary(&peer, join.InSlot(link.slot))
-		items := tagSummaryItems(peer.Items)
-		join.HoldTags(items)
-		summary = domain.MergeTagSummaries(summary, domain.TagSummary{Total: peer.Total, Items: items})
-	}
-
 	items := make([]gen.VideoTagsSummaryItem, 0, len(summary.Items))
 	for _, item := range summary.Items {
 		items = append(items, gen.VideoTagsSummaryItem{

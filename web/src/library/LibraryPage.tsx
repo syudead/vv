@@ -36,7 +36,7 @@ import {
 import { useScanControls } from "../shell/ScanProvider";
 import { SmartFolderCardsProvider } from "../smartFolders/cardValues";
 import { SmartFolderCard, SmartFolderRow } from "../smartFolders/SmartFolderCard";
-import { loadedSmartFolderIds, loadedVideoIds } from "../smartFolders/pageRules";
+import { loadedSmartFolderIds } from "../smartFolders/pageRules";
 import { useWatchScanRefresh } from "../shell/useWatchScanRefresh";
 import TopBarPortal from "../shell/TopBarPortal";
 import { DataTable } from "../ui/patterns/data-table";
@@ -77,7 +77,6 @@ import {
 } from "./LibraryDrag";
 import LibraryToolbar from "./LibraryToolbar";
 import {
-  retainVideos,
   keepSmartFolders,
   favoriteTargets,
   selectionTargets,
@@ -251,15 +250,6 @@ export default function LibraryPage() {
     marqueeBox,
   } = useListSelection({ boxes: drawsBoxes(owner, view, loading) });
   const selectedIds = selection.ids;
-  // The library keeps selected ids it no longer lists, so narrow to the failed videos still listed.
-  const retainSelection = useCallback(
-    (kept: ReadonlySet<number>) => {
-      const listed = loadedVideoIds(items);
-      const shown = new Set([...kept].filter((id) => listed.has(id)));
-      setSelection((current) => retainVideos(current, shown));
-    },
-    [items, setSelection],
-  );
 
   const moves = useLibraryMoves(items, refreshInPlace, clearSelection);
   const undo = useUndoToast(refreshInPlace);
@@ -659,7 +649,6 @@ export default function LibraryPage() {
               onTagRemoved={onTagRemoved}
               onBundled={onBundled}
               onCollectionsDeleted={onCollectionsDeleted}
-              onRetain={retainSelection}
             />
           )
         }

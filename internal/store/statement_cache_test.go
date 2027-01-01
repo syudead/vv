@@ -32,8 +32,17 @@ func TestStatementCacheReusesStatementsAndFallsBack(t *testing.T) {
 	if got := count(`select ? * 3`, 5); got != 15 || len(cache.stmts) != maxCachedStatements {
 		t.Fatalf("past the bound: %d with %d statements, want 15 with %d", got, len(cache.stmts), maxCachedStatements)
 	}
-	if got := readLinkCount(t, cache); got != 0 {
-		t.Fatalf("rows through the cache = %d, want 0", got)
+	rows, err := cache.QueryContext(ctx, `select value from (select 1 as value union all select 2)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = rows.Close() }()
+	read := 0
+	for rows.Next() {
+		read++
+	}
+	if err := rows.Err(); err != nil || read != 2 {
+		t.Fatalf("rows through the cache = %d, %v, want 2", read, err)
 	}
 	if err := cache.QueryRowContext(ctx, `select from nowhere`).Scan(new(int)); err == nil {
 		t.Fatal("a bad query read without an error")
@@ -60,13 +69,4 @@ func TestReadPoolKeepsParallelConnectionsIdle(t *testing.T) {
 	if idle := db.read.Stats().Idle; idle != len(open) {
 		t.Fatalf("idle read connections = %d, want %d", idle, len(open))
 	}
-}
-
-func readLinkCount(t *testing.T, q rowsQueryer) int {
-	t.Helper()
-	links, err := readLinks(context.Background(), q)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return len(links)
 }

@@ -35,7 +35,6 @@ import FolderPicker from "./FolderPicker";
 import { FolderSwitch } from "./FolderSwitch";
 import { MediaFolderActions } from "./MediaFolderActions";
 import MediaFolderUsage from "./MediaFolderUsage";
-import { PeerFolderSections } from "./PeerFolderSections";
 import RescanDialog from "./RescanDialog";
 import { useSwitchSave } from "./useSwitchSave";
 
@@ -432,7 +431,6 @@ export default function MediaFoldersSection() {
             ))}
         </div>
       </PageSection>
-      <PeerFolderSections />
       {picker !== null && (
         <FolderPicker
           folders={folders}

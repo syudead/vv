@@ -54,7 +54,6 @@ import { useVideoGroupContext } from "./useVideoGroupContext";
 import { useUnplayableSkip, useVideoPlaylist } from "./useVideoPlaylist";
 import StallWarning from "./StallWarning";
 import { useTheaterMode } from "./theaterMode";
-import { isRemoteId } from "../lib/remoteId";
 import VideoHeader from "./VideoHeader";
 import VideoPageAside from "./VideoPageAside";
 import VideoPageDetails from "./VideoPageDetails";
@@ -85,8 +84,6 @@ export default function VideoPage() {
   //
   const audience = useAudience();
   const owner = audience === "owner";
-  // The paired VVMDM's video keeps progress and favorites; playlists and file actions stay here.
-  const remote = isRemoteId(id);
   //
   const playlistQuery = parsePlaylistQuery(location.search);
   const itemId = playlistQuery?.itemId ?? 0;
@@ -349,7 +346,7 @@ export default function VideoPage() {
     detail,
     failure,
     onRetryLoad: refresh,
-    onReprobe: owner && !remote ? reprobe : undefined,
+    onReprobe: owner ? reprobe : undefined,
     onRetryPlayback: retryPlayback,
   });
   const showPlayer = isPlayable(video) && detail.kind === "ready";
@@ -406,7 +403,6 @@ export default function VideoPage() {
           <VideoHeader
             folder={video?.folder}
             virtual={thumbnail.video !== undefined}
-            videoId={id}
             folderOff={video?.folderOff === true}
             onClose={close}
           />

@@ -253,12 +253,11 @@ export function useVideos(
       if (libraryRef.current) refreshInPlaceRef.current();
       else refreshGroups(shownGroupIds(itemsRef.current));
     };
-    // The peer's items enter or leave every list when it connects or drops, and a folder's when it is switched.
-    const peerItems = () => refreshInPlaceRef.current();
+    // A folder's videos enter or leave every list when it is switched.
+    const mediaFolders = () => refreshInPlaceRef.current();
     const unsubscribe = owner
       ? subscribeServerEvents({
-          peerItems,
-          mediaFolders: peerItems,
+          mediaFolders,
           video: (id) => {
             // Retain events even for visible videos during page loading, or a later stale page could undo their refresh.
             if (pageLoading.current) changedWhileLoading.current.add(id);
@@ -277,8 +276,7 @@ export function useVideos(
           },
         })
       : subscribeServerEvents({
-          peerItems,
-          mediaFolders: peerItems,
+          mediaFolders,
           group,
           smartFolder,
           open: (reconnected) => {

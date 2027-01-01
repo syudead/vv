@@ -23,10 +23,6 @@ func (s *server) ListTags(w http.ResponseWriter, r *http.Request, params gen.Lis
 		s.internalError(w, "Tag storage is not configured.", nil)
 		return
 	}
-	if s.mergesVocabulary(r.Context()) {
-		s.listMergedTags(w, r, query)
-		return
-	}
 	page, err := s.tags.ListTags(r.Context(), audienceFrom(r.Context()), query)
 	switch {
 	case errors.Is(err, domain.ErrInvalidCursor):
@@ -52,19 +48,13 @@ func (s *server) ListTags(w http.ResponseWriter, r *http.Request, params gen.Lis
 	writeJSON(w, http.StatusOK, body, s.logger)
 }
 
-// GetTagTallies answers the tidy-up counts; on a node that reads others, every link's tags are read once.
+// GetTagTallies answers the tidy-up counts.
 func (s *server) GetTagTallies(w http.ResponseWriter, r *http.Request) {
 	if s.tags == nil {
 		s.internalError(w, "Tag storage is not configured.", nil)
 		return
 	}
-	var tallies domain.TagTallies
-	var err error
-	if s.mergesVocabulary(r.Context()) {
-		tallies, err = s.mergedTagTallies(r)
-	} else {
-		tallies, err = s.tags.TagTallies(r.Context(), audienceFrom(r.Context()))
-	}
+	tallies, err := s.tags.TagTallies(r.Context(), audienceFrom(r.Context()))
 	if err != nil {
 		s.internalError(w, "Could not count tags.", err)
 		return
@@ -183,7 +173,6 @@ func (s *server) CreateTag(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, "Tag storage is not configured.", nil)
 		return
 	}
-	defer s.holdTagNames()()
 	tag, err := s.tags.CreateTag(r.Context(), body.Name)
 	if err != nil {
 		s.writeTagError(w, err, normalizedTagNameOrRaw(body.Name))
@@ -201,9 +190,9 @@ func (s *server) RenameTag(w http.ResponseWriter, r *http.Request, id gen.TagId)
 	if !s.tagsConfigured(w) {
 		return
 	}
-	tag, err := s.vocabulary.RenameTag(r.Context(), s.links(), id, body.Name)
+	tag, err := s.tags.RenameTag(r.Context(), id, body.Name)
 	if err != nil {
-		s.writeTagChangeError(w, err, normalizedTagNameOrRaw(body.Name))
+		s.writeTagError(w, err, normalizedTagNameOrRaw(body.Name))
 		return
 	}
 	w.Header().Set("Cache-Control", cacheNoStore)
@@ -212,10 +201,6 @@ func (s *server) RenameTag(w http.ResponseWriter, r *http.Request, id gen.TagId)
 
 func (s *server) DeleteTag(w http.ResponseWriter, r *http.Request, id gen.TagId) {
 	if !s.tagsConfigured(w) {
-		return
-	}
-	defer s.holdTagNames()()
-	if !s.deleteOnPeer(w, r, domain.VocabularyTag, id) {
 		return
 	}
 	if err := s.tags.DeleteTag(r.Context(), id); err != nil {
@@ -242,19 +227,7 @@ func (s *server) MergeTag(w http.ResponseWriter, r *http.Request, id gen.TagId) 
 	if !s.tagsConfigured(w) {
 		return
 	}
-	defer s.holdTagNames()()
-	if propagate, ok := s.vocabularyPeer(w, r); !ok || propagate {
-		if propagate {
-			s.mergeOnBothNodes(w, r, id, body.SourceIds, s.tagMergeSide())
-		}
-		return
-	}
-	s.mergeTagsHere(w, r, id, body.SourceIds, nil)
-}
-
-// mergeTagsHere merges sources into target on this node and answers with the sources missing here or in missing.
-func (s *server) mergeTagsHere(w http.ResponseWriter, r *http.Request, target int64, sources, missing []int64) {
-	outcome, err := s.tags.MergeTags(r.Context(), target, sources)
+	outcome, err := s.tags.MergeTags(r.Context(), id, body.SourceIds)
 	if err != nil {
 		s.writeTagError(w, err, "")
 		return
@@ -262,7 +235,7 @@ func (s *server) mergeTagsHere(w http.ResponseWriter, r *http.Request, target in
 	w.Header().Set("Cache-Control", cacheNoStore)
 	writeJSON(w, http.StatusOK, gen.TagMergeResponse{
 		Tag:         toAPITag(outcome.Tag),
-		NotFoundIds: unionIDs(missing, outcome.NotFoundIDs),
+		NotFoundIds: nonNilIDs(outcome.NotFoundIDs),
 	}, s.logger)
 }
 
@@ -275,7 +248,6 @@ func (s *server) AddTagSynonym(w http.ResponseWriter, r *http.Request, id gen.Ta
 		s.internalError(w, "Tag storage is not configured.", nil)
 		return
 	}
-	defer s.holdTagNames()()
 	tag, err := s.tags.AddSynonym(r.Context(), id, body.Name, body.MergeTagId)
 	if err != nil {
 		s.writeTagError(w, err, normalizedTagNameOrRaw(body.Name))
@@ -290,7 +262,6 @@ func (s *server) RemoveTagSynonym(w http.ResponseWriter, r *http.Request, id gen
 		s.internalError(w, "Tag storage is not configured.", nil)
 		return
 	}
-	defer s.holdTagNames()()
 	// Normalize synonym removal exactly like creation; invalid raw names cannot match, while storage still reports a missing tag.
 	name, err := domain.NormalizeTagName(params.Name)
 	if err != nil {
@@ -324,7 +295,6 @@ func (s *server) RejectTag(w http.ResponseWriter, r *http.Request, id gen.TagId)
 		s.internalError(w, "Tag storage is not configured.", nil)
 		return
 	}
-	defer s.holdTagNames()()
 	if _, err := s.tags.RejectTag(r.Context(), id); err != nil {
 		s.writeTagError(w, err, "")
 		return
@@ -349,28 +319,6 @@ func (s *server) BatchTags(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.tags == nil {
 		s.internalError(w, "Tag storage is not configured.", nil)
-		return
-	}
-	defer s.holdTagNames()()
-	if req.Action == domain.TagBatchDelete {
-		if propagate, ok := s.vocabularyPeer(w, r); !ok || propagate {
-			if propagate {
-				s.batchDeleteOnBothNodes(w, r, req, body.Ids)
-			}
-			return
-		}
-	}
-	if slices.ContainsFunc(append([]int64{req.KindID}, body.Ids...), domain.IsRemoteID) {
-		answer, err := s.batchTagsOnEachNode(r, req, body.Ids)
-		switch {
-		case errors.Is(err, domain.ErrTagKindNotFound):
-			s.writeTagKindError(w, err)
-		case err != nil:
-			s.vocabularyFailure(w, err)
-		default:
-			w.Header().Set("Cache-Control", cacheNoStore)
-			writeJSON(w, http.StatusOK, answer, s.logger)
-		}
 		return
 	}
 	outcome, err := s.tags.BatchTags(r.Context(), req, body.Ids)
@@ -434,9 +382,6 @@ func (s *server) TagImpact(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	impact, err := s.tags.TagImpact(r.Context(), action, body.Ids)
-	if err == nil {
-		impact, err = s.addLinkImpact(r, action, body.Ids, impact)
-	}
 	if err != nil {
 		s.internalError(w, "Could not count the affected videos.", err)
 		return
@@ -554,11 +499,6 @@ func (s *server) tagsConfigured(w http.ResponseWriter) bool {
 		return false
 	}
 	return true
-}
-
-// writeTagChangeError answers an error of a tag change by name, the local write's as writeTagError does.
-func (s *server) writeTagChangeError(w http.ResponseWriter, err error, submittedName string) {
-	s.writeVocabularyChangeError(w, err, func(w http.ResponseWriter, err error) { s.writeTagError(w, err, submittedName) })
 }
 
 func (s *server) writeTagError(w http.ResponseWriter, err error, submittedName string) {

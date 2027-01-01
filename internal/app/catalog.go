@@ -26,10 +26,6 @@ type CatalogIndexStore interface {
 	// Return visible group members in playback order, loading details only within window; contextID
 	// zero means no opened group. See docs/design-docs/catalog-organization.md.
 	VideoGroup(ctx context.Context, audience domain.Audience, id int64, opened domain.VideoContext, window domain.GroupWindow) (domain.VideoGroup, bool, error)
-	// RelatedTagNames returns the names of the tags with ids; an id without a tag is absent.
-	RelatedTagNames(ctx context.Context, ids []int64) (map[int64]string, error)
-	// RelatedTagIDs resolves names, synonyms included, to tag ids; a name without a tag is absent.
-	RelatedTagIDs(ctx context.Context, names []string) (map[string]int64, error)
 }
 
 // Hover previews count as available only when manifest and file size agree.
@@ -157,11 +153,9 @@ func (c *Catalog) RelatedVideos(ctx context.Context, audience domain.Audience, v
 	return related, nil
 }
 
-// relatedRanking is the open video's context group and its ranked candidates; self is nil when the
-// audience cannot see the video.
+// relatedRanking is the open video's context group and its ranked candidates.
 type relatedRanking struct {
 	ranked  []domain.RankedRelated
-	self    *domain.RelatedCandidate
 	group   domain.VideoGroup
 	grouped bool
 }
@@ -199,7 +193,6 @@ func (c *Catalog) rankRelated(ctx context.Context, audience domain.Audience, vid
 			return member
 		})
 		ranking.ranked = domain.RankRelated(c.scorer, self, others)
-		ranking.self = &self
 	}
 	return ranking, nil
 }

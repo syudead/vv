@@ -349,9 +349,6 @@ func run(opts runOptions) error {
 	}
 
 	httpAuthenticator, apiTokens := newHTTPAuth(authStore)
-	pairing, peerLink := newPairing(db.Peers(), build, bus, logger)
-	stopPairing := startPairingConnection(pairing)
-	defer stopPairing()
 	personImages := app.NewPersonImages(db.Credits(), ingest)
 	handler := httpapi.NewRouter(httpapi.Options{
 		Build:            build,
@@ -363,7 +360,6 @@ func run(opts runOptions) error {
 		FolderUsage:      mediaFolders,
 		Tags:             db.Tags(),
 		Credits:          db.Credits(),
-		Vocabulary:       newVocabularyChanges(db),
 		WorkInfo:         db.WorkInfo(),
 		MediaInfo:        libraryStore,
 		Visibility:       db.Visibility(),
@@ -418,19 +414,16 @@ func run(opts runOptions) error {
 		Auth:            httpAuthenticator,
 		APITokens:       apiTokens,
 		Webhooks:        webhooks,
-		Pairing:         pairing,
-		PeerLink:        peerLink,
 		TrustedProxies:  cfg.TrustedProxies,
 	})
 
 	// SSE has no natural end; unsubscribe screen events and close connections before waiting for HTTP
-	// shutdown. The stream to the peer closes with them.
+	// shutdown.
 	beforeShutdown := func() {
 		stopChecks()
 		stopRequestMedia()
 		subscriptions.StopScreen()
 		events.Close()
-		stopPairing()
 	}
 	// Backfills are queued once the listener is open, so startup never waits for them; see
 	// docs/design-docs/process-lifecycle.md.
@@ -443,11 +436,6 @@ func run(opts runOptions) error {
 		}
 	}
 	return serveUntil(opts.NotifyStop, opts.Listener, cfg, handler, logger, onListening, beforeShutdown)
-}
-
-// newVocabularyChanges is the vocabulary use case over db's stores, which the server requires.
-func newVocabularyChanges(db *store.DB) *app.VocabularyChanges {
-	return app.NewVocabularyChanges(app.VocabularyChangesOptions{Tags: db.Tags(), Credits: db.Credits(), Joins: db.Library()})
 }
 
 // addBackfillHandlers handles the jobs every start queues, the per-video jobs they queue and the search index.

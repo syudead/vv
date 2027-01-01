@@ -14,8 +14,7 @@ const loading: SmartFolderList = { kind: "loading" };
 
 /**
  * The owner's whole smart folder list in the server's name order, read again in place on every
- * `smartFolder` and `peerItems` event and on reconnection: a favorite change names every folder,
- * and a link that connects or drops changes the merged list without a `smartFolder` event.
+ * `smartFolder` event and on reconnection: a favorite change names every folder.
  */
 export function useSmartFolderList(enabled: boolean) {
   const [state, setState] = useState<SmartFolderList>(loading);
@@ -45,7 +44,6 @@ export function useSmartFolderList(enabled: boolean) {
     read();
     const unsubscribe = subscribeServerEvents({
       smartFolder: read,
-      peerItems: read,
       open: (reconnected) => {
         if (reconnected) read();
       },

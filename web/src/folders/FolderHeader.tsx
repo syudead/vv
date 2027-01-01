@@ -2,9 +2,7 @@ import type { Ref } from "react";
 
 import type { FolderRef } from "../api/client";
 import { t } from "../i18n";
-import { isRemoteId } from "../lib/remoteId";
 import { PageHeader } from "../ui/patterns/page-header";
-import { RemoteCountLine } from "../videoList/RemoteItemMark";
 import Breadcrumbs from "./Breadcrumbs";
 import { breadcrumbsFor } from "./folderPath";
 
@@ -41,16 +39,7 @@ export default function FolderHeader({
         suffix={searching && !videosNotFound ? t.folders.searchingInside : undefined}
       />
       {/* Breadcrumbs show the location visually; keep the title screen-reader-only. */}
-      <PageHeader
-        titleHidden
-        titleRef={heading}
-        title={name ?? t.folders.title}
-        count={
-          isRemoteId(folder.rootId) ? (
-            <RemoteCountLine itemId={folder.rootId} />
-          ) : undefined
-        }
-      />
+      <PageHeader titleHidden titleRef={heading} title={name ?? t.folders.title} />
     </>
   );
 }

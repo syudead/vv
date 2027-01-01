@@ -67,7 +67,7 @@ func (s *TagStore) RenameTag(ctx context.Context, id int64, name string) (domain
 	defer func() { _ = tx.Rollback() }()
 
 	c := &changes{}
-	if _, err := renameTagInTx(ctx, tx, c, id, normalized); err != nil {
+	if err := renameTagInTx(ctx, tx, c, id, normalized); err != nil {
 		return domain.Tag{}, err
 	}
 	tag, err := tagByID(ctx, tx, id)
@@ -80,34 +80,34 @@ func (s *TagStore) RenameTag(ctx context.Context, id int64, name string) (domain
 	return tag, nil
 }
 
-// renameTagInTx gives tag id the normalized canonical name and reports whether it changed; a tag holding the name,
-// even as id's own synonym, is a *domain.TagNameConflict.
-func renameTagInTx(ctx context.Context, tx *sql.Tx, c *changes, id int64, normalized string) (bool, error) {
+// renameTagInTx gives tag id the normalized canonical name; a tag holding the name, even as
+// id's own synonym, is a *domain.TagNameConflict.
+func renameTagInTx(ctx context.Context, tx *sql.Tx, c *changes, id int64, normalized string) error {
 	current, err := canonicalNameByTagID(ctx, tx, id)
 	if err != nil || current == normalized {
-		return false, err
+		return err
 	}
 	lookup, found, err := lookupTagName(ctx, tx, normalized)
 	if err != nil {
-		return false, err
+		return err
 	}
 	if found {
-		return false, &domain.TagNameConflict{Tag: lookup.ref()}
+		return &domain.TagNameConflict{Tag: lookup.ref()}
 	}
 	if _, err := tx.ExecContext(ctx, `
 		update tag_names set name = ?, search_key = ?, sort_key = ?, search_version = ?
 		 where tag_id = ? and canonical = 1`,
 		normalized, domain.FoldForMatch(normalized), domain.NaturalSortKey(normalized), domain.SearchKeyVersion, id,
 	); err != nil {
-		return false, fmt.Errorf("cannot rename the tag (id=%d): %w", id, err)
+		return fmt.Errorf("cannot rename the tag (id=%d): %w", id, err)
 	}
 	if err := forgetRejectedName(ctx, tx, normalized); err != nil {
-		return false, err
+		return err
 	}
 	if err := confirmTagInTx(ctx, tx, id); err != nil {
-		return false, err
+		return err
 	}
-	return true, recordRecordActivity(ctx, tx, c, domain.ActivityRecordRename, domain.ActivitySubjectTag, current, id)
+	return recordRecordActivity(ctx, tx, c, domain.ActivityRecordRename, domain.ActivitySubjectTag, current, id)
 }
 
 // DeleteTag cascades names and all attachments, including those for videos outside the current library.

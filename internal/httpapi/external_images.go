@@ -33,16 +33,6 @@ func (e *externalServer) SetVideoImage(w http.ResponseWriter, r *http.Request) {
 		e.invalidRequest(w, nil, "The video must have exactly one of id, contentKey and path.")
 		return
 	}
-	videos := []extgen.VideoRef{body.Video}
-	slot, ok := peerVideos(e, w, r, videos, func(video *extgen.VideoRef) *extgen.VideoRef { return video })
-	if !ok {
-		return
-	}
-	if slot != 0 {
-		body.Video = videos[0]
-		forwardExternal(e, w, r, externalForward{slot: slot, path: "/video-images", body: body}, rewriteExternalVideoImage)
-		return
-	}
 	image, ok := e.decodeImage(w, body.Image)
 	if !ok {
 		return
@@ -130,7 +120,6 @@ func (e *externalServer) setCreditImage(w http.ResponseWriter, r *http.Request, 
 		e.writeImageError(w, api.notFound, "The "+string(api.kind)+" was not found.", err)
 		return
 	}
-	e.s.shareCreditImage(r.Context(), api.kind, credit)
 	writeExternalBody(w, e.s, api.one(credit))
 }
 
@@ -164,7 +153,6 @@ func (e *externalServer) ReframePersonImage(w http.ResponseWriter, r *http.Reque
 		e.writeImageError(w, externalPeople.notFound, "The person was not found.", err)
 		return
 	}
-	e.s.shareCreditImage(r.Context(), externalPeople.kind, credit)
 	writeExternalBody(w, e.s, externalPeople.one(credit))
 }
 

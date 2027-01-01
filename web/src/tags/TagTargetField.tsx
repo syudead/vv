@@ -7,11 +7,11 @@ import { MergeTargetField } from "../ui/MergeParts";
 import { useTagTargetSearch } from "./tagTargetSearch";
 
 /** The tag the tag page's move or merge acts on, chosen by search; never the page's own tag. */
-export function useTagTarget(ownId: number, localOnly = false) {
+export function useTagTarget(ownId: number) {
   const [value, setValue] = useState("");
   const [target, setTarget] = useState<Tag | null>(null);
   const excluded = useMemo(() => new Set([ownId]), [ownId]);
-  const search = useTagTargetSearch(value, excluded, localOnly);
+  const search = useTagTargetSearch(value, excluded);
 
   function change(next: string) {
     setValue(next);

@@ -23,9 +23,6 @@ flowchart LR
   browser[Browser SPA] -->|/api and SSE| http[HTTP layer]
   ext[External clients] -->|/api/v1 and MCP| http
   http --> app[Application layer]
-  http -->|merged reads, forwarding| peer[Peer client]
-  app --> peer
-  peer -->|/api with peer credential| other[Paired VVMDM]
   http --> store[Store]
   http --> mediafs[File access]
   http -->|live transcoding| media[Media and ffmpeg]
@@ -70,7 +67,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | Domain | `internal/domain` | Value types and pure rules, including the business rules the store enforces | `net/http`, `database/sql`, `os`, `os/exec`, the SQLite driver, any other `internal/*` package |
 | Application | `internal/app` | The use cases (scans, auto-import, ingest, catalog, media folders, encoder choice, authentication, duplicate judging) | `net/http`, `database/sql`, `os/exec`, the SQLite driver, any adapter |
-| Adapters | `internal/httpapi`, `store`, `media`, `artifacts`, `mediafs`, `opener`, `scanner`, `watcher`, `jobs`, `password`, `peer`, `webhook` | Talking to the outside world | Each other and `internal/app` |
+| Adapters | `internal/httpapi`, `store`, `media`, `artifacts`, `mediafs`, `opener`, `scanner`, `watcher`, `jobs`, `password`, `webhook` | Talking to the outside world | Each other and `internal/app` |
 | Beside the adapters | `internal/eventbus`, `internal/desktop` | In-process event delivery; the desktop app's OS side | Imported by `cmd/mdm` only |
 
 `internal/app` reaches storage, `ffmpeg` and generated files only through
@@ -85,9 +82,6 @@ because an external `package x_test` imports its own package.
 `web/embed.go` is the one deliberate exception: Go's embed directive cannot
 reference a parent directory, so the declaration that pulls `web/dist` into the
 binary lives next to the SPA, and `internal/httpapi` consumes it as an `fs.FS`.
-`internal/peer` imports the generated types under `internal/httpapi/gen`, never
-`internal/httpapi` itself: it decodes the paired VVMDM's answers in the screen
-API's own shapes ([peer-library.md](docs/design-docs/peer-library.md)).
 
 ## Composition root
 
@@ -125,12 +119,12 @@ kind and video) are the final guard against races.
 **Store roles.** `store.DB` opens SQLite, runs migrations and hands out role
 types (`IngestStore`, `LibraryStore`, `TagStore`, `CreditStore`, `AuthStore`,
 …). Each business operation belongs to exactly one role, so calling it through
-the wrong role does not compile. No role calls another role's public methods; work that
-spans roles runs in one transaction through package-private helpers. SQL never
-leaves `internal/store`. Writes go through one writer connection; reads that
-every request makes (the session, the peer credential and links, a video by
-id) use the read pool with prepared statements kept per query text, so they
-neither queue behind a write nor parse their SQL again.
+the wrong role does not compile. No role calls another role's public methods;
+work that spans roles runs in one transaction through package-private helpers.
+SQL never leaves `internal/store`. Writes go through one writer connection;
+reads that every request makes (the session, a video by id) use the read pool
+with prepared statements kept per query text, so they neither queue behind a
+write nor parse their SQL again.
 
 **Events after commit.** The store publishes a domain event only after its
 transaction commits, never from one that rolled back. Publishers do not know
@@ -167,28 +161,14 @@ work information refers to. Which tables are rebuildable is in
 [Data and recovery](docs/how-to/running-vv.md#data-and-recovery).
 
 **Every read knows its viewer.** Each store read that returns videos, locations
-or folders takes a `domain.Audience`: a role and a folder scope, whose zero
-value is the guest with this node's media-folder switches. Lists, searches,
-counts and folder reads leave a switched-off folder's videos out; reads by id,
-scans and jobs do not
-([media-folder-switches.md](docs/design-docs/media-folder-switches.md)). The HTTP
-layer classifies every request at its outermost layer, before routing, by path
-into bearer, anyone, guests too or owner only, matching each operation's
+or folders takes a `domain.Audience`, a role whose zero value is the guest.
+Lists, searches, counts and folder reads leave a switched-off folder's videos
+out; reads by id, scans and jobs do not
+([media-folder-switches.md](docs/design-docs/media-folder-switches.md)). The
+HTTP layer classifies every request at its outermost layer, before routing, by
+path into bearer, anyone, guests too or owner only, matching each operation's
 `security` in `api/openapi.yaml` (a Go test checks that). Hidden videos answer
-the same `404` as missing ones. A paired VVMDM's request carries the peer
-credential and the viewer's audience, so the paired node filters before paging
-too ([authentication.md](docs/design-docs/authentication.md#paired-vvmdm)).
-
-**Remote ids carry an offset.** An id at or above `2^40` in the screen API
-names an entity of a VVMDM this node reads: `id div 2^40` is the slot of that
-link, and the link's own id is the value minus `slot × 2^40`. Local ids stay
-below `2^40`, and the HTTP layer forwards such a request to the link of that
-slot instead of reading the store, or answers `404` when no link holds the
-slot ([peer-library.md](docs/design-docs/peer-library.md#remote-ids)). The one
-local table naming a link's entities is `peer_media_folders`, the snapshot of
-its media folders with this node's switches, deleted with the link
-([media-folder-switches.md](docs/design-docs/media-folder-switches.md#a-links-folders-keep-their-switches-on-the-reading-node));
-pairing and unpairing change no other user data.
+the same `404` as missing ones.
 
 **Only a scan walks the media folders.** Only a scan reads the media folders'
 trees and identifies their files, and only a user-started scan walks them
@@ -244,8 +224,6 @@ and stops when its context ends.
 | Sidecar subtitles (`internal/httpapi`, `internal/media`) | Finding sidecar files per request and converting them to WebVTT | [sidecar-subtitles.md](docs/design-docs/sidecar-subtitles.md) |
 | `internal/app` (`VersionJudge`), `internal/store` (`version_judge` jobs, `VersionStore.ApplyJudgement`) | Judging possible duplicates from their per-frame fingerprints and the properties read from the files; bundling the pair as the owner's action does | [duplicate-judging.md](docs/design-docs/duplicate-judging.md) |
 | `internal/store` (`ActivityStore`), `internal/app` (`Activity`) | The activity log: one entry per run and subject written in the transaction of its change, listed newest first to the owner, with retry and undo dispatched by kind | [activity.md](docs/design-docs/activity.md) |
-| `internal/app` (`Pairing`), `internal/store` (`PeerStore`), `internal/peer`, `internal/httpapi` (`peer*.go`) | One-directional pairing: the pairing code, the outgoing link this VVMDM reads with its connection state and the read VVMDM's events, the incoming grant and credential of the VVMDM that reads this one, and the merged lists and forwarded requests that show the read library with this one | [peer-library.md](docs/design-docs/peer-library.md) |
-| `internal/app` (`VocabularyChanges`), `internal/httpapi` (`peer_vocabulary_writes.go`) | Writing a rename, promote, unnaming or deletion of a tag, person or organization on every link by name in slot order and then here, with the checks before any write and the tag-name lock; the HTTP layer adapts the links to its port and maps its errors | [peer-library.md](docs/design-docs/peer-library.md#vocabulary-by-name) |
 | `internal/app` (`Webhooks`), `internal/store` (`WebhookStore`), `internal/webhook` | Telling the owner's registered receivers which videos of the external API's list were added, updated or removed, with signed requests and bounded retries | [webhooks.md](docs/design-docs/webhooks.md) |
 | `internal/opener` | Opening a video in the server PC's default app, loopback requests only | [Screen API](api/openapi.yaml) |
 | `internal/password` | Argon2id hashing in PHC strings | [authentication.md](docs/design-docs/authentication.md) |

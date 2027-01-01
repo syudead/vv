@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/syudead/vv/internal/domain"
@@ -71,12 +73,17 @@ func writePersonProfile(ctx context.Context, tx *sql.Tx, id int64, profile domai
 	return writeCreditProfile(ctx, tx, t, id, columns, args, profile.Links)
 }
 
-// birthKeyArg is domain.BirthKey, or null for an unknown date.
+// birthKeyArg sorts a normalized partial date as its first possible day: YYYYMMDD with missing parts as 00.
 func birthKeyArg(date string) any {
-	if key, ok := domain.BirthKey(date); ok {
-		return key
+	digits := strings.ReplaceAll(date, "-", "")
+	if digits == "" {
+		return nil
 	}
-	return nil
+	key, err := strconv.ParseInt((digits + "0000")[:8], 10, 64)
+	if err != nil {
+		return nil
+	}
+	return key
 }
 
 var personProfileCodec = profileCodec{

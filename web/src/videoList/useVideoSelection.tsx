@@ -21,7 +21,7 @@ export function useVideoSelection(
   drawsBoxes = true,
 ) {
   const list = useListSelection({ boxes: owner && drawsBoxes });
-  const { selection, setSelection, show, clear, retain, changeVideo } = list;
+  const { selection, setSelection, show, clear, changeVideo } = list;
   const loaded = useMemo(
     () => new Set(itemVideos(items).map((video) => video.id)),
     [items],
@@ -59,7 +59,6 @@ export function useVideoSelection(
       onTagRemoved={onChanged}
       onBundled={afterBulk}
       onCollectionsDeleted={afterBulk}
-      onRetain={retain}
     />
   ) : null;
 

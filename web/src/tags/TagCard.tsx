@@ -3,12 +3,8 @@ import { Link } from "react-router";
 
 import type { Tag } from "../api/tags";
 import { formatNumber, t } from "../i18n";
-import { libraryFilterPath } from "../library/libraryPath";
-import { TAG_PARAM } from "../library/tagCriteria";
-import { isRemoteId } from "../lib/remoteId";
 import { RecordCard } from "../ui/RecordCard";
 import TentativeMark from "../ui/TentativeMark";
-import { ItemRemoteMark } from "../videoList/RemoteItemMark";
 
 export function tagPagePath(id: number): string {
   return `/tags/${String(id)}`;
@@ -27,10 +23,7 @@ export interface TagCardSelection {
   onToggle: (id: number) => void;
 }
 
-/**
- * One tag as a record card. A tag only the paired VVMDM holds has no page here, so its card opens the
- * library filtered by it instead.
- */
+/** One tag as a record card. */
 function TagCard({
   tag,
   selected,
@@ -45,7 +38,6 @@ function TagCard({
   backTo: string;
   onOpen: (tag: Tag) => void;
 }) {
-  const remote = isRemoteId(tag.id);
   const { selectionMode, onSelectedChange, onToggle } = selection;
   function press(event: MouseEvent) {
     if (!selectionMode) {
@@ -59,19 +51,14 @@ function TagCard({
     <RecordCard
       link={
         <Link
-          to={remote ? libraryFilterPath(TAG_PARAM, tag.id) : tagPagePath(tag.id)}
-          state={remote ? undefined : { from: backTo }}
+          to={tagPagePath(tag.id)}
+          state={{ from: backTo }}
           data-tag-id={tag.id}
           onClick={press}
         />
       }
       name={tag.name}
-      nameMarks={
-        <>
-          {tag.tentative && <TentativeMark />}
-          {remote && <ItemRemoteMark itemId={tag.id} />}
-        </>
-      }
+      nameMarks={tag.tentative && <TentativeMark />}
       count={formatNumber(tag.videoCount)}
       countTitle={t.tags.row.videoCount(tag.videoCount)}
       detail={detailOf(tag)}

@@ -20,12 +20,11 @@ paths:
     get:
       operationId: listVideos
       summary: "List videos with pagination"
-      description: "Return videos with at least one location under a registered folder, ordered by `(addedAt, id)` ascending. Pass each `nextCursor` as `cursor` until it is empty. Changes are not tracked: reread the list to discover new videos and use a lookup `404` to detect removals. With `peer`, return the videos of that read VVMDM instead, with ids this API accepts wherever it takes a video `id`."
+      description: "Return videos with at least one location under a registered folder, ordered by `(addedAt, id)` ascending. Pass each `nextCursor` as `cursor` until it is empty. Changes are not tracked: reread the list to discover new videos and use a lookup `404` to detect removals."
       parameters:
-        - $ref: "#/components/parameters/PeerId"
         - name: cursor
           in: query
-          description: "Opaque `nextCursor` from the previous response, with the same `peer`; omit to start at the beginning."
+          description: "Opaque `nextCursor` from the previous response; omit to start at the beginning."
           schema:
             type: string
         - name: limit
@@ -51,20 +50,15 @@ paths:
                 $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthenticated"
-        "404":
-          $ref: "#/components/responses/PeerMissing"
         "500":
           $ref: "#/components/responses/Internal"
-        "503":
-          $ref: "#/components/responses/PeerUnavailable"
 
   /videos/lookup:
     get:
       operationId: lookupVideo
       summary: "Look up a video by ID, content key or path"
-      description: "Provide exactly one of `id`, `contentKey` or `path`; otherwise return `400 invalid_request`. Paths match current locations byte-for-byte without normalization, so pass the path returned by the list unchanged. An `id` of a read VVMDM's video finds it there; `peer` looks up a `contentKey` or `path` there and is not combined with `id`."
+      description: "Provide exactly one of `id`, `contentKey` or `path`; otherwise return `400 invalid_request`. Paths match current locations byte-for-byte without normalization, so pass the path returned by the list unchanged."
       parameters:
-        - $ref: "#/components/parameters/PeerId"
         - name: id
           in: query
           schema:
@@ -87,7 +81,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ExternalVideo"
         "400":
-          description: "Not exactly one reference supplied, or `peer` with `id` (`invalid_request`)."
+          description: "Not exactly one reference supplied (`invalid_request`)."
           content:
             application/json:
               schema:
@@ -95,30 +89,11 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "404":
-          description: "Video absent or without a location under a registered folder (`not_found` / `video_not_found`), or no read VVMDM has the id `peer` (`not_found` / `peer_not_found`)."
+          description: "Video absent or without a location under a registered folder (`not_found` / `video_not_found`)."
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "500":
-          $ref: "#/components/responses/Internal"
-        "503":
-          $ref: "#/components/responses/PeerUnavailable"
-
-  /peers:
-    get:
-      operationId: listPeers
-      summary: "List the VVMDMs this one reads"
-      description: "Each read VVMDM's `id` is the `peer` parameter of the video list and lookup. A pairing made again gets a new id."
-      responses:
-        "200":
-          description: "The read VVMDMs in pairing order; empty when there is none."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PeerList"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
         "500":
           $ref: "#/components/responses/Internal"
 
@@ -156,8 +131,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "500":
           $ref: "#/components/responses/Internal"
-        "503":
-          $ref: "#/components/responses/PeerUnavailable"
 
   /video-display-names:
     post:
@@ -193,8 +166,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "500":
           $ref: "#/components/responses/Internal"
-        "503":
-          $ref: "#/components/responses/PeerUnavailable"
 
   /video-thumbnails:
     post:
@@ -236,8 +207,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "500":
           $ref: "#/components/responses/Internal"
-        "503":
-          $ref: "#/components/responses/PeerUnavailable"
 
   /video-images:
     post:
@@ -269,14 +238,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "500":
           $ref: "#/components/responses/Internal"
-        "503":
-          $ref: "#/components/responses/PeerUnavailable"
 
   /video-work-info:
     post:
       operationId: updateVideoWorkInfo
       summary: "Update work information for multiple videos"
-      description: "Each property present in a `workInfo` replaces that saved property, lists as a whole; null, a whitespace-only string or an empty list clears it. Omitted properties stay, so `{}` changes nothing. Reference people and organizations by IDs obtained through external-ID lookup or creation. Apply atomically; any error prevents all changes. Entries for the same video apply in order, and repeating a request is idempotent. For a read VVMDM's video, a person or organization goes there by name and is created there when missing, even if the request then fails; a provisional person returns `400 provisional_person_remote`."
+      description: "Each property present in a `workInfo` replaces that saved property, lists as a whole; null, a whitespace-only string or an empty list clears it. Omitted properties stay, so `{}` changes nothing. Reference people and organizations by IDs obtained through external-ID lookup or creation. Apply atomically; any error prevents all changes. Entries for the same video apply in order, and repeating a request is idempotent."
       requestBody:
         required: true
         content:
@@ -306,8 +273,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "500":
           $ref: "#/components/responses/Internal"
-        "503":
-          $ref: "#/components/responses/PeerUnavailable"
 
   /tags:
     get:
@@ -812,7 +777,7 @@ paths:
     post:
       operationId: setPersonImage
       summary: "Set or remove the image of one person"
-      description: "Store the image scaled down to at most 800 px on its long side; null removes it. The same formats and limits as POST /video-images apply. Each connected VVMDM this one reads changes the image of its entity of the same name too."
+      description: "Store the image scaled down to at most 800 px on its long side; null removes it. The same formats and limits as POST /video-images apply."
       requestBody:
         required: true
         content:
@@ -1033,7 +998,7 @@ paths:
     post:
       operationId: setOrganizationImage
       summary: "Set or remove the image of one organization"
-      description: "Store the image scaled down to at most 800 px on its long side; null removes it. The same formats and limits as POST /video-images apply. Each connected VVMDM this one reads changes the image of its entity of the same name too."
+      description: "Store the image scaled down to at most 800 px on its long side; null removes it. The same formats and limits as POST /video-images apply."
       requestBody:
         required: true
         content:
@@ -1168,13 +1133,6 @@ components:
       description: "API token issued in Settings: 47 characters beginning with vvt_."
 
   parameters:
-    PeerId:
-      name: peer
-      in: query
-      description: "`id` of a read VVMDM from GET /peers; omit for this VVMDM's own videos."
-      schema:
-        type: integer
-        format: int64
     CreditQuery:
       name: q
       in: query
@@ -1218,18 +1176,6 @@ components:
         type: string
 
   responses:
-    PeerMissing:
-      description: "No read VVMDM has the id `peer` (`not_found` / `peer_not_found`)."
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
-    PeerUnavailable:
-      description: "The read VVMDM the request names is not reachable (`service_unavailable` / `peer_unreachable`), in which case a write may or may not have been applied there, or runs a release without this operation (`peer_unsupported`; no changes)."
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Error"
     Unauthenticated:
       description: "Missing, malformed, invalid or revoked token (`unauthenticated`)."
       headers:
@@ -1345,7 +1291,7 @@ components:
           description: "Zero-based position in tags for tag-name errors, items for display-name/thumbnail/work-info operations, or videos otherwise."
         field:
           type: string
-          description: "Property path using JSON names and array indices, such as people[0].person.id, names[2].language, externalIds[1] or parentId. For bulk work-info updates, relative to the item workInfo; present only for work_info_*, person_not_found, organization_not_found, provisional_person_remote or external_id_taken."
+          description: "Property path using JSON names and array indices, such as people[0].person.id, names[2].language, externalIds[1] or parentId. For bulk work-info updates, relative to the item workInfo; present only for work_info_*, person_not_found, organization_not_found or external_id_taken."
         tagId:
           type: integer
           format: int64
@@ -1395,36 +1341,6 @@ components:
         - external_id_taken
         - tag_kind_not_found
         - tag_kind_name_taken
-        - mixed_nodes
-        - peer_not_found
-        - peer_unreachable
-        - peer_unsupported
-        - provisional_person_remote
-
-    PeerList:
-      type: object
-      required: [items]
-      additionalProperties: false
-      properties:
-        items:
-          type: array
-          items:
-            $ref: "#/components/schemas/Peer"
-
-    Peer:
-      type: object
-      required: [id, name, connected]
-      additionalProperties: false
-      description: "A VVMDM this one reads."
-      properties:
-        id:
-          type: integer
-          format: int64
-        name:
-          type: string
-        connected:
-          type: boolean
-          description: "Whether it answers now; its videos cannot be read or changed while false."
 
     Tag:
       type: object
@@ -1831,7 +1747,7 @@ components:
     VideoRef:
       type: object
       additionalProperties: false
-      description: "Exactly one of id, contentKey or path. Paths match current locations under registered folders byte-for-byte without normalization. An id of a read VVMDM's video changes the video there; contentKey and path always name this VVMDM's own. One request names the videos of one VVMDM only; otherwise mixed_nodes."
+      description: "Exactly one of id, contentKey or path. Paths match current locations under registered folders byte-for-byte without normalization."
       properties:
         id:
           type: integer

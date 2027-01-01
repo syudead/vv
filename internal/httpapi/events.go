@@ -43,24 +43,8 @@ type eventSubscriber struct {
 	smartFolders map[int64]struct{}
 	onboarding   bool
 	background   bool
-	peer         bool
-	mediaFolders mediaFoldersPending
+	mediaFolders bool
 	ready        chan struct{}
-}
-
-// mediaFoldersPending records which media-folder change waits: a peer-credential stream receives only this node's
-// own folder changes, since neither a switch nor a link's folder change alters what this node answers a peer.
-type mediaFoldersPending struct {
-	any     bool
-	folders bool
-}
-
-// forViewer reports whether the stream receives mediaFolders.
-func (p mediaFoldersPending) forViewer(peer bool) bool {
-	if peer {
-		return p.folders
-	}
-	return p.any
 }
 
 func (s *eventSubscriber) mark(update func(*eventSubscriber)) {
@@ -83,8 +67,7 @@ type pendingEvents struct {
 	smartFolders []int64
 	onboarding   bool
 	background   bool
-	peer         bool
-	mediaFolders mediaFoldersPending
+	mediaFolders bool
 }
 
 func (s *eventSubscriber) take() pendingEvents {
@@ -93,10 +76,9 @@ func (s *eventSubscriber) take() pendingEvents {
 	pending := pendingEvents{
 		scan: s.scan, candidates: s.candidates, activity: s.activity, tags: s.tags, videos: sortedIDs(s.videos),
 		groups: sortedIDs(s.groups), smartFolders: sortedIDs(s.smartFolders), onboarding: s.onboarding,
-		background: s.background, peer: s.peer, mediaFolders: s.mediaFolders,
+		background: s.background, mediaFolders: s.mediaFolders,
 	}
-	s.peer = false
-	s.mediaFolders = mediaFoldersPending{}
+	s.mediaFolders = false
 	s.scan = false
 	s.candidates = false
 	s.activity = false
@@ -126,7 +108,6 @@ func (e *Events) subscribe() (*eventSubscriber, func()) {
 	// Send current state on connection to recover changes missed while disconnected.
 	sub.mark(func(s *eventSubscriber) {
 		s.scan = true
-		s.peer = true
 	})
 	e.mu.Lock()
 	e.subs[sub] = struct{}{}
@@ -215,27 +196,11 @@ func (e *Events) BackgroundChanged() {
 	e.publish(func(s *eventSubscriber) { s.background = true })
 }
 
-// PeerStateChanged has no payload; delivery reads the pairing state for each audience.
-func (e *Events) PeerStateChanged() {
-	e.publish(func(s *eventSubscriber) { s.peer = true })
-}
-
 // MediaFoldersChanged has no payload; screens reread the media folders and reload open lists.
-func (e *Events) MediaFoldersChanged(event domain.MediaFoldersChanged) {
-	e.publish(func(s *eventSubscriber) {
-		s.mediaFolders.any = true
-		s.mediaFolders.folders = s.mediaFolders.folders || !event.ViewOnly
-	})
+func (e *Events) MediaFoldersChanged() {
+	e.publish(func(s *eventSubscriber) { s.mediaFolders = true })
 }
 
-// peerChanged forwards the peer's notifications, whose ids already carry the remote offset.
-func (e *Events) peerChanged(event domain.PeerChanged) {
-	for _, id := range event.VideoIDs {
-		e.VideoChanged(id)
-	}
-	e.GroupsChanged(event.GroupIDs)
-	e.SmartFoldersChanged(event.SmartFolderIDs)
-}
 func (e *Events) Handle(event domain.Event) {
 	switch event := event.(type) {
 	case domain.ScanChanged:
@@ -270,12 +235,8 @@ func (e *Events) Handle(event domain.Event) {
 	case domain.OnboardingChanged:
 		// ホームの変化は onboarding の知らせにする。所有者にもゲストにも送る（docs/design-docs/onboarding.md）。
 		e.OnboardingChanged()
-	case domain.PeerStateChanged:
-		e.PeerStateChanged()
-	case domain.PeerChanged:
-		e.peerChanged(event)
 	case domain.MediaFoldersChanged:
-		e.MediaFoldersChanged(event)
+		e.MediaFoldersChanged()
 	}
 }
 
@@ -294,7 +255,6 @@ func (s *server) StreamEvents(w http.ResponseWriter, r *http.Request) {
 	defer unsubscribe()
 	// Guests receive group and smartFolder events; other events expose owner activity or private videos.
 	guest := !audienceFrom(r.Context()).IsOwner()
-	peer := isPeerRequest(r.Context())
 
 	controller := http.NewResponseController(w)
 
@@ -327,7 +287,7 @@ func (s *server) StreamEvents(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case <-sub.ready:
-			if err := s.writePendingEvents(ctx, w, sub, guest, peer); err != nil {
+			if err := s.writePendingEvents(ctx, w, sub, guest); err != nil {
 				if ctx.Err() == nil {
 					s.logger.Warn("cannot send a change notification", slog.Any("error", err))
 				}
@@ -340,7 +300,7 @@ func (s *server) StreamEvents(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (s *server) writePendingEvents(ctx context.Context, w http.ResponseWriter, sub *eventSubscriber, guest, peer bool) error {
+func (s *server) writePendingEvents(ctx context.Context, w http.ResponseWriter, sub *eventSubscriber, guest bool) error {
 	pending := sub.take()
 	if guest {
 		pending.scan = false
@@ -362,9 +322,8 @@ func (s *server) writePendingEvents(ctx context.Context, w http.ResponseWriter, 
 			}
 		}
 	}
-	// The peer's tag changes reach this node through peerItems, so the peer-credential stream gets no tags.
 	if err := writeSignals(w, signal{pending.candidates, "candidates"}, signal{pending.activity, "activity"},
-		signal{pending.tags && !peer, "tags"}); err != nil {
+		signal{pending.tags, "tags"}); err != nil {
 		return err
 	}
 	for _, id := range pending.videos {
@@ -384,15 +343,9 @@ func (s *server) writePendingEvents(ctx context.Context, w http.ResponseWriter, 
 			return err
 		}
 	}
-	if err := writeSignals(w, signal{pending.mediaFolders.forViewer(peer), "mediaFolders"},
-		// The switch is this node's own; the paired node's stream does not forward it.
-		signal{pending.background && !peer, "background"}); err != nil {
+	if err := writeSignals(w, signal{pending.mediaFolders, "mediaFolders"},
+		signal{pending.background, "background"}); err != nil {
 		return err
-	}
-	if pending.peer && s.pairing != nil {
-		if err := s.writePeerEvent(ctx, w, guest); err != nil {
-			return err
-		}
 	}
 	if pending.onboarding && !guest {
 		// candidates と同じく中身の無い知らせで、data は空のオブジェクトにする。
@@ -421,18 +374,6 @@ func writeSignals(w http.ResponseWriter, signals ...signal) error {
 		}
 	}
 	return nil
-}
-
-func (s *server) writePeerEvent(ctx context.Context, w http.ResponseWriter, guest bool) error {
-	state, err := s.pairing.State(ctx)
-	if err != nil {
-		return fmt.Errorf("cannot read the pairing state: %w", err)
-	}
-	audience := domain.AudienceOwner
-	if guest {
-		audience = domain.AudienceGuest
-	}
-	return writeEvent(w, "peer", peerStateBody(state, audience))
 }
 
 func writeEvent(w http.ResponseWriter, name string, payload any) error {

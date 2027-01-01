@@ -10,19 +10,9 @@ import (
 )
 
 // VideoCatalog owns ranking; the first page also includes a bounded group-member window around the current video.
-// With a peer link, the screens' list holds the videos of both nodes (peer_related.go); the peer's own request
-// gets this node's videos only.
 func (s *server) GetRelatedVideos(w http.ResponseWriter, r *http.Request, id gen.VideoId, params gen.GetRelatedVideosParams) {
 	limit, ok := s.relatedLimit(w, params.Limit)
 	if !ok {
-		return
-	}
-	if domain.IsRemoteID(id) {
-		s.remoteRelatedVideos(w, r, id, params, limit)
-		return
-	}
-	if s.peerLink != nil && !isPeerRequest(r.Context()) {
-		s.mergedRelatedVideos(w, r, id, params, limit)
 		return
 	}
 	opened := videoContext(params.Group, params.SmartFolder)

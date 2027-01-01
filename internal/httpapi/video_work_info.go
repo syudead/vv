@@ -148,16 +148,11 @@ func (s *server) workInfoConfigured(w http.ResponseWriter) bool {
 }
 
 // Check required nested fields before decoding: missing dates must not silently clear values. Omitted or null lists clear them; enum values are validated.
-// A link's person or organization becomes this node's by name, created here when missing, as in a bulk edit.
 func (s *server) readWorkInfoInput(
 	w http.ResponseWriter, r *http.Request, input gen.WorkInfoInput, raw json.RawMessage,
 ) (domain.WorkInfo, bool) {
 	if message, ok := workInfoInputValid(input, raw); !ok {
 		s.invalidRequest(w, message)
-		return domain.WorkInfo{}, false
-	}
-	if err := translateWorkInfoCredits(&input, s.localEditVocabulary(r, s.linkEntryCache(r))); err != nil {
-		s.writeSplitEditError(w, err)
 		return domain.WorkInfo{}, false
 	}
 	return workInfoOf(input), true
@@ -185,12 +180,12 @@ func workInfoOf(input gen.WorkInfoInput) domain.WorkInfo {
 	}
 	for _, person := range valueOrZero(input.People) {
 		info.People = append(info.People, domain.WorkPerson{
-			Role: domain.PersonRole(person.Role), Person: domain.CreditRef{ID: valueOrZero(person.Person.Id)},
+			Role: domain.PersonRole(person.Role), Person: domain.CreditRef{ID: person.Person.Id},
 		})
 	}
 	for _, organization := range valueOrZero(input.Organizations) {
 		info.Organizations = append(info.Organizations, domain.WorkOrganization{
-			Role: domain.OrganizationRole(organization.Role), Organization: domain.CreditRef{ID: valueOrZero(organization.Organization.Id)},
+			Role: domain.OrganizationRole(organization.Role), Organization: domain.CreditRef{ID: organization.Organization.Id},
 		})
 	}
 	info.URLs = valueOrZero(input.Urls)
@@ -240,14 +235,7 @@ var workInfoInputRequired = []struct {
 		[]string{"source", "value"}, ""},
 }
 
-// workInfoInputRequiredPresent checks the work information of a local video, whose credits are given by id.
 func workInfoInputRequiredPresent(raw json.RawMessage) (string, bool) {
-	return workInfoRequiredPresent(raw, false)
-}
-
-// workInfoRequiredPresent checks required fields; byName also accepts a credit given by name alone, as the
-// peer's video does.
-func workInfoRequiredPresent(raw json.RawMessage, byName bool) (string, bool) {
 	var entries workInfoInputEntries
 	if err := json.Unmarshal(raw, &entries); err != nil {
 		return "The work information must be a JSON object.", false
@@ -262,29 +250,12 @@ func workInfoRequiredPresent(raw json.RawMessage, byName bool) (string, bool) {
 			if list.ref == "" {
 				continue
 			}
-			if message, ok := creditRefPresent(entry, list.ref, fmt.Sprintf("%s[%d].%s", list.list, i, list.ref), byName); !ok {
-				return message, false
+			value, _ := jsonProperty(entry, list.ref)
+			var ref map[string]json.RawMessage
+			if err := json.Unmarshal(value, &ref); err != nil || !jsonPropertyNotNull(ref, "id") {
+				return fmt.Sprintf("%s[%d].%s.id is required.", list.list, i, list.ref), false
 			}
 		}
-	}
-	return "", true
-}
-
-// creditRefPresent requires the id of the reference at path, or with byName exactly one of id and name.
-func creditRefPresent(entry map[string]json.RawMessage, property, path string, byName bool) (string, bool) {
-	value, _ := jsonProperty(entry, property)
-	var ref map[string]json.RawMessage
-	if err := json.Unmarshal(value, &ref); err != nil {
-		return path + ".id is required.", false
-	}
-	id, name := jsonPropertyNotNull(ref, "id"), jsonPropertyNotNull(ref, "name")
-	switch {
-	case !byName && name:
-		return path + ".name is only for a video of the paired VVMDM.", false
-	case byName && id == name:
-		return path + " needs either id or name.", false
-	case !byName && !id:
-		return path + ".id is required.", false
 	}
 	return "", true
 }

@@ -135,12 +135,6 @@ var accessRoutes = map[string]access{
 	"GET /api/smart-folders/{id}":                 accessGuest,
 	"GET /api/smart-folders/{id}/items":           accessGuest,
 	"GET /api/events":                             accessGuest,
-	"GET /api/peer":                               accessGuest,
-	"POST /api/peer/pairings":                     accessPublic,
-	"GET /api/peer/handshake":                     accessPublic,
-	"POST /api/peer/related":                      accessGuest,
-	"GET /api/peer/videos/{id}/clues":             accessGuest,
-	"POST /api/peer/rule-counts":                  accessGuest,
 }
 
 // Use ServeMux for access matching so wildcard and GET/HEAD semantics match actual routing.
@@ -246,10 +240,6 @@ func (s *server) authBoundary(next http.Handler) http.Handler {
 				w.Header().Set(audienceHeader, audience.String())
 			}
 		}
-		if secret, ok := peerCredential(r, class); ok {
-			s.peerBoundary(w, r, next, class, secret, setAudience)
-			return
-		}
 		if class == accessBearer {
 			s.bearerBoundary(w, r, next, setAudience)
 			return
@@ -327,15 +317,6 @@ func (s *server) authBoundary(next http.Handler) http.Handler {
 
 		next.ServeHTTP(w, r.WithContext(withAudience(ctx, audience)))
 	})
-}
-
-// peerCredential is the peer secret r presents where it counts: public routes ignore it, the handshake checking it
-// itself, and of the Bearer routes only the external video operations take it.
-func peerCredential(r *http.Request, class access) (string, bool) {
-	if class == accessPublic || (class == accessBearer && !peerAllowed(r)) {
-		return "", false
-	}
-	return peerSecret(r)
 }
 
 func (s *server) accountConfigured(ctx context.Context) (bool, error) {
@@ -416,7 +397,7 @@ func bearerSecret(r *http.Request) (string, bool) {
 	return secret, true
 }
 
-// Prefixed keys keep session, API-token and peer requests apart, so a cookie value cannot address another credential's requests.
+// Prefixed keys keep session and API-token requests apart, so a cookie value cannot address another credential's requests.
 func apiTokenLedgerKey(id int64) string {
 	return "api-token:" + strconv.FormatInt(id, 10)
 }
@@ -837,25 +818,18 @@ func (l *sessionLedger) serve(
 }
 
 func (l *sessionLedger) revoke(key string) {
-	l.revokeExcept(key, nil)
-}
-
-// revokeSession takes a raw cookie value, which only ever addresses session requests.
-func (l *sessionLedger) revokeSession(token string) {
-	l.revoke(sessionLedgerKey(token))
-}
-
-// revokeExcept leaves keep running, for a request that revokes its own credential and must still answer.
-func (l *sessionLedger) revokeExcept(token string, keep *trackedRequest) {
 	l.mu.Lock()
-	requests := make([]*trackedRequest, 0, len(l.requests[token]))
-	for req := range l.requests[token] {
-		if req != keep {
-			requests = append(requests, req)
-		}
+	requests := make([]*trackedRequest, 0, len(l.requests[key]))
+	for req := range l.requests[key] {
+		requests = append(requests, req)
 	}
 	l.mu.Unlock()
 	for _, req := range requests {
 		req.abort()
 	}
+}
+
+// revokeSession takes a raw cookie value, which only ever addresses session requests.
+func (l *sessionLedger) revokeSession(token string) {
+	l.revoke(sessionLedgerKey(token))
 }

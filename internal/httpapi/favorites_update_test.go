@@ -29,7 +29,8 @@ func TestUpdateFavoritesPassesDeduplicatedTargets(t *testing.T) {
 		handler := newTestServer(t, Options{Favorites: favoritesFunc(func(_ context.Context, change domain.FavoriteChange) (domain.FavoriteApplied, error) {
 			calls++
 			want := domain.FavoriteChange{
-				VideoIDs: []int64{3, 1}, GroupIDs: []int64{3}, SmartFolderIDs: []int64{4, 2}, PersonIDs: []int64{5, 6}, Favorite: favorite,
+				VideoIDs: []int64{3, 1}, GroupIDs: []int64{3}, SmartFolderIDs: []int64{4, 2}, PersonIDs: []int64{5, 6},
+				OrganizationIDs: []int64{}, Favorite: favorite,
 			}
 			if !reflect.DeepEqual(change, want) {
 				t.Errorf("change = %+v, want %+v", change, want)

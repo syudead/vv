@@ -24,7 +24,6 @@ import { Skeleton } from "../../ui/shadcn/skeleton";
 import TagCommand from "../../ui/TagCommand";
 import { useToast } from "../../ui/Toast";
 import { VideoThumbnail, VideoThumbnailImage } from "../../ui/VideoThumbnail";
-import { type RemotePartial, remotePartial, videoTitleIn } from "../RemotePartialDialog";
 import { editTargetsOf, type SelectionTarget } from "../selection";
 import { buildAddOptions } from "../tagChoices";
 import DateField from "./DateField";
@@ -108,7 +107,7 @@ export default function BulkEditor({
 }: {
   targets: readonly SelectionTarget[];
   onClose: () => void;
-  onApplied: (removedTagIds: readonly number[], partial: RemotePartial | null) => void;
+  onApplied: (removedTagIds: readonly number[]) => void;
 }) {
   const b = t.library.bulkEdit;
   const toast = useToast();
@@ -119,8 +118,6 @@ export default function BulkEditor({
   const [failure, setFailure] = useState<UiText | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const created = useRef(new Map<string, number>());
-  // The peer may drop its videos from the list while the editor is open, which loses their names.
-  const [openedTargets] = useState(targets);
 
   const included = targets.filter((target) => !excluded.has(target.key));
   const includedKey = included.map((target) => target.key).join(",");
@@ -162,7 +159,6 @@ export default function BulkEditor({
     return {
       applied: result.applied,
       removedTagIds: removedTags.map((tag) => tag.id),
-      partial: remotePartial(result.remote, videoTitleIn(openedTargets), "changed"),
     };
   }
 
@@ -171,10 +167,9 @@ export default function BulkEditor({
     setPending(true);
     setFailure(null);
     send(state.summary).then(
-      ({ applied, removedTagIds, partial }) => {
-        // A partial answer names the peer's failures in a dialog instead of a toast.
-        if (partial === null) toast(b.applied(applied));
-        onApplied(removedTagIds, partial);
+      ({ applied, removedTagIds }) => {
+        toast(b.applied(applied));
+        onApplied(removedTagIds);
         onClose();
       },
       (error: unknown) => {

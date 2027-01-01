@@ -4,7 +4,6 @@ import type { Video } from "../../api/client";
 import { t, type UiText } from "../../i18n";
 import { copyText } from "../../lib/clipboard";
 import { formatBytes } from "../../lib/format";
-import { isRemoteId } from "../../lib/remoteId";
 import { FactList } from "../../ui/patterns/fact-list";
 import { Button } from "../../ui/shadcn/button";
 import { useToast } from "../../ui/Toast";
@@ -110,8 +109,6 @@ function LocationActions({
   const toast = useToast();
   const open = useOpenFileRequest(videoId, report);
   const f = t.player.facts;
-  // The file of the paired VVMDM's video is on another PC.
-  const remote = isRemoteId(videoId);
   const copyPath = () => {
     report(null);
     copyText(path, {
@@ -121,7 +118,7 @@ function LocationActions({
   };
   return (
     <div className="flex flex-wrap gap-1.5">
-      {openable && !remote && (
+      {openable && (
         <Button variant="secondary" size="sm" shape="pill" onClick={open}>
           {f.openFile}
         </Button>
@@ -129,7 +126,7 @@ function LocationActions({
       <Button variant="secondary" size="sm" shape="pill" onClick={copyPath}>
         {f.copyPath}
       </Button>
-      {!remote && <RescanVideoButton videoId={videoId} report={report} />}
+      <RescanVideoButton videoId={videoId} report={report} />
     </div>
   );
 }

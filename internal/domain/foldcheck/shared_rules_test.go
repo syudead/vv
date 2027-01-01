@@ -80,12 +80,15 @@ func TestCreditNameSharedCases(t *testing.T) {
 		domain.WorkInfoTooLong:           "tooLong",
 	}
 	checkNameRule(t, "credit_name.json", domain.CreditNameMaxLength, func(input string) (string, string) {
-		name, err := domain.NormalizeCreditName(input)
+		credit, err := domain.NormalizeCredit(domain.CreditPerson, domain.CreditInput{Names: []domain.CreditName{{Name: input}}})
 		var invalid *domain.InvalidWorkInfoError
-		if errors.As(err, &invalid) {
-			return name, problems[invalid.Problem]
+		switch {
+		case errors.As(err, &invalid):
+			return "", problems[invalid.Problem]
+		case err != nil:
+			return "", err.Error()
 		}
-		return name, errorText(err)
+		return credit.Names[0].Name, ""
 	})
 }
 
@@ -94,48 +97,6 @@ func errorText(err error) string {
 		return ""
 	}
 	return err.Error()
-}
-
-func TestRemoteIDSharedCases(t *testing.T) {
-	var file struct {
-		Offset int64 `json:"offset"`
-		Cases  []struct {
-			Note   string `json:"note"`
-			ID     int64  `json:"id"`
-			Remote bool   `json:"remote"`
-			Slot   int64  `json:"slot"`
-			Nodes  string `json:"nodes"`
-		} `json:"cases"`
-	}
-	readSharedFixture(t, "remote_id.json", &file)
-	if got := domain.RemoteID(1, 0); got != file.Offset {
-		t.Errorf("RemoteID(1, 0) = %d, want offset %d", got, file.Offset)
-	}
-	if len(file.Cases) == 0 {
-		t.Fatal("no cases")
-	}
-	for _, c := range file.Cases {
-		if got := domain.IsRemoteID(c.ID); got != c.Remote {
-			t.Errorf("%s: IsRemoteID(%d) = %v, want %v", c.Note, c.ID, got, c.Remote)
-		}
-		if got := domain.RemoteSlot(c.ID); got != c.Slot {
-			t.Errorf("%s: RemoteSlot(%d) = %d, want %d", c.Note, c.ID, got, c.Slot)
-		}
-		if got := idNodes(c.ID); got != c.Nodes {
-			t.Errorf("%s: IDNodes(%d) reaches %q, want %q", c.Note, c.ID, got, c.Nodes)
-		}
-	}
-}
-
-// idNodes spells IDNodes' answer for one id as the fixture and the SPA's idNodes do.
-func idNodes(id int64) string {
-	switch local, remote := domain.IDNodes(id); {
-	case remote:
-		return "remote"
-	case local:
-		return "local"
-	}
-	return "none"
 }
 
 func TestWatchStateSharedCases(t *testing.T) {

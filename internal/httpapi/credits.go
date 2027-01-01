@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"slices"
 	"strings"
 
 	"github.com/syudead/vv/internal/domain"
@@ -27,13 +26,6 @@ type Credits interface {
 	Update(ctx context.Context, kind domain.CreditKind, id int64, patch domain.CreditPatch) (domain.Credit, error)
 	Merge(ctx context.Context, kind domain.CreditKind, targetID int64, sourceIDs []int64) (domain.CreditMergeOutcome, error)
 	Delete(ctx context.Context, kind domain.CreditKind, id int64) error
-	// Names are the canonical names of the existing entries among ids; a provisional person has none.
-	Names(ctx context.Context, kind domain.CreditKind, ids []int64) (map[int64]string, error)
-	// SharedNames are the canonical names of ids that an entry outside ids also has.
-	SharedNames(ctx context.Context, kind domain.CreditKind, ids []int64) ([]string, error)
-	// ApplyByName applies a change of the paired node by canonical name, refusing a taken new name with
-	// *domain.CreditNameConflict.
-	ApplyByName(ctx context.Context, kind domain.CreditKind, change domain.VocabularyChange) (domain.VocabularyOutcome, error)
 }
 
 type creditKindAPI struct {
@@ -92,7 +84,6 @@ func (s *server) GetOrganization(w http.ResponseWriter, r *http.Request, id gen.
 	s.getCredit(w, r, organizationsAPI, id)
 }
 
-// ListOrganizationChildren reads this node's children; the remote boundary forwards a remote id to its link.
 func (s *server) ListOrganizationChildren(w http.ResponseWriter, r *http.Request, id gen.OrganizationId) {
 	if !s.creditsConfigured(w) {
 		return
@@ -148,14 +139,6 @@ func (s *server) listCredits(w http.ResponseWriter, r *http.Request, api creditK
 		return
 	}
 	query.FavoriteOnly = params.Favorite != nil && *params.Favorite
-	if s.mergesVocabulary(r.Context()) {
-		if api.kind == domain.CreditPerson {
-			listMergedCredits(s, w, r, api.kind, query, peopleMerge)
-		} else {
-			listMergedCredits(s, w, r, api.kind, query, organizationsMerge)
-		}
-		return
-	}
 	page, err := s.credits.List(r.Context(), audienceFrom(r.Context()), api.kind, query)
 	switch {
 	case errors.Is(err, domain.ErrInvalidCursor):
@@ -199,7 +182,7 @@ func (s *server) getCredit(w http.ResponseWriter, r *http.Request, api creditKin
 		s.writeCreditError(w, api, err)
 		return
 	}
-	s.writeCreditBody(w, http.StatusOK, api.one(s.withLinkedImage(r.Context(), api.kind, credit)))
+	s.writeCreditBody(w, http.StatusOK, api.one(credit))
 }
 
 func (s *server) createCredit(w http.ResponseWriter, r *http.Request, api creditKindAPI) {
@@ -214,9 +197,6 @@ func (s *server) createCredit(w http.ResponseWriter, r *http.Request, api credit
 		return
 	}
 	if !s.creditsConfigured(w) {
-		return
-	}
-	if input.ParentID, ok = s.localParentID(w, r, input.ParentID); !ok {
 		return
 	}
 	credit, err := s.credits.Create(r.Context(), api.kind, input)
@@ -264,30 +244,12 @@ func (s *server) updateCredit(w http.ResponseWriter, r *http.Request, api credit
 	if !ok || !s.creditsConfigured(w) {
 		return
 	}
-	if patch.ParentID, ok = s.localParentID(w, r, patch.ParentID); !ok {
+	credit, err := s.credits.Update(r.Context(), api.kind, id, patch)
+	if err != nil {
+		s.writeCreditError(w, api, err)
 		return
 	}
-	credit, err := s.vocabulary.UpdateCredit(r.Context(), s.links(), api.kind, id, patch)
-	if err != nil {
-		s.writeVocabularyChangeError(w, err, func(w http.ResponseWriter, err error) { s.writeCreditError(w, api, err) })
-		return
-	}
-	s.writeCreditBody(w, http.StatusOK, api.one(s.withLinkedImage(r.Context(), api.kind, credit)))
-}
-
-// localParentID is the parent organization in this node's ids: a link's organization becomes this node's by name,
-// created here when missing, as in work information.
-func (s *server) localParentID(w http.ResponseWriter, r *http.Request, parentID *int64) (*int64, bool) {
-	if parentID == nil || !domain.IsRemoteID(*parentID) {
-		return parentID, true
-	}
-	names := s.localEditVocabulary(r, s.linkEntryCache(r))
-	id, err := translateID(names, domain.VocabularyOrganization, *parentID, "parentId", true)
-	if err != nil {
-		s.writeSplitEditError(w, err)
-		return nil, false
-	}
-	return &id, true
+	s.writeCreditBody(w, http.StatusOK, api.one(credit))
 }
 
 // PATCH distinguishes omitted fields from null: null lists clear, null parentId removes the parent, and null name or
@@ -445,7 +407,7 @@ func jsonProperty(fields map[string]json.RawMessage, name string) (json.RawMessa
 }
 
 func (s *server) deleteCredit(w http.ResponseWriter, r *http.Request, api creditKindAPI, id int64) {
-	if !s.creditsConfigured(w) || !s.deleteOnPeer(w, r, domain.VocabularyKindOf(api.kind), id) {
+	if !s.creditsConfigured(w) {
 		return
 	}
 	if err := s.credits.Delete(r.Context(), api.kind, id); err != nil {
@@ -473,33 +435,11 @@ func (s *server) mergeCredits(w http.ResponseWriter, r *http.Request, api credit
 	if !s.creditsConfigured(w) {
 		return
 	}
-	// The peer merges first, so a self-merge is refused before it, not by storage.
-	propagate, ok := s.vocabularyPeer(w, r)
-	switch {
-	case !ok:
-		return
-	case propagate && slices.Contains(body.SourceIds, id):
-		s.writeCreditError(w, api, domain.ErrMergeSameCredit)
-		return
-	case propagate && onlyLink(domain.RemoteSlot(id), append([]int64{id}, body.SourceIds...)):
-		s.mergeOnPeer(w, r, api, id, body.SourceIds)
-		return
-	case propagate:
-		s.mergeOnBothNodes(w, r, id, body.SourceIds, s.creditMergeSide(api))
-		return
-	}
-	s.mergeCreditsHere(w, r, api, id, body.SourceIds, nil)
-}
-
-// mergeCreditsHere merges sources into target on this node and answers with the sources missing here or in
-// missing.
-func (s *server) mergeCreditsHere(w http.ResponseWriter, r *http.Request, api creditKindAPI, target int64, sources, missing []int64) {
-	outcome, err := s.credits.Merge(r.Context(), api.kind, target, sources)
+	outcome, err := s.credits.Merge(r.Context(), api.kind, id, body.SourceIds)
 	if err != nil {
 		s.writeCreditError(w, api, err)
 		return
 	}
-	outcome.NotFoundIDs = unionIDs(missing, outcome.NotFoundIDs)
 	s.writeCreditBody(w, http.StatusOK, api.merged(outcome))
 }
 

@@ -77,10 +77,6 @@ func (s *server) ListWatchHistory(w http.ResponseWriter, r *http.Request, params
 		}
 	}
 
-	if s.readsPeer(r.Context()) {
-		s.listMergedWatchHistory(w, r, query, cursor, limit)
-		return
-	}
 	page, err := s.watchHistory.ListWatchHistory(r.Context(), audienceFrom(r.Context()), query, cursor, limit)
 	if !s.checkWatchHistoryRead(w, err) {
 		return
@@ -90,7 +86,6 @@ func (s *server) ListWatchHistory(w http.ResponseWriter, r *http.Request, params
 		nextCursor := page.NextCursor
 		out.NextCursor = &nextCursor
 	}
-	out.PeerItems = peerItemsFor(r.Context(), watchHistoryCursors(page.Items))
 
 	w.Header().Set("Cache-Control", cacheNoStore)
 	writeJSON(w, http.StatusOK, out, s.logger)
@@ -143,14 +138,6 @@ func (s *server) watchHistoryEntries(ctx context.Context, entries []domain.Watch
 	return out
 }
 
-func watchHistoryCursors(entries []domain.WatchHistoryEntry) []domain.ItemCursor {
-	cursors := make([]domain.ItemCursor, len(entries))
-	for i, entry := range entries {
-		cursors[i] = domain.WatchHistoryItemCursor(entry)
-	}
-	return cursors
-}
-
 // ListWatchHistoryDates returns dates in tz, newest first. Generated routing rejects a missing tz with 400.
 func (s *server) ListWatchHistoryDates(w http.ResponseWriter, r *http.Request, params gen.ListWatchHistoryDatesParams) {
 	if s.watchHistory == nil {
@@ -169,9 +156,6 @@ func (s *server) ListWatchHistoryDates(w http.ResponseWriter, r *http.Request, p
 	if err != nil {
 		s.internalError(w, "Could not load the watch history dates.", err)
 		return
-	}
-	if s.readsPeer(r.Context()) {
-		days = s.withPeerWatchHistoryDays(r, days)
 	}
 	w.Header().Set("Cache-Control", cacheNoStore)
 	writeJSON(w, http.StatusOK, gen.WatchHistoryDates{Days: days}, s.logger)
@@ -217,10 +201,6 @@ func (s *server) DeleteWatchHistoryEntry(w http.ResponseWriter, r *http.Request,
 		s.invalidRequest(w, "Specify a valid watch history entry id.")
 		return
 	}
-	if domain.IsRemoteID(id) {
-		s.deletePeerWatchHistoryEntry(w, r, id)
-		return
-	}
 	if s.watchHistory == nil {
 		s.internalError(w, "Watch history storage is not configured.", nil)
 		return
@@ -244,34 +224,10 @@ func (s *server) ClearWatchHistory(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, "Watch history storage is not configured.", nil)
 		return
 	}
-	if !s.clearLinkWatchHistory(w, r) {
-		return
-	}
 	if err := s.watchHistory.ClearWatchHistory(r.Context()); err != nil {
 		s.internalError(w, "Could not clear the watch history.", err)
 		return
 	}
 	w.Header().Set("Cache-Control", cacheNoStore)
 	w.WriteHeader(http.StatusNoContent)
-}
-
-// clearLinkWatchHistory clears every link's history in slot order, as the screens show one history of all nodes,
-// once every link is connected so a link that is down changes nothing. When a link fails, it answers w and reports
-// false; the links before it stay cleared.
-func (s *server) clearLinkWatchHistory(w http.ResponseWriter, r *http.Request) bool {
-	var slots []int64
-	for _, link := range s.linkReaches(r.Context()) {
-		if !link.Connected {
-			s.peerUnreachable(w)
-			return false
-		}
-		slots = append(slots, link.Slot)
-	}
-	for _, slot := range slots {
-		if err := s.peerCall(r, slot, http.MethodDelete, watchHistoryPath, nil, nil, nil); err != nil {
-			s.writePeerWriteFailure(w, err)
-			return false
-		}
-	}
-	return true
 }

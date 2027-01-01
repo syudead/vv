@@ -61,7 +61,6 @@ function sectionResponses(): Record<string, () => Response> {
     "/api/api-tokens": () => json({ items: [] }),
     "/api/webhooks": () => json({ items: [] }),
     "/api/settings/network": () => json({ code: "not_found", message: "not found" }, 404),
-    "/api/peer": () => json({ links: [] }),
     "/api/settings/auto-import": () => json({ enabled: false, watch: { state: "off" } }),
     "/api/settings/version-judging": () => json({ enabled: false }),
   };

@@ -66,14 +66,6 @@ func (e *externalServer) UpdateVideoDisplayNames(w http.ResponseWriter, r *http.
 		}
 		changes = append(changes, change)
 	}
-	slot, ok := peerVideos(e, w, r, body.Items, func(item *displayNameItem) *extgen.VideoRef { return &item.Video })
-	if !ok {
-		return
-	}
-	if slot != 0 {
-		forwardExternal(e, w, r, externalForward{slot: slot, path: "/video-display-names", body: body}, rewriteExternalDisplayNames)
-		return
-	}
 	if e.s.overrides == nil {
 		e.internalError(w, "Video override storage is not configured.", nil)
 		return
@@ -163,14 +155,6 @@ func (e *externalServer) UpdateVideoThumbnails(w http.ResponseWriter, r *http.Re
 		}
 		refs = append(refs, ref)
 		positions = append(positions, positionMs)
-	}
-	slot, ok := peerVideos(e, w, r, body.Items, func(item *thumbnailItem) *extgen.VideoRef { return &item.Video })
-	if !ok {
-		return
-	}
-	if slot != 0 {
-		forwardExternal(e, w, r, externalForward{slot: slot, path: "/video-thumbnails", body: body}, rewriteExternalThumbnails)
-		return
 	}
 	if e.s.externalVideos == nil || e.s.videos == nil {
 		e.internalError(w, "Video storage is not configured.", nil)

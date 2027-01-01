@@ -82,7 +82,7 @@ func canonicalNameByTagID(ctx context.Context, q rowQueryer, id int64) (string, 
 	return name, nil
 }
 
-// tagByID counts the tag's videos under this node's switches, as the owner's screens do.
+// tagByID counts the tag's videos under the media-folder switches, as the owner's screens do.
 func tagByID(ctx context.Context, q tagTx, id int64) (domain.Tag, error) {
 	return listedTagByID(ctx, q, domain.AudienceOwner, id)
 }

@@ -181,7 +181,7 @@ func TestInMediaFolderConditionMatchesPathWithinRoot(t *testing.T) {
 	}
 }
 
-func TestScopedLocationConditionMatchesListsFolder(t *testing.T) {
+func TestListedFolderConditionFollowsTheSwitches(t *testing.T) {
 	db := migratedDB(t)
 	execSQL(t, db, `insert into media_folders(path, version, enabled, created_at, updated_at) values (?, 1, 0, 1, 1)`,
 		fixturePath("/off"))
@@ -189,24 +189,14 @@ func TestScopedLocationConditionMatchesListsFolder(t *testing.T) {
 	if err != nil || len(folders) != 2 {
 		t.Fatalf("folders = %+v, %v", folders, err)
 	}
-	audiences := []domain.Audience{
-		domain.AudienceGuest,
-		domain.AudienceOwner,
-		domain.AudienceGuest.WithExcludedFolders(nil),
-		domain.AudienceOwner.WithExcludedFolders([]int64{folders[0].ID}),
-		domain.AudienceGuest.WithExcludedFolders([]int64{folders[1].ID}),
-	}
 	for _, path := range []string{"/media/a.mp4", "/off/a.mp4", "/elsewhere/a.mp4"} {
 		path = fixturePath(path)
-		for _, audience := range audiences {
-			want := false
-			for _, folder := range folders {
-				want = want || (domain.PathWithinRoot(folder.Path, path) && audience.ListsFolder(folder))
-			}
-			got := queryBool(t, db, `select `+scopedLocationCondition("l", audience)+` from (select ? as path) l`, path)
-			if got != want {
-				t.Errorf("%s %+v: SQL = %v, ListsFolder = %v", path, audience, got, want)
-			}
+		want := false
+		for _, folder := range folders {
+			want = want || (domain.PathWithinRoot(folder.Path, path) && folder.Enabled)
+		}
+		if got := queryBool(t, db, `select `+listedFolderCondition("l")+` from (select ? as path) l`, path); got != want {
+			t.Errorf("%s: SQL = %v, want %v", path, got, want)
 		}
 	}
 }
