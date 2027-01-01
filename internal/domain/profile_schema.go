@@ -11,9 +11,14 @@ type profileSchema[P any, F comparable] struct {
 }
 
 func (s profileSchema[P, F]) apply(current P, fields []F, values P) P {
+	return applyFields(s.copies, current, fields, values)
+}
+
+// applyFields returns current with each of fields copied from values.
+func applyFields[P any, F comparable](copies map[F]func(dst *P, src P), current P, fields []F, values P) P {
 	next := current
 	for _, field := range fields {
-		if copyField, ok := s.copies[field]; ok {
+		if copyField, ok := copies[field]; ok {
 			copyField(&next, values)
 		}
 	}

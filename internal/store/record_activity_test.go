@@ -180,8 +180,8 @@ func TestVideoChangesWriteEntries(t *testing.T) {
 	// The repeated round writes the values already stored.
 	for range 2 {
 		if _, err := db.WorkInfo().SetMany(ctx, []domain.WorkInfoChange{
-			{Video: bothVideos[0], WorkInfo: domain.WorkInfo{Code: "A-1"}},
-			{Video: bothVideos[1], WorkInfo: domain.WorkInfo{Code: "B-1"}},
+			{Video: bothVideos[0], Patch: workInfoPatchOf(domain.WorkInfo{Code: "A-1"})},
+			{Video: bothVideos[1], Patch: workInfoPatchOf(domain.WorkInfo{Code: "B-1"})},
 		}); err != nil {
 			t.Fatal(err)
 		}

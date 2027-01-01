@@ -1253,7 +1253,7 @@ type VideoWorkInfoChange struct {
 	// Video Exactly one of id, contentKey or path. Paths match current locations under registered folders byte-for-byte without normalization. An id of a read VVMDM's video changes the video there; contentKey and path always name this VVMDM's own. One request names the videos of one VVMDM only; otherwise mixed_nodes.
 	Video VideoRef `json:"video"`
 
-	// WorkInfo Full replacement using the UI WorkInfoInput shape and validation rules. All properties may be omitted or null; either clears the property.
+	// WorkInfo Work information update with the UI WorkInfoInput properties and validation rules: each property present replaces that property, null or an empty value clears it, and a list replaces the whole list. Omitted properties stay.
 	WorkInfo WorkInfoInput `json:"workInfo"`
 }
 
@@ -1315,7 +1315,7 @@ type WorkInfo struct {
 	Urls []string `json:"urls"`
 }
 
-// WorkInfoInput Full replacement using the UI WorkInfoInput shape and validation rules. All properties may be omitted or null; either clears the property.
+// WorkInfoInput Work information update with the UI WorkInfoInput properties and validation rules: each property present replaces that property, null or an empty value clears it, and a list replaces the whole list. Omitted properties stay.
 type WorkInfoInput struct {
 	Code          *string                  `json:"code,omitempty"`
 	Dates         *[]WorkDate              `json:"dates,omitempty"`
@@ -1718,7 +1718,7 @@ type ServerInterface interface {
 	// UpdateVideoThumbnails Set or clear thumbnail positions for multiple videos
 	// (POST /video-thumbnails)
 	UpdateVideoThumbnails(w http.ResponseWriter, r *http.Request)
-	// UpdateVideoWorkInfo Replace work information for multiple videos
+	// UpdateVideoWorkInfo Update work information for multiple videos
 	// (POST /video-work-info)
 	UpdateVideoWorkInfo(w http.ResponseWriter, r *http.Request)
 	// ListVideos List videos with pagination

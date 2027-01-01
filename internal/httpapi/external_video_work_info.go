@@ -23,7 +23,7 @@ type workInfoItem struct {
 	WorkInfo json.RawMessage `json:"workInfo"`
 }
 
-// WorkInfoStore.SetMany replaces all requested values atomically.
+// WorkInfoStore.SetMany applies every requested patch atomically.
 func (e *externalServer) UpdateVideoWorkInfo(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Items []workInfoItem `json:"items"`
@@ -95,7 +95,12 @@ func workInfoChangeOf(item workInfoItem) (domain.WorkInfoChange, string, bool) {
 	if !ok {
 		return domain.WorkInfoChange{}, message, false
 	}
-	return domain.WorkInfoChange{Video: ref, WorkInfo: info}, "", true
+	var properties bodyFields
+	if err := json.Unmarshal(raw, &properties); err != nil {
+		return domain.WorkInfoChange{}, "workInfo must be a work information object: " + err.Error(), false
+	}
+	patch := domain.WorkInfoPatch{Fields: presentFields(properties, domain.WorkInfoFields), Values: info}
+	return domain.WorkInfoChange{Video: ref, Patch: patch}, "", true
 }
 
 func (e *externalServer) writeWorkInfoItemsError(w http.ResponseWriter, err error) {

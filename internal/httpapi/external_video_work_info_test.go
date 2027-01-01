@@ -114,14 +114,30 @@ func TestExternalVideoWorkInfoAppliesAndRepeats(t *testing.T) {
 		t.Errorf("繰り返しで updatedAt が %v から %v に変わった", before.UpdatedAt, after.UpdatedAt)
 	}
 
-	cleared := f.post(t, "/api/v1/video-work-info", map[string]any{"items": []any{
-		map[string]any{"video": map[string]any{"id": f.ids["a"]}, "workInfo": map[string]any{}},
-	}})
-	if cleared.Code != http.StatusOK {
-		t.Fatalf("解除: status = %d: %s", cleared.Code, cleared.Body)
-	}
-	if got := f.lookup(t, "a").WorkInfo; got.Code != nil || len(got.People) != 0 || got.People == nil {
-		t.Errorf("解除の後の workInfo = %+v", got)
+	patched := wantA
+	for _, step := range []struct {
+		label string
+		body  map[string]any
+		want  func(*extgen.WorkInfo)
+	}{
+		{"空の workInfo", map[string]any{}, func(*extgen.WorkInfo) {}},
+		{"urls だけ", map[string]any{"urls": []string{"https://example.com/new"}},
+			func(w *extgen.WorkInfo) { w.Urls = []string{"https://example.com/new"} }},
+		{"null と空の配列と空白", map[string]any{"people": nil, "dates": []any{}, "code": " "},
+			func(w *extgen.WorkInfo) {
+				w.People, w.Dates, w.Code = []extgen.WorkPerson{}, []extgen.WorkDate{}, nil
+			}},
+	} {
+		rec := f.post(t, "/api/v1/video-work-info", map[string]any{"items": []any{
+			map[string]any{"video": map[string]any{"id": f.ids["a"]}, "workInfo": step.body},
+		}})
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s: status = %d: %s", step.label, rec.Code, rec.Body)
+		}
+		step.want(&patched)
+		if got := f.lookup(t, "a").WorkInfo; !reflect.DeepEqual(got, patched) {
+			t.Errorf("%s の後の workInfo = %+v, want %+v", step.label, got, patched)
+		}
 	}
 }
 
