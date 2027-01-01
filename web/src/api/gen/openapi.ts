@@ -3774,6 +3774,7 @@ export interface components {
             dates?: components["schemas"]["WorkDate"][] | null;
             people?: components["schemas"]["WorkPersonInput"][] | null;
             organizations?: components["schemas"]["WorkOrganizationInput"][] | null;
+            /** @description Absolute HTTP(S) URLs in order, unique. More than the accepted count returns 400 work_info_too_many with that count as limit. */
             urls?: string[] | null;
             externalIds?: components["schemas"]["ExternalId"][] | null;
         };
@@ -3839,7 +3840,7 @@ export interface components {
             careerEndYear?: number;
             /** @description 1-5,000 code points; line breaks are kept. */
             bio?: string;
-            /** @description HTTP(S) URLs in order, at most 20 and unique; omitted when empty. */
+            /** @description HTTP(S) URLs in order, unique; omitted when empty. */
             links?: string[];
         };
         /** @description Profile update: each property present replaces that field, null or an empty value clears it, and links replaces the list. */
@@ -3875,7 +3876,7 @@ export interface components {
             careerEndYear?: number | null;
             /** @description 1-5,000 code points; line breaks are kept. */
             bio?: string | null;
-            /** @description HTTP(S) URLs in order, at most 20 and unique; omitted when empty. */
+            /** @description HTTP(S) URLs in order, unique. More than the accepted count returns 400 work_info_too_many with that count as limit. */
             links?: string[] | null;
         };
         /** @description One organization: names, external IDs, a profile, a favorite mark, a logo and a parent organization. */
@@ -3915,7 +3916,7 @@ export interface components {
             location?: string;
             /** @description 1-5,000 code points; line breaks are kept. */
             bio?: string;
-            /** @description HTTP(S) URLs in order, at most 100 and unique; omitted when empty. */
+            /** @description HTTP(S) URLs in order, unique; omitted when empty. */
             links?: string[];
         };
         /** @description Profile update: each property present replaces that field, null or an empty value clears it, and links replaces the list. */
@@ -3928,7 +3929,7 @@ export interface components {
             location?: string | null;
             /** @description 1-5,000 code points; line breaks are kept. */
             bio?: string | null;
-            /** @description HTTP(S) URLs in order, at most 100 and unique. */
+            /** @description HTTP(S) URLs in order, unique. More than the accepted count returns 400 work_info_too_many with that count as limit. */
             links?: string[] | null;
         };
         /** @description Person or organization creation body; parentId and organizationProfile are organization-only and profile person-only. */

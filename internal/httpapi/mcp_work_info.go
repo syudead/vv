@@ -10,6 +10,7 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/syudead/vv/internal/domain"
 	"github.com/syudead/vv/internal/httpapi/extgen"
 )
 
@@ -83,10 +84,11 @@ func (t *mcpTools) registerCreditTools(server *mcp.Server, kind mcpCreditTools, 
 	if kind.one == "organization" {
 		parent = " parentId sets the parent organization."
 		profile = " organizationProfile holds foundedDate and dissolvedDate (YYYY, YYYY-MM or YYYY-MM-DD), location, bio " +
-			"and links."
+			"and up to " + strconv.Itoa(domain.OrganizationLinksMaxCount) + " links."
 	} else {
 		profile = " profile holds gender, birthDate and deathDate (YYYY, YYYY-MM or YYYY-MM-DD), birthplace, heightCm, " +
-			"bustCm, waistCm, hipsCm, cup, bloodType, careerStartYear, careerEndYear, bio and up to 20 links."
+			"bustCm, waistCm, hipsCm, cup, bloodType, careerStartYear, careerEndYear, bio and up to " +
+			strconv.Itoa(domain.PersonLinksMaxCount) + " links."
 		ageSorts = ", or ageAsc (youngest first) or ageDesc, with people without a birth date last"
 	}
 	profileUpdate := profile + " Inside it, each property given replaces that field and null clears it."
@@ -119,7 +121,8 @@ func (t *mcpTools) registerCreditTools(server *mcp.Server, kind mcpCreditTools, 
 		Description: "Change the " + kind.one + " named by id (POST /api/v1" + kind.path + "/update). Only the properties given " +
 			"change; a given list replaces the stored one and null empties it. names replaces the whole list, the " +
 			"display name first; name respells only the display name; send one of them, not both." + parent +
-			profileUpdate + " Up to 50 names and 20 external IDs.",
+			profileUpdate + " Up to " + strconv.Itoa(domain.CreditNamesMaxCount) + " names and " +
+			strconv.Itoa(domain.ExternalIDsMaxCount) + " external IDs.",
 		InputSchema: inputSchemaFor[extgen.CreditUpdateRequest](kind.update),
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: destructive, IdempotentHint: true},
 	}, t.post(kind.path+"/update"))
