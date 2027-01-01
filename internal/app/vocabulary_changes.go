@@ -514,7 +514,7 @@ func nameFreeOnLinks(
 func sendToLinks(
 	ctx context.Context, links domain.VocabularyLinks, states []domain.PeerLinkState, change domain.VocabularyChange, skip int64,
 ) (domain.VocabularyOutcome, error) {
-	var out domain.VocabularyOutcome
+	out := domain.VocabularyOutcome{SkippedBySlot: map[int64][]string{}}
 	for _, link := range states {
 		if link.Link.Slot == skip {
 			continue
@@ -525,6 +525,7 @@ func sendToLinks(
 		}
 		out.Changed = out.Changed || outcome.Changed
 		out.Skipped = append(out.Skipped, outcome.Skipped...)
+		out.SkippedBySlot[link.Link.Slot] = outcome.Skipped
 	}
 	return out, nil
 }

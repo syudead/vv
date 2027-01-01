@@ -20,6 +20,8 @@ type vocabularyMerge struct {
 	target   int64
 	sources  []int64
 	notFound []int64
+	// sent holds the names of the links' own sources the change carries.
+	sent map[int64]string
 }
 
 // planMerge reports found false when target names nothing on any node. A local id without a name, such as a
@@ -38,7 +40,7 @@ func (s *server) planMerge(r *http.Request, kind domain.VocabularyKind, target i
 	}
 	plan := vocabularyMerge{
 		change:  domain.VocabularyChange{Kind: kind, Action: domain.VocabularyMerge, Into: into},
-		sources: []int64{}, notFound: []int64{},
+		sources: []int64{}, notFound: []int64{}, sent: map[int64]string{},
 	}
 	if !domain.IsRemoteID(target) {
 		plan.target = target
@@ -52,6 +54,8 @@ func (s *server) planMerge(r *http.Request, kind domain.VocabularyKind, target i
 		} else if !sendable {
 			plan.notFound = append(plan.notFound, id)
 			continue
+		} else {
+			plan.sent[id] = name
 		}
 		if sendable && !sent[name] {
 			sent[name] = true
@@ -90,9 +94,10 @@ func (s *server) mergeOnBothNodes(w http.ResponseWriter, r *http.Request, target
 		if !ok {
 			return
 		}
-		if !outcome.Changed {
-			unchanged := slices.DeleteFunc(slices.Clone(sources), func(id int64) bool { return !domain.IsRemoteID(id) })
-			plan.notFound = unionIDs(plan.notFound, unchanged)
+		for _, id := range uniqueInt64s(sources) {
+			if name, sent := plan.sent[id]; sent && slices.Contains(outcome.SkippedBySlot[domain.RemoteSlot(id)], name) {
+				plan.notFound = append(plan.notFound, id)
+			}
 		}
 	}
 	if plan.target == 0 && len(plan.sources) > 0 {

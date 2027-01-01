@@ -110,10 +110,11 @@ func TestDeletingALinksPersonWithoutAnOwnNameDeletesItByID(t *testing.T) {
 	}
 }
 
-// A link's person whose merge by name the link cannot resolve is reported as not merged.
+// A link's person whose merge by name its link cannot resolve is reported as not merged, though another link
+// merged the same names.
 func TestMergingALinksPersonOfASharedNameReportsIt(t *testing.T) {
 	t.Parallel()
-	fa, fb, b, _ := mergedNodes(t)
+	fa, fb, fc, b, _ := threeNodes(t)
 	newCredit(t, fa, domain.CreditPerson, "田中")
 	source := newCredit(t, fa, domain.CreditPerson, "田中")
 	target := newCredit(t, fb, domain.CreditPerson, "佐藤")
@@ -121,6 +122,8 @@ func TestMergingALinksPersonOfASharedNameReportsIt(t *testing.T) {
 	lone := newCredit(t, fa, domain.CreditPerson, "鈴木")
 	newCredit(t, fa, domain.CreditPerson, "佐藤")
 	newCredit(t, fa, domain.CreditPerson, "佐藤")
+	merged := newCredit(t, fc, domain.CreditPerson, "鈴木")
+	newCredit(t, fc, domain.CreditPerson, "佐藤")
 
 	rec := b.owner(http.MethodPost, fmt.Sprintf("/api/people/%d/merge", target),
 		fmt.Sprintf(`{"sourceIds":[%d,%d]}`, domain.RemoteID(1, source), domain.RemoteID(1, lone)))
@@ -134,6 +137,9 @@ func TestMergingALinksPersonOfASharedNameReportsIt(t *testing.T) {
 	}
 	if got := []string{personState(t, fa, source), personState(t, fa, lone)}; !slices.Equal(got, []string{"田中/0", "鈴木/0"}) {
 		t.Errorf("the link's people = %v, want them kept", got)
+	}
+	if got := personState(t, fc, merged); got != "gone" {
+		t.Errorf("the other link's 鈴木 = %s, want it merged", got)
 	}
 }
 
