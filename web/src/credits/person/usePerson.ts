@@ -16,11 +16,5 @@ export function usePerson(id: number | null, handed?: Person) {
 
 /** The routed person, handed over or read, titling the document while it is shown. */
 export function useRoutedPerson(id: number | null, title: (person: Person) => string) {
-  const { record, ...result } = useRoutedCredit<Person>(
-    "person",
-    id,
-    useHandedPerson(id),
-    title,
-  );
-  return { ...result, person: record };
+  return useRoutedCredit<Person>("person", id, useHandedPerson(id), title);
 }

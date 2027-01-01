@@ -79,18 +79,17 @@ func hasEvent[E domain.Event](events []domain.Event) bool {
 	return false
 }
 
-// candidateJudgement reads the a/b pair's judgement and probability, and the attempts and retry time of its unfinished
-// job.
-func candidateJudgement(t *testing.T, db *DB) (judgement *string, attempts int, retryAt *int64, probability *float64) {
+// candidateJudgement reads the a/b pair's judgement, and the attempts and retry time of its unfinished job.
+func candidateJudgement(t *testing.T, db *DB) (judgement *string, attempts int, retryAt *int64) {
 	t.Helper()
 	if err := db.sql.QueryRow(`select c.judgement, coalesce((select j.attempts from jobs j
 		where j.kind = 'version_judge' and j.subject_key = c.key_a and j.subject_key_b = c.key_b
-		and j.state in ('queued', 'running')), 0), `+judgeRetryAtColumn+`, c.probability
+		and j.state in ('queued', 'running')), 0), `+judgeRetryAtColumn+`
 		from video_version_candidates c where c.key_a = 'key-a' and c.key_b = 'key-b'`).
-		Scan(&judgement, &attempts, &retryAt, &probability); err != nil {
+		Scan(&judgement, &attempts, &retryAt); err != nil {
 		t.Fatal(err)
 	}
-	return judgement, attempts, retryAt, probability
+	return judgement, attempts, retryAt
 }
 
 func expectNoClaim(t *testing.T, db *DB, why string) {
@@ -163,23 +162,6 @@ func TestJudgementSameJoinsExistingBundle(t *testing.T) {
 	}
 }
 
-func TestJudgementDifferentDismisses(t *testing.T) {
-	db, _ := judgementFixture(t)
-	job := claimJudgement(t, db)
-	applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{Verdict: domain.VersionDifferent})
-
-	var count int
-	if err := db.sql.QueryRow(`select count(*) from video_version_dismissals where key_a = 'key-a' and key_b = 'key-b'`).Scan(&count); err != nil {
-		t.Fatal(err)
-	}
-	if count != 1 {
-		t.Errorf("却下の行 = %d, want 1", count)
-	}
-	if rows := candidateRows(t, db); rows != 0 {
-		t.Errorf("却下したあとの候補の行 = %d, want 0", rows)
-	}
-}
-
 func TestJudgementNamesSmartFoldersOnlyWhenItBundles(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
@@ -187,7 +169,7 @@ func TestJudgementNamesSmartFoldersOnlyWhenItBundles(t *testing.T) {
 		bundles bool
 	}{
 		{"same", domain.VersionSame, true},
-		{"different", domain.VersionDifferent, false},
+		{"undecided", domain.VersionUndecided, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db, _ := judgementFixture(t)
@@ -223,26 +205,14 @@ func TestJudgementSameAcrossDismissedPairStaysUndecided(t *testing.T) {
 	}
 	applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{Verdict: domain.VersionSame})
 
-	if judgement, _, _, probability := candidateJudgement(t, db); judgement == nil || *judgement != "undecided" || probability != nil {
-		t.Errorf("判定 = %v（確率 %v）, want undecided（確率なし）", judgement, probability)
+	if judgement, _, _ := candidateJudgement(t, db); judgement == nil || *judgement != "undecided" {
+		t.Errorf("判定 = %v, want undecided", judgement)
 	}
 	if pairs, _ := candidatePairs(t, db); len(pairs) != 1 {
 		t.Errorf("undecided の組が一覧から消えた: %v", pairs)
 	}
 	if versions, err := db.Versions().Versions(context.Background(), domain.AudienceOwner, b); err != nil || len(versions.Items) != 1 {
 		t.Errorf("b が束ねられた: %+v, %v", versions, err)
-	}
-	expectNoClaim(t, db, "undecided の組")
-}
-
-func TestJudgementUndecidedKeepsProbability(t *testing.T) {
-	db, _ := judgementFixture(t)
-	job := claimJudgement(t, db)
-	probability := 0.5
-	applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{Verdict: domain.VersionUndecided, Probability: &probability})
-
-	if judgement, _, _, got := candidateJudgement(t, db); judgement == nil || *judgement != "undecided" || got == nil || *got != 0.5 {
-		t.Errorf("判定 = %v（確率 %v）, want undecided（0.5）", judgement, got)
 	}
 	expectNoClaim(t, db, "undecided の組")
 }
@@ -256,7 +226,7 @@ func TestJudgementFailedRetriesAfterTheKindsDelays(t *testing.T) {
 		job := claimJudgement(t, db)
 		applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{Verdict: domain.VersionFailed, Error: "no answer"})
 
-		judgement, attempts, retryAt, _ := candidateJudgement(t, db)
+		judgement, attempts, retryAt := candidateJudgement(t, db)
 		if judgement == nil || *judgement != "failed" || attempts != i+1 || retryAt == nil {
 			t.Fatalf("%d 回目の失敗のあと = %v, attempts %d, retry %v, want failed, %d, 再試行の時刻", i+1, judgement,
 				attempts, retryAt, i+1)
@@ -287,12 +257,12 @@ func TestJudgementRecoveryKeepsTheAttempts(t *testing.T) {
 	if err != nil || recovered != 1 {
 		t.Fatalf("RecoverRunningJudgements = %d, %v, want 1", recovered, err)
 	}
-	if judgement, attempts, _, _ := candidateJudgement(t, db); judgement != nil || attempts != 1 {
+	if judgement, attempts, _ := candidateJudgement(t, db); judgement != nil || attempts != 1 {
 		t.Fatalf("回復したあと = %v, attempts %d, want null, 1", judgement, attempts)
 	}
 	job := claimJudgement(t, db)
 	applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{Verdict: domain.VersionFailed, Error: "again"})
-	if _, attempts, _, _ := candidateJudgement(t, db); attempts != 2 {
+	if _, attempts, _ := candidateJudgement(t, db); attempts != 2 {
 		t.Errorf("回復のあとの失敗の attempts = %d, want 2", attempts)
 	}
 }
@@ -302,7 +272,7 @@ func TestJudgementJobOfAHeldPairWaitsForTheHoldToLift(t *testing.T) {
 	db, _ := judgementFixture(t)
 	execAll(t, db, `insert into video_version_judging_holds (key_a, key_b, created_at) values ('key-a', 'key-b', 1)`)
 	expectNoClaim(t, db, "保留された組")
-	if _, attempts, _, _ := candidateJudgement(t, db); attempts != 0 {
+	if _, attempts, _ := candidateJudgement(t, db); attempts != 0 {
 		t.Fatalf("保留の間の attempts = %d, want 0", attempts)
 	}
 	if n := countRows(t, db, `select count(*) from jobs where kind = 'version_judge' and state = 'queued'`); n != 1 {
@@ -418,71 +388,6 @@ func TestVersionJudgingSetting(t *testing.T) {
 			t.Errorf("保存した %v を読むと %v, %v", want, got, err)
 		}
 	}
-}
-
-func TestJudgementNoConnectionWaitsForConnection(t *testing.T) {
-	db, _ := judgementFixture(t)
-	ctx := context.Background()
-	job := claimJudgement(t, db)
-	applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{Verdict: domain.VersionNoConnection})
-
-	if judgement, attempts, retryAt, _ := candidateJudgement(t, db); judgement == nil || *judgement != "no_connection" ||
-		attempts != 0 || retryAt != nil {
-		t.Fatalf("判定 = %v, attempts %d, retry_at %v, want no_connection, 仕事なし", judgement, attempts, retryAt)
-	}
-	if pairs, _ := candidatePairs(t, db); len(pairs) != 1 {
-		t.Errorf("no_connection の組が一覧から消えた: %v", pairs)
-	}
-	expectNoClaim(t, db, "no_connection の組")
-
-	reset, err := db.Versions().ResetNoConnectionJudgements(ctx)
-	if err != nil || reset != 1 {
-		t.Fatalf("ResetNoConnectionJudgements = %d, %v, want 1", reset, err)
-	}
-	claimJudgement(t, db)
-}
-
-func TestOllamaConnectionSaved(t *testing.T) {
-	db := migratedDB(t)
-	ctx := context.Background()
-	if saved, err := db.Settings().OllamaConnectionSaved(ctx); err != nil || saved {
-		t.Fatalf("保存の前 = %v, %v, want 未保存", saved, err)
-	}
-	if err := db.Settings().SaveOllamaSettings(ctx, domain.OllamaSettings{Endpoint: "http://h:1", Model: "clef-flash"}); err != nil {
-		t.Fatal(err)
-	}
-	if saved, err := db.Settings().OllamaConnectionSaved(ctx); err != nil || !saved {
-		t.Errorf("保存のあと = %v, %v, want 保存済み", saved, err)
-	}
-}
-
-func TestSavedOllamaSettings(t *testing.T) {
-	db := migratedDB(t)
-	ctx := context.Background()
-	check := func(step string, want domain.OllamaSettings, wantSaved bool) {
-		t.Helper()
-		got, saved, err := db.Settings().SavedOllamaSettings(ctx)
-		if err != nil || got != want || saved != wantSaved {
-			t.Fatalf("%s = %+v, %v, %v, want %+v, %v", step, got, saved, err, want, wantSaved)
-		}
-		if alone, err := db.Settings().OllamaConnectionSaved(ctx); err != nil || alone != saved {
-			t.Fatalf("%s: OllamaConnectionSaved = %v, %v, want %v", step, alone, err, saved)
-		}
-	}
-	check("保存の前", domain.OllamaSettings{}, false)
-	if err := writeSetting(ctx, db.sql, legacyOllamaModelKey, "old-model"); err != nil {
-		t.Fatal(err)
-	}
-	check("模型の行だけ", domain.OllamaSettings{Model: "old-model"}, false)
-	if err := writeSetting(ctx, db.sql, legacyOllamaEndpointKey, "http://old:1"); err != nil {
-		t.Fatal(err)
-	}
-	check("前の版のキー", domain.OllamaSettings{Endpoint: "http://old:1", Model: "old-model"}, true)
-	want := domain.OllamaSettings{Endpoint: "http://gpu:11434", Model: "clef"}
-	if err := db.Settings().SaveOllamaSettings(ctx, want); err != nil {
-		t.Fatal(err)
-	}
-	check("保存のあと", want, true)
 }
 
 func TestJudgementSameKeepsTheRepresentativeTheOwnerChose(t *testing.T) {

@@ -173,9 +173,8 @@ const (
 	ActivityProcessing ActivityReason = "processing"
 	ActivityFailed     ActivityReason = "failed"
 	// ActivityInterrupted marks processing entries left behind at startup.
-	ActivityInterrupted  ActivityReason = "interrupted"
-	ActivityNoConnection ActivityReason = "no_connection"
-	ActivityUndecided    ActivityReason = "undecided"
+	ActivityInterrupted ActivityReason = "interrupted"
+	ActivityUndecided   ActivityReason = "undecided"
 )
 
 type ActivityOutcome string

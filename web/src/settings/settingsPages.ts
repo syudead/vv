@@ -14,7 +14,6 @@ export type SettingsSectionId =
   | "auto-import-switch"
   | "version-judging"
   | "setup"
-  | "ollama"
   | "transcoding"
   | "network"
   | "pairing"
@@ -41,7 +40,6 @@ export const settingsPages: readonly SettingsPageEntry[] = [
     sections: ["media-folders", "auto-import-switch", "version-judging", "setup"],
     anchors: [],
   },
-  { slug: "connections", sections: ["ollama"], anchors: [] },
   { slug: "conversion", sections: ["transcoding"], anchors: [] },
   { slug: "network", sections: ["network"], anchors: [] },
   { slug: "pairing", sections: ["pairing"], anchors: [] },

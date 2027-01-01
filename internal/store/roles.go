@@ -92,10 +92,6 @@ type VideoEditStore struct{ db *DB }
 // VirtualVideoStore owns virtual videos and their projected rows, publishing changes after commit.
 type VirtualVideoStore struct{ db *DB }
 
-// AssistantStore owns the assistant's proposals, each transition one UPDATE guarded by the previous status, with
-// the assistant_run entry written in the same transaction and AssistantChanged published after commit.
-type AssistantStore struct{ db *DB }
-
 // PeerStore owns the peer link, the peer grant and this node's id; no other role reads them.
 type PeerStore struct{ db *DB }
 
@@ -131,7 +127,6 @@ func (db *DB) Credits() *CreditStore           { return &CreditStore{sql: db.sql
 func (db *DB) WorkInfo() *WorkInfoStore        { return &WorkInfoStore{db: db} }
 func (db *DB) VideoEdits() *VideoEditStore     { return &VideoEditStore{db: db} }
 func (db *DB) Activity() *ActivityStore        { return &ActivityStore{db: db} }
-func (db *DB) Assistant() *AssistantStore      { return &AssistantStore{db: db} }
 func (db *DB) Peers() *PeerStore               { return &PeerStore{db: db} }
 func (db *DB) VirtualVideos() *VirtualVideoStore {
 	return &VirtualVideoStore{db: db}

@@ -13,21 +13,15 @@ import { PageSection } from "../ui/patterns/page-section";
 import { Skeleton } from "../ui/shadcn/skeleton";
 import { Switch } from "../ui/shadcn/switch";
 
-import { PageLinkText } from "./PageLink";
 import { SaveStatus } from "./SaveStatus";
-import { useOllamaConnection } from "./useOllamaConnection";
 import { useSwitchSave } from "./useSwitchSave";
 
-/**
- * The switch remains usable without Ollama; show a connection note only when it is known to be
- * unsaved. Progress belongs on Duplicates, not here.
- */
+/** Progress belongs on Duplicates, not here. */
 export default function VersionJudgingSection() {
   const text = t.settings.versionJudging;
   const [settings, setSettings] = useState<VersionJudgingSettings | null>(null);
   const [loadError, setLoadError] = useState<UiText | null>(null);
   const controller = useRef<AbortController | null>(null);
-  const { connection } = useOllamaConnection();
 
   const load = useCallback(async () => {
     controller.current?.abort();
@@ -57,10 +51,7 @@ export default function VersionJudgingSection() {
   });
 
   return (
-    <PageSection
-      title={text.heading}
-      description={<PageLinkText sentence={text.description} page="connections" />}
-    >
+    <PageSection title={text.heading} description={text.description}>
       {loadError !== null && settings === null && (
         <div>
           <ErrorState
@@ -93,11 +84,6 @@ export default function VersionJudgingSection() {
             />
           )}
         </FormRow>
-      )}
-      {loadError === null && connection.status === "unsaved" && (
-        <p className="text-sm text-muted-foreground">
-          <PageLinkText sentence={text.connectionNote} page="connections" />
-        </p>
       )}
       <SaveStatus saving={saving !== null} savingText={text.saving} error={saveError} />
     </PageSection>

@@ -6,7 +6,7 @@ func TestPipelineState(t *testing.T) {
 	waiting := ActivityState{Status: ActivityRunning, Reason: ActivityWaiting}
 	processing := ActivityState{Status: ActivityRunning, Reason: ActivityProcessing}
 	failed := ActivityState{Status: ActivityAttention, Reason: ActivityFailed}
-	noConnection := ActivityState{Status: ActivityAttention, Reason: ActivityNoConnection}
+	undecided := ActivityState{Status: ActivityAttention, Reason: ActivityUndecided}
 	completed := ActivityState{Status: ActivityDone, Outcome: ActivityCompleted}
 	gone := ActivityState{Status: ActivityDone, Outcome: ActivityGone}
 	superseded := ActivityState{Status: ActivityDone, Outcome: ActivitySuperseded}
@@ -23,9 +23,9 @@ func TestPipelineState(t *testing.T) {
 			{ID: 1, Kind: ActivityImport, State: failed}, {ID: 2, Kind: ActivityVersionJudgement, State: waiting},
 		}, waiting},
 		{"attention takes the oldest reason", []PipelineMember{
-			{ID: 1, Kind: ActivityImport, State: completed}, {ID: 2, Kind: ActivityVersionJudgement, State: noConnection},
+			{ID: 1, Kind: ActivityImport, State: completed}, {ID: 2, Kind: ActivityVersionJudgement, State: undecided},
 			{ID: 3, Kind: ActivityVersionJudgement, State: failed},
-		}, noConnection},
+		}, undecided},
 		{"import gone", []PipelineMember{
 			{ID: 1, Kind: ActivityImport, State: gone}, {ID: 2, Kind: ActivityVersionJudgement, State: completed},
 		}, gone},

@@ -1,6 +1,5 @@
 import type { ActivityEntry, ActivitySubjectKind } from "../api/activity";
 import { formatDateTime, formatMonthDay, formatTime, t, type UiText } from "../i18n";
-import { operationSentence } from "../assistant/proposal";
 import { videoEditPath } from "../lib/videoEditPath";
 
 /** What the card helpers read: a list entry, or a pipeline member's summary, which has no `detail`. */
@@ -21,9 +20,7 @@ export function cardTone(entry: EntryFields): CardTone {
   if (entry.status === "running")
     return entry.reason === "processing" ? "primary" : "default";
   if (entry.status !== "attention") return "default";
-  return entry.reason === "no_connection" || entry.reason === "undecided"
-    ? "warning"
-    : "destructive";
+  return entry.reason === "undecided" ? "warning" : "destructive";
 }
 
 export function statusMark(entry: EntryFields): StatusMark {
@@ -115,8 +112,6 @@ function attentionResult(entry: EntryFields, now: Date): ResultPart[] {
   switch (entry.reason) {
     case "interrupted":
       return [text(t.activity.result.interrupted)];
-    case "no_connection":
-      return [text(t.activity.result.noConnection)];
     case "undecided":
       return entry.probability === undefined
         ? [text(t.activity.result.undecided)]
@@ -243,10 +238,10 @@ function runOperations(detail: { operation?: unknown; steps?: unknown }): string
 }
 
 /**
- * A run's detail is JSON with the summed counts and each step's operation and counts, as the
- * panel's card showed them.
+ * A run's detail is JSON with the summed counts and each step's operation and counts.
  */
 function assistantRunResult(entry: EntryFields): ResultPart[] {
+  const words = t.activity.assistantRun;
   let detail: {
     operation?: unknown;
     steps?: unknown;
@@ -260,14 +255,11 @@ function assistantRunResult(entry: EntryFields): ResultPart[] {
   }
   const count = (value: unknown) => (typeof value === "number" ? value : 0);
   const parts = runOperations(detail).flatMap((operation) => [
-    text(operationSentence(operation)),
+    text(words.operation[operation] ?? words.otherOperation),
     text(t.activity.separator),
   ]);
-  if (entry.outcome === "stale") return [...parts, text(t.assistant.card.steps.stale)];
-  return [
-    ...parts,
-    text(t.assistant.runCounts(count(detail.applied), count(detail.failed))),
-  ];
+  if (entry.outcome === "stale") return [...parts, text(words.stale)];
+  return [...parts, text(words.counts(count(detail.applied), count(detail.failed)))];
 }
 
 function doneResult(entry: EntryFields): ResultPart[] {
@@ -357,8 +349,6 @@ export function openActions(entry: ActivityEntry): OpenAction[] {
   const page = subjectPage(entry);
   if (page !== undefined) actions.push(page);
   const videoId = firstVideo(entry);
-  if (entry.reason === "no_connection")
-    actions.push({ id: "settings", label: t.activity.action.settings, to: "/settings" });
   if (entry.kind === "work_info_fetch" && videoId !== undefined)
     actions.push({
       id: "workInfo",

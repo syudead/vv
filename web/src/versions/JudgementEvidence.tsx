@@ -6,7 +6,7 @@ import { FactList } from "../ui/patterns/fact-list";
 import { evidenceSentences, propertyValues } from "./evidenceSentences";
 
 /**
- * Explain a duplicate judgement in sentences and show the frame pairs the AI saw; frames need the
+ * Explain a duplicate judgement in sentences and show the frame pairs that differ; frames need the
  * version_judgement entry that serves them.
  */
 export function JudgementEvidence({

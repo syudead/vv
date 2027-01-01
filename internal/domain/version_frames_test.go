@@ -160,27 +160,6 @@ func TestJudgeVersionFramesIncomparable(t *testing.T) {
 	}
 }
 
-func TestVersionVerdictFor(t *testing.T) {
-	for _, c := range []struct {
-		probability float64
-		want        VersionVerdict
-	}{
-		{1, VersionSame},
-		{0.85, VersionSame},
-		{0.8, VersionSame},
-		{0.79, VersionUndecided},
-		{0.5, VersionUndecided},
-		{0.21, VersionUndecided},
-		{0.2, VersionDifferent},
-		{0.1, VersionDifferent},
-		{0, VersionDifferent},
-	} {
-		if got := VersionVerdictFor(c.probability); got != c.want {
-			t.Errorf("VersionVerdictFor(%v) = %v, want %v", c.probability, got, c.want)
-		}
-	}
-}
-
 func TestJudgeVersionFramesRecordsTheLongestRun(t *testing.T) {
 	distances := make([]int, 20)
 	distances[3] = 30

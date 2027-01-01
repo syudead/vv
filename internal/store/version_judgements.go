@@ -96,22 +96,18 @@ func storedContentFingerprint(ctx context.Context, tx *sql.Tx, key string) (doma
 // RecoverRunningJudgements returns pairs interrupted by a restart to waiting with their entries; startup recovery
 // requeues their jobs with the attempt counted.
 func (s *VersionStore) RecoverRunningJudgements(ctx context.Context) (int, error) {
-	return s.requeueJudgements(ctx, domain.VersionJudgementRunning, "cannot recover interrupted version judgements")
-}
-
-func (s *VersionStore) requeueJudgements(ctx context.Context, from domain.VersionJudgement, failure string) (int, error) {
 	tx, err := s.db.sql.BeginTx(ctx, nil)
 	if err != nil {
-		return 0, fmt.Errorf("%s: %w", failure, err)
+		return 0, fmt.Errorf("cannot recover interrupted version judgements: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
 	c := &changes{}
-	count, err := returnToWaiting(ctx, tx, c, from, `1`)
+	count, err := returnToWaiting(ctx, tx, c, `1`)
 	if err != nil {
 		return 0, err
 	}
 	if err := s.db.commit(ctx, tx, c); err != nil {
-		return 0, fmt.Errorf("%s: %w", failure, err)
+		return 0, fmt.Errorf("cannot recover interrupted version judgements: %w", err)
 	}
 	return count, nil
 }
@@ -243,34 +239,24 @@ func applyVerdict(ctx context.Context, tx *sql.Tx, keys [2]string, result domain
 	switch result.Verdict {
 	case domain.VersionSame:
 		return bundleSamePair(ctx, tx, keys)
-	case domain.VersionDifferent:
-		return appliedVerdict{}, dismissPair(ctx, tx, keys[0], keys[1])
 	case domain.VersionUndecided:
-		return appliedVerdict{}, setJudgement(ctx, tx, keys, domain.VersionJudgementUndecided, result.Probability)
+		return appliedVerdict{}, setJudgement(ctx, tx, keys, domain.VersionJudgementUndecided)
 	case domain.VersionFailed:
 		return appliedVerdict{}, failJudgement(ctx, tx, keys, result.Error)
-	case domain.VersionNoConnection:
-		return appliedVerdict{}, setJudgement(ctx, tx, keys, domain.VersionJudgementNoConnection, nil)
 	default:
 		return appliedVerdict{}, fmt.Errorf("unknown version verdict %d", result.Verdict)
 	}
 }
 
-// ResetNoConnectionJudgements requeues candidates and their existing activities after saving a connection.
-func (s *VersionStore) ResetNoConnectionJudgements(ctx context.Context) (int, error) {
-	return s.requeueJudgements(ctx, domain.VersionJudgementNoConnection,
-		"cannot return the version judgements waiting for a connection")
-}
-
 // Clear the failure detail on state change; an empty state means waiting.
-func setJudgement(ctx context.Context, tx *sql.Tx, keys [2]string, state domain.VersionJudgement, probability *float64) error {
+func setJudgement(ctx context.Context, tx *sql.Tx, keys [2]string, state domain.VersionJudgement) error {
 	var value any
 	if state != "" {
 		value = string(state)
 	}
 	if _, err := tx.ExecContext(ctx, `update video_version_candidates
-		   set judgement = ?, probability = ?, judgement_error = null
-		 where key_a = ? and key_b = ?`, value, probability, keys[0], keys[1]); err != nil {
+		   set judgement = ?, probability = null, judgement_error = null
+		 where key_a = ? and key_b = ?`, value, keys[0], keys[1]); err != nil {
 		return fmt.Errorf("cannot record the version judgement: %w", err)
 	}
 	return nil
@@ -300,7 +286,7 @@ func bundleSamePair(ctx context.Context, tx *sql.Tx, keys [2]string) (appliedVer
 	for i, key := range keys {
 		side, err := readJudgedSide(ctx, tx, key)
 		if errors.Is(err, domain.ErrNotFound) {
-			return appliedVerdict{}, setJudgement(ctx, tx, keys, "", nil)
+			return appliedVerdict{}, setJudgement(ctx, tx, keys, "")
 		}
 		if err != nil {
 			return appliedVerdict{}, err
@@ -312,7 +298,7 @@ func bundleSamePair(ctx context.Context, tx *sql.Tx, keys [2]string) (appliedVer
 		return appliedVerdict{}, err
 	}
 	if domain.VersionSidesConflict(sides[0].members, sides[1].members, differing) {
-		return appliedVerdict{}, setJudgement(ctx, tx, keys, domain.VersionJudgementUndecided, nil)
+		return appliedVerdict{}, setJudgement(ctx, tx, keys, domain.VersionJudgementUndecided)
 	}
 	chosen := domain.ChooseVersionRepresentative([2]domain.VersionSide{sides[0].side, sides[1].side})
 	representativeID := sides[chosen].side.Video.ID
@@ -463,7 +449,7 @@ func (s *SettingsStore) SaveVersionJudgingEnabled(ctx context.Context, enabled b
 	return nil
 }
 
-// RejudgeCandidate returns an undecided, failed or no_connection pair to waiting with a fresh job in the owner class,
+// RejudgeCandidate returns an undecided or failed pair to waiting with a fresh job in the owner class,
 // and its entry with it.
 func (s *VersionStore) RejudgeCandidate(ctx context.Context, videoIDs [2]int64) error {
 	tx, err := s.db.sql.BeginTx(ctx, nil)
@@ -542,7 +528,7 @@ func entryEvidence(ctx context.Context, tx *sql.Tx, entry domain.ActivityEntry) 
 		domain.VersionJudgement(entry.Reason), entry.Probability)
 }
 
-// derivedEvidence recomputes the frame rule for a pair the classifier sees the same way; nil for a state without a
+// derivedEvidence recomputes the frame rule for a pair left to the owner; nil for a state without a
 // result or a key without a fingerprint.
 func derivedEvidence(
 	ctx context.Context, tx *sql.Tx, keys [2]string, state domain.VersionJudgement, probability *float64,

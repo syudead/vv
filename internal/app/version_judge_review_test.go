@@ -34,6 +34,20 @@ func (w *fakeJudgeWaker) Enabled(context.Context) (bool, error) { return w.enabl
 
 func (w *fakeJudgeWaker) Wake() { w.woken++ }
 
+type fakeVersionFrames struct {
+	keys  [2]string
+	pairs []domain.FramePair
+}
+
+func (f *fakeVersionFrames) SeekFramePairs(keyA, keyB string, pairs []domain.FramePair) ([][]byte, error) {
+	f.keys, f.pairs = [2]string{keyA, keyB}, pairs
+	images := make([][]byte, len(pairs))
+	for i := range pairs {
+		images[i] = []byte{byte(i)}
+	}
+	return images, nil
+}
+
 type missingFrames struct{}
 
 func (missingFrames) SeekFramePairs(string, string, []domain.FramePair) ([][]byte, error) {

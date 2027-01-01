@@ -1,6 +1,5 @@
 import { useParams } from "react-router";
 
-import { useAssistantScreen } from "../../assistant/AssistantProvider";
 import type { Person } from "../../api/credits";
 import { t } from "../../i18n";
 import { ProfilePage } from "../../ui/patterns/profile-page";
@@ -26,13 +25,7 @@ export default function PersonPage() {
 }
 
 function PersonScreen({ id }: { id: number | null }) {
-  const { state, person, reload, replace, markGone } = useRoutedPerson(
-    id,
-    creditDisplayName,
-  );
-  useAssistantScreen({
-    name: person === undefined ? undefined : creditDisplayName(person),
-  });
+  const { state, reload, replace, markGone } = useRoutedPerson(id, creditDisplayName);
 
   if (state.kind !== "ready") {
     return (

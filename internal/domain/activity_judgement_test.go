@@ -7,18 +7,14 @@ import (
 
 func TestVersionJudgementActivityState(t *testing.T) {
 	for judgement, want := range map[VersionJudgement]ActivityState{
-		"":                           {Status: ActivityRunning, Reason: ActivityWaiting},
-		VersionJudgementRunning:      {Status: ActivityRunning, Reason: ActivityProcessing},
-		VersionJudgementUndecided:    {Status: ActivityAttention, Reason: ActivityUndecided},
-		VersionJudgementFailed:       {Status: ActivityAttention, Reason: ActivityFailed},
-		VersionJudgementNoConnection: {Status: ActivityAttention, Reason: ActivityNoConnection},
+		"":                        {Status: ActivityRunning, Reason: ActivityWaiting},
+		VersionJudgementRunning:   {Status: ActivityRunning, Reason: ActivityProcessing},
+		VersionJudgementUndecided: {Status: ActivityAttention, Reason: ActivityUndecided},
+		VersionJudgementFailed:    {Status: ActivityAttention, Reason: ActivityFailed},
 	} {
 		if got := VersionJudgementActivityState(judgement); got != want {
 			t.Errorf("VersionJudgementActivityState(%q) = %+v, want %+v", judgement, got, want)
 		}
-	}
-	if got := (VersionJudgeResult{}).ResultDecider(); got != ActivityByRule {
-		t.Errorf("空の判断したもの = %q, want rule", got)
 	}
 }
 

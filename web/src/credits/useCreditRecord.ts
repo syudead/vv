@@ -86,5 +86,5 @@ export function useRoutedCredit<T extends Credit>(
   const result = useCreditRecord<T>(kind, id, handed);
   const record = result.state.kind === "ready" ? result.state.credit : undefined;
   useDocumentTitle(record === undefined ? undefined : title(record));
-  return { ...result, record };
+  return result;
 }

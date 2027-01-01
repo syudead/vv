@@ -19,8 +19,6 @@ const (
 	VersionJudgementUndecided VersionJudgement = "undecided"
 	// Failed candidates keep this state while their version_judge job waits out its retry delay.
 	VersionJudgementFailed VersionJudgement = "failed"
-	// NoConnection candidates send no request and wait for saved Ollama settings.
-	VersionJudgementNoConnection VersionJudgement = "no_connection"
 	// Held is never stored: the candidate list reports it for a waiting pair the claim skips because the owner
 	// unbundled it or undid its automatic dismissal.
 	VersionJudgementHeld VersionJudgement = "held"
@@ -39,37 +37,28 @@ type VersionVerdict int
 const (
 	// Bundle conflicts turn a same verdict into undecided.
 	VersionSame VersionVerdict = iota + 1
-	VersionDifferent
 	VersionUndecided
 	VersionFailed
-	VersionNoConnection
 )
 
 func (v VersionVerdict) String() string {
 	switch v {
 	case VersionSame:
 		return "same"
-	case VersionDifferent:
-		return "different"
 	case VersionUndecided:
 		return "undecided"
 	case VersionFailed:
 		return "failed"
-	case VersionNoConnection:
-		return "no_connection"
 	default:
 		return "unknown"
 	}
 }
 
-// Probability is present only for model responses; Decider defaults to rule and records AI only for model decisions in the activity log.
-// Evidence is nil when the judgement stopped before the frame rule ran.
+// VersionJudgeResult has nil Evidence when the judgement stopped before the frame rule ran.
 type VersionJudgeResult struct {
-	Verdict     VersionVerdict
-	Probability *float64
-	Error       string
-	Decider     ActivityDecider
-	Evidence    *VersionJudgeEvidence
+	Verdict  VersionVerdict
+	Error    string
+	Evidence *VersionJudgeEvidence
 }
 
 // VersionJudgeEvidence is what the activity log keeps of the frame rule, so the owner can see why a pair got its
@@ -86,12 +75,12 @@ type VersionJudgeEvidence struct {
 	Frames          []VersionEvidenceFrame `json:"frames,omitempty"`
 	// Conflict marks a same verdict left undecided because a side is known to differ from the other side.
 	Conflict bool `json:"conflict,omitempty"`
-	// Properties compare what both files have; ByProperties marks a verdict they decided or held for the owner.
+	// Properties compare what both files have; ByProperties marks a verdict they decided.
 	Properties   []VersionPropertySignal `json:"properties,omitempty"`
 	ByProperties bool                    `json:"byProperties,omitempty"`
 }
 
-// VersionEvidenceFrame is one frame pair shown to the classifier; A and B are frame indexes in each seek preview.
+// VersionEvidenceFrame is one differing frame pair shown to the owner; A and B are frame indexes in each seek preview.
 type VersionEvidenceFrame struct {
 	A        int   `json:"a"`
 	B        int   `json:"b"`
@@ -134,11 +123,15 @@ func DecodeVersionJudgeEvidence(value string) (*VersionJudgeEvidence, error) {
 	return &evidence, nil
 }
 
+// legacySameProbability is the classifier answer from which earlier versions judged a pair the same video.
+const legacySameProbability = 0.8
+
 // InferConflict sets Conflict on evidence recomputed for an undecided pair judged before evidence was stored: a rule
-// match or a same answer left undecided can only have met a known difference across the two sides.
+// match, or a same answer from the classifier of an earlier version, left undecided can only have met a known difference
+// across the two sides.
 func (e *VersionJudgeEvidence) InferConflict(probability *float64) {
 	e.Conflict = e.Rule == VersionFramesSame.String() ||
-		(probability != nil && VersionVerdictFor(*probability) == VersionSame)
+		(probability != nil && *probability >= legacySameProbability)
 }
 
 // FramePairs returns the shown frames as the pairs the frame source cuts.
@@ -156,11 +149,11 @@ var (
 	ErrNotVersionCandidate   = errors.New("the pair is not a judgeable possible duplicate")
 )
 
-// VersionRejudgeable lists the states the owner can send back to the classifier: every result that left the pair on
+// VersionRejudgeable lists the states the owner can have judged again: every result that left the pair on
 // Duplicates.
 func VersionRejudgeable(state VersionJudgement) bool {
 	switch state {
-	case VersionJudgementUndecided, VersionJudgementFailed, VersionJudgementNoConnection:
+	case VersionJudgementUndecided, VersionJudgementFailed:
 		return true
 	default:
 		return false

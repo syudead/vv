@@ -150,17 +150,6 @@ function counted(count: number, one: string, other: string): string {
   });
 }
 
-/** An operation sentence with the name it acts on, or without one when the name is unknown. */
-function quoted(sentence: string, name: string | undefined, bare = sentence): string {
-  return name === undefined || name === "" ? bare : `${sentence} “${name}”`;
-}
-
-/** What an operation sentence reads from a proposal. */
-export interface OperationInput {
-  name?: string;
-  on?: boolean;
-}
-
 function videos(count: number): string {
   return selectPlural(count, {
     one: `${formatNumber(count)} video`,
@@ -249,12 +238,6 @@ const errorCodes = {
   smart_folder_not_found: "That smart folder no longer exists.",
   smart_folder_cycle:
     "A smart folder can't be put inside itself or inside one of its children.",
-  ollama_unreachable: "Ollama can't be reached at the saved URL",
-  proposal_not_pending: "This proposal was already handled",
-  step_needs_skipped: "A kept step needs a step that is not ticked",
-  assistant_not_ready: "Choose a model for the assistant in Settings, Connections.",
-  assistant_unavailable: "The generation model couldn't answer. Nothing was changed.",
-  assistant_busy: "Another request is still running. It shows above when it finishes.",
   service_unavailable: "This isn't available right now. Try again later.",
 } satisfies Record<ErrorCode, ErrorEntry>;
 
@@ -348,7 +331,7 @@ const errorReasons = {
   listen_failed: "vv couldn't change who can connect, so the previous setting is kept.",
   version_judging_off:
     "Duplicate judging is turned off. Turn it on under Settings, Duplicate judging.",
-  version_not_rejudgeable: "This pair is already waiting for the AI or being judged.",
+  version_not_rejudgeable: "This pair is already waiting or being judged.",
   thumbnail_image_invalid: "The image can't be read.",
   thumbnail_upload_too_large: "The image is too large: up to 64 MB and 120 megapixels.",
   thumbnail_upload_invalid:
@@ -392,16 +375,6 @@ const errorReasons = {
     "The two descriptions together are too long. Shorten one and try again.",
   too_many_urls:
     "The two videos have more than 20 links together. Remove some and try again.",
-  connection: "Ollama can't be reached at the saved URL",
-  not_ollama: "The server at the saved URL isn't Ollama",
-  model: "The generation model didn't answer. Check that Ollama has it.",
-  timeout: "The model took too long. Try a shorter request, or a smaller model.",
-  ollama_not_saved:
-    "Save the Ollama URL in Settings, Connections, then choose a generation model.",
-  generation_model_unset:
-    "Pick a generation model in Settings, Connections. The decision model used for tagging can't chat.",
-  generation_model_without_tools:
-    "The generation model can't call tools, which the assistant needs. Choose another generation model in Settings, Connections.",
   peer_unknown: "The other VVMDM no longer knows this one.",
   peer_not_allowed: "The other VVMDM can't use this operation.",
   invalid_address:
@@ -629,14 +602,6 @@ export const en = {
       },
     },
     pattern: {
-      sidePanel: {
-        open: "Open the side panel",
-        title: "Assistant",
-        field: "Request",
-        send: "Send",
-        request: "Show the videos added last week",
-        reply: "Filtered the library",
-      },
       intro:
         "Each page skeleton with its sections and states, filled with sample data. Copy the block of the skeleton a new screen needs.",
       items: "Items",
@@ -660,7 +625,6 @@ export const en = {
         recordPage: "Record page",
         recordList: "List page with a filter, tallies and record cards",
         recordEditorPage: "Record editor page",
-        sidePanel: "Side panel",
         listState: (state: string) => `List page: ${state}`,
       },
       recordTitle:
@@ -1313,9 +1277,9 @@ export const en = {
       removeDuration: "Remove the duration filter",
       removeAdded: "Remove the added-date filter",
       removeWatch: "Remove the watch filter",
-      assistantLegend: "Set by the assistant",
-      assistantDescription:
-        "Remove a chip to drop that condition. The assistant can set it again.",
+      otherLegend: "Other conditions",
+      otherDescription:
+        "Remove a chip to drop that condition. The library’s filters can set it again.",
       outOfOrder: "A duration or date here is out of order",
     },
     tagFilter: {
@@ -2838,15 +2802,14 @@ export const en = {
           "Left to you: they look the same, but one is marked as a different video from the other's versions",
         failed: (detail: string) =>
           detail === "" ? "The judgement failed" : `The judgement failed: ${detail}`,
-        no_connection: "Needs the AI connection to decide",
         held: "Left to you, since you changed an earlier automatic decision on this pair",
       },
       retryAt: (time: string) => `Tries again at ${time}`,
       judgingOff: "Duplicate judging is off, so this pair waits for you.",
       matched: (compared: number, differing: number) =>
         differing === 0
-          ? `All ${formatNumber(compared)} frames compared by time show the same picture, so the rule judged them the same video without asking the AI.`
-          : `${formatNumber(differing)} of ${formatNumber(compared)} frames compared by time differ, no two in a row and within the 5% allowed, so the rule judged them the same video without asking the AI.`,
+          ? `All ${formatNumber(compared)} frames compared by time show the same picture, so they were judged the same video.`
+          : `${formatNumber(differing)} of ${formatNumber(compared)} frames compared by time differ, no two in a row and within the 5% allowed, so they were judged the same video.`,
       run: (
         differing: number,
         compared: number,
@@ -2868,10 +2831,18 @@ export const en = {
         }),
       answer: (percent: string) =>
         `It answered ${percent}. At 80% or more the videos are bundled, at 20% or less they are marked different, and anything between is left to you.`,
-      noAnswer: "The AI hasn't answered yet, so these frames are what it will be shown.",
+      shown: (count: number) =>
+        selectPlural(count, {
+          one: `${formatNumber(count)} pair of those frames is below.`,
+          other: `${formatNumber(count)} pairs of those frames are below.`,
+        }),
+      leftToYou:
+        "The frames alone can't tell whether these are different videos, so the pair is left to you.",
       conflict:
         "The judgement found the same video, but one of these is already marked different from a video bundled with the other, so it was left to you.",
       byProperties:
+        "The video information below settled this: titled chapters at the same times or an equal recording time decide on their own.",
+      byPropertiesAi:
         "The video information below settled this. Titled chapters at the same times or an equal recording time decide on their own; an equal embedded title or untitled chapters at the same times only tip an unsure AI answer; and an AI answer of different that they contradict is left to you.",
       properties: "Video information",
       propertyKind: {
@@ -2888,7 +2859,7 @@ export const en = {
           other: `${formatNumber(Number(count))} chapters`,
         }),
       propertyValues: (left: string, right: string) => `Left: ${left} · Right: ${right}`,
-      frames: "Frames shown to the AI",
+      frames: "Frames that differ",
       frame: (left: string, right: string) => `Left at ${left}, right at ${right}`,
       frameAlt: (left: string, right: string) =>
         `Frame pair: left video at ${left}, right video at ${right}`,
@@ -3062,7 +3033,6 @@ export const en = {
       failed: (detail: string) => (detail === "" ? "Failed" : `Failed: ${detail}`),
       retryAt: (time: string) => `Failed · tries again at ${time}`,
       interrupted: "Stopped when vv shut down",
-      noConnection: "Needs the AI connection to decide",
       undecided: "Couldn't tell whether these are the same video",
       undecidedAi: "AI",
       sameByAi: "Same video · bundled by AI",
@@ -3120,7 +3090,6 @@ export const en = {
       open: "Open",
       openDuplicates: "Open in Duplicates",
       workInfo: "Work info",
-      settings: "Settings",
       retry: "Retry",
       undo: "Undo",
       openPerson: "Open person",
@@ -3213,6 +3182,89 @@ export const en = {
       stagesNotRecorded: "Stage details weren't recorded for this import.",
       pairMember: (label: string) => `Duplicate check · with ${label}`,
       pipelineAttention: (kind: string, reason: string) => `${kind}: ${reason}`,
+    },
+    /** Runs of the removed assistant stay in the history; each operation is named as the run recorded it. */
+    assistantRun: {
+      operation: {
+        "updateVideoTags.add": "Add tags",
+        "updateVideoTags.remove": "Remove tags",
+        "applyVideoEdits.add": "Add tags and credits",
+        "applyVideoEdits.remove": "Remove tags and credits",
+        updateVideoVisibility: "Change visibility",
+        updateFavorites: "Change favorites",
+        setVideoDisplayName: "Rename the video",
+        setVideoWorkInfo: "Set work information",
+        setVideoThumbnailPosition: "Set the thumbnail position",
+        reprobeVideo: "Read the video file again",
+        bundleVideos: "Bundle as versions of one video",
+        makeRepresentativeVersion: "Make the representative version",
+        unbundleVideo: "Take out of the bundle",
+        dismissVersionCandidate: "Dismiss the version candidate",
+        rejudgeVersionCandidate: "Judge the version candidate again",
+        createVirtualVideo: "Create virtual video",
+        mergeVirtualVideo: "Merge the virtual video into a file",
+        createTag: "Create tag",
+        renameTag: "Rename tag",
+        deleteTag: "Delete tag",
+        mergeTag: "Merge tags",
+        addTagSynonym: "Add a synonym",
+        removeTagSynonym: "Remove a synonym",
+        confirmTag: "Confirm tag",
+        rejectTag: "Reject tag",
+        forgetRejectedTagName: "Forget the rejected name",
+        "batchTags.confirm": "Confirm tags",
+        "batchTags.reject": "Reject tags",
+        "batchTags.delete": "Delete tags",
+        "batchTags.setKind": "Set the tag kind",
+        "batchTags.clearKind": "Clear the tag kind",
+        createTagKind: "Create tag kind",
+        renameTagKind: "Rename tag kind",
+        deleteTagKind: "Delete tag kind",
+        setTagKindCardFirst: "Show the tag kind first on cards",
+        createPerson: "Add person",
+        updatePerson: "Edit the person",
+        deletePerson: "Delete person",
+        mergePeople: "Merge people",
+        deletePersonImage: "Delete the person’s image",
+        createOrganization: "Add organization",
+        updateOrganization: "Edit the organization",
+        deleteOrganization: "Delete organization",
+        mergeOrganizations: "Merge organizations",
+        deleteOrganizationImage: "Delete the organization’s logo",
+        createPlaylist: "Create playlist",
+        renamePlaylist: "Rename playlist",
+        deletePlaylist: "Delete playlist",
+        addPlaylistItems: "Add to playlist",
+        removePlaylistItem: "Remove from playlist",
+        movePlaylistItem: "Move in playlist",
+        createGroup: "Create group",
+        renameGroup: "Rename group",
+        dissolveGroup: "Dissolve group",
+        addGroupItems: "Add to group",
+        removeGroupItems: "Remove from group",
+        moveGroupItem: "Move in group",
+        tagGroup: "Tag the videos of the group",
+        deleteCollections: "Delete groups and smart folders",
+        setFolderGrouping: "Change folder grouping",
+        createSmartFolder: "Create smart folder",
+        changeSmartFolder: "Change the smart folder",
+        deleteSmartFolder: "Delete smart folder",
+        updateVersionJudgingSettings: "Change version judging settings",
+        updateAutoImportSettings: "Change auto-import settings",
+        updateTranscodingSettings: "Change video conversion settings",
+        updateOllamaSettings: "Change Ollama settings",
+        startScan: "Start a scan",
+        startRescan: "Start a rescan",
+        revertThumbnailImage: "Restore the original thumbnail",
+        setVideoDetails: "Edit the video details",
+        putVideoProgress: "Set the watch position",
+        undoActivity: "Undo",
+        retryActivity: "Retry",
+      } as Readonly<Record<string, string>>,
+      otherOperation: "Change",
+      stale: "Changed since it was proposed, so it didn’t run.",
+      counts: (applied: number, failed: number) =>
+        `${formatNumber(applied)} changed · ${formatNumber(failed)} failed`,
     },
   },
   playlists: {
@@ -3823,509 +3875,12 @@ export const en = {
       progress: "Progress of the videos in this scan",
     },
   },
-  assistant: {
-    title: "Assistant",
-    trigger: "Assistant",
-    working: "Assistant · working",
-    clearThread: "Clear thread",
-    field: "Request",
-    placeholder: "Ask or tell the assistant…",
-    hint: "Enter sends · Shift+Enter for a new line",
-    tooLong: (count: number) => `${formatNumber(count)} / 500`,
-    send: "Send",
-    context: {
-      selectedVideos: (count: number) =>
-        selectPlural(count, {
-          one: `Talking about ${formatNumber(count)} selected video`,
-          other: `Talking about ${formatNumber(count)} selected videos`,
-        }),
-      selectedItems: (count: number) =>
-        selectPlural(count, {
-          one: `Talking about ${formatNumber(count)} selected item`,
-          other: `Talking about ${formatNumber(count)} selected items`,
-        }),
-      filteredLibrary: "Talking about the filtered library",
-      video: (title: string) => `Talking about “${title}”`,
-      named: (name: string) => `Talking about ${name}`,
-      screen: "Talking about this screen",
-    },
-    empty:
-      "Ask about your library, how something works, or for a change. Changes are shown for approval first.",
-    // Sample requests in the language the assistant is asked in.
-    examples: {
-      library: "カラオケ関連の動画",
-      help: "お気に入りの使い方を教えて",
-      tidy: "タグを整理して",
-    },
-    withoutVision:
-      "This model can’t see images, so the assistant asks Clef to judge them.",
-    awaiting: "Assistant · waiting for you",
-    busyHint: "The assistant is working on the request above",
-    busy: "Another request is still running. It shows above when it finishes.",
-    expired: "This request is no longer kept.",
-    readiness: {
-      ollamaNotSavedTitle: "The assistant needs Ollama",
-      ollamaNotSaved:
-        "Save the Ollama URL in Settings, Connections, then choose a generation model.",
-      modelUnsetTitle: "Choose a model for the assistant",
-      modelUnset:
-        "Pick a generation model in Settings, Connections. The decision model used for tagging can’t chat.",
-      withoutToolsTitle: "The model can’t use tools",
-      withoutTools: (model: string) =>
-        `“${model}” can’t call tools, which the assistant needs. Choose another generation model in Settings, Connections.`,
-      openConnections: "Open Connections",
-      failed: (reason: string) => `Couldn’t check the assistant: ${reason}`,
-    },
-    // One line per tool call; {tool} is the operation's name as the progress item carries it.
-    tools: {
-      screen_context: "Checking the screen",
-      find_tools: "Looking for tools",
-      app_help: "Looking up how the app works",
-      read: (tool: string) => `Reading ${tool}`,
-      image: (tool: string) => `Reading an image with ${tool}`,
-      clef: (images: number) =>
-        selectPlural(images, {
-          one: `Asking Clef about ${formatNumber(images)} image`,
-          other: `Asking Clef about ${formatNumber(images)} images`,
-        }),
-      view_images: (images: number) =>
-        selectPlural(images, {
-          one: `Looking at ${formatNumber(images)} image`,
-          other: `Looking at ${formatNumber(images)} images`,
-        }),
-      write: (sentence: string) => `Proposing: ${sentence}`,
-      show_in_library: "Filtering the library",
-      video_stats: "Counting videos",
-      usage: (calls: number, prompt: number, context: number) =>
-        selectPlural(calls, {
-          one: `${formatNumber(calls)} model call · last prompt ${formatNumber(prompt)} of ${formatNumber(context)} tokens`,
-          other: `${formatNumber(calls)} model calls · last prompt ${formatNumber(prompt)} of ${formatNumber(context)} tokens`,
-        }),
-      cpu: "Part of the model runs on the CPU, which is many times slower. Give Ollama a smaller context, or choose a smaller model.",
-      open_page: (page: string) => (page === "" ? "Opening a page" : `Opening ${page}`),
-      start_review: (kind: string) =>
-        kind === "" ? "Starting a review" : `Starting a review of ${kind}`,
-      excluded: (tool: string) => `Can’t use ${tool}: it is done on its own page`,
-      failed: "didn’t work",
-      of: (n: number, m: number) => `${formatNumber(n)} of ${formatNumber(m)}`,
-      more: (count: number) => `+${formatNumber(count)}`,
-      working: (time: string) => `Working · ${time}`,
-      stop: "Stop",
-      workingLong: (time: string) =>
-        `Working · ${time} · it keeps going if you close the panel`,
-      show: (count: number) =>
-        selectPlural(count, {
-          one: `Show ${formatNumber(count)} tool call`,
-          other: `Show ${formatNumber(count)} tool calls`,
-        }),
-      hide: "Hide tool calls",
-      list: "Tool calls",
-      progress: "Progress of the tool call",
-    },
-    judged: "Judged by Clef · its probabilities are estimates",
-    unchecked: (items: string) =>
-      `Not found in what the assistant read: ${items}. Check these yourself.`,
-    mentioned: "Mentioned",
-    showInLibrary: "Show in the library",
-    excludedReply: (operation: string) =>
-      `The assistant can’t do this. ${operation} is done on its own page.`,
-    openPage: (page: string) => `Open ${page}`,
-    settingsPage: (page: string) => `Settings, ${page}`,
-    filtered: "Filtered the library",
-    show: "Show",
-    saveSmartFolder: "Save as smart folder…",
-    opened: (name: string) => `Opened ${name}`,
-    open: "Open",
-    clarify: {
-      which: (kind: string, name: string) => `Which ${kind} did you mean by “${name}”?`,
-      notFound: (name: string) => `Couldn’t find “${name}”. Check the name.`,
-      kinds: {
-        video: "video",
-        tag: "tag",
-        tagKind: "tag kind",
-        person: "person",
-        organization: "organization",
-        playlist: "playlist",
-        group: "group",
-        smartFolder: "smart folder",
-        folderRoot: "media folder",
-        activity: "activity entry",
-      } satisfies Record<components["schemas"]["AssistantLabelKind"], string>,
-    },
-    // Keyed by the excluded screen operation; the sentence names what the owner does on its own page.
-    excluded: {
-      setupAccount: "Changing the account",
-      login: "Signing in",
-      logout: "Signing out",
-      updateAccount: "Changing the account",
-      getAuthSession: "Reading the sign-in",
-      getAccount: "Reading the account",
-      createApiToken: "Creating API tokens",
-      deleteApiToken: "Deleting API tokens",
-      listApiTokens: "Listing API tokens",
-      createWebhook: "Changing webhooks",
-      updateWebhook: "Changing webhooks",
-      deleteWebhook: "Changing webhooks",
-      listWebhooks: "Listing webhooks",
-      updateNetworkSettings: "Changing network settings",
-      createMediaFolder: "Adding a media folder",
-      updateMediaFolder: "Changing a media folder",
-      deleteMediaFolder: "Deleting a media folder",
-      clearWatchHistory: "Deleting watch history",
-      deleteWatchHistoryEntry: "Deleting watch history",
-      updateOnboarding: "Onboarding",
-      pickOnboardingInterests: "Onboarding",
-      issuePairingCode: "Pairing",
-      pairPeer: "Pairing",
-      updatePeerAddress: "Pairing",
-      confirmPeerCertificate: "Pairing",
-      unpairPeer: "Pairing",
-      forgetPeer: "Pairing",
-      revokePeerGrant: "Pairing",
-      applyPeerVocabulary: "Pairing",
-      peerHandshake: "Pairing",
-      getPeerRelatedClues: "Pairing",
-      rankPeerRelated: "Pairing",
-      countPeerRuleMatches: "Pairing",
-      deleteVideo: "Deleting a video",
-      uploadThumbnailImage: "Uploading an image",
-      uploadPersonImage: "Uploading an image",
-      uploadOrganizationImage: "Uploading an image",
-      organizeReorder: "Dragging",
-      organizeGroup: "Dragging",
-      organizeMove: "Dragging",
-      organizeMerge: "Dragging",
-      organizeBundle: "Dragging",
-      organizeUndo: "Dragging",
-      openVideoFile: "Playing",
-      streamVideo: "Playing",
-      transcodeVideo: "Playing",
-      getTranscodeStart: "Playing",
-      getVideoSubtitle: "Playing",
-      getVideoPreview: "Playing",
-      streamEvents: "Playing",
-      getHealth: "Playing",
-    } as Readonly<Record<string, string>>,
-    // An excluded operation this build does not know.
-    excludedOther: "This",
-    unavailable: {
-      connection: "Couldn’t reach Ollama. Check the URL in Settings, Connections.",
-      model: (model: string) =>
-        model === ""
-          ? "The generation model didn’t answer. Check that Ollama has it."
-          : `The generation model didn’t answer. Check that Ollama has “${model}”.`,
-    },
-    stopped: {
-      step_limit:
-        "Stopped: the model repeated the same tool calls. Nothing was changed. Ask again in other words, or try another model.",
-      timeout:
-        "Stopped: the model didn’t answer in time. Nothing was changed. Ask again, or try a faster model.",
-      cancelled: "Stopped. Nothing was changed.",
-      ungrounded:
-        "The answer named facts the assistant hadn’t checked, so it isn’t shown.",
-      no_answer:
-        "Stopped: the model ended without an answer. Nothing was changed. Ask again, or try another model.",
-      context_too_small:
-        "Stopped: the model’s context is too small for the assistant’s tools. Nothing was changed. Run the model with a larger context in Ollama (OLLAMA_CONTEXT_LENGTH), or choose another model.",
-      interrupted:
-        "Stopped by a restart before it finished. Nothing was changed. Ask again.",
-    },
-    tooManyVideos: "That is more than 20,000 videos. Narrow the selection or the filter.",
-    failed: (reason: string) => `Couldn’t ask the assistant: ${reason}`,
-    // One sentence per catalog row id; on is the change's public or enabled value when the row has one.
-    operation: {
-      "updateVideoTags.add": () => "Add tags",
-      "updateVideoTags.remove": () => "Remove tags",
-      "applyVideoEdits.add": () => "Add tags and credits",
-      "applyVideoEdits.remove": () => "Remove tags and credits",
-      updateVideoVisibility: ({ on }) =>
-        on === undefined ? "Change visibility" : on ? "Make public" : "Make private",
-      updateFavorites: ({ on }) =>
-        on === undefined
-          ? "Change favorites"
-          : on
-            ? "Add to favorites"
-            : "Remove from favorites",
-      setVideoDisplayName: ({ name }) =>
-        quoted("Rename the video to", name, "Rename the video"),
-      setVideoWorkInfo: () => "Set work information",
-      setVideoThumbnailPosition: () => "Set the thumbnail position",
-      reprobeVideo: () => "Read the video file again",
-      bundleVideos: () => "Bundle as versions of one video",
-      makeRepresentativeVersion: () => "Make the representative version",
-      unbundleVideo: () => "Take out of the bundle",
-      dismissVersionCandidate: () => "Dismiss the version candidate",
-      rejudgeVersionCandidate: () => "Judge the version candidate again",
-      createVirtualVideo: ({ name }) => quoted("Create virtual video", name),
-      mergeVirtualVideo: () => "Merge the virtual video into a file",
-      createTag: ({ name }) => quoted("Create tag", name),
-      renameTag: ({ name }) => quoted("Rename tag to", name, "Rename tag"),
-      deleteTag: ({ name }) => quoted("Delete tag", name),
-      mergeTag: ({ name }) => quoted("Merge tags into", name, "Merge tags"),
-      addTagSynonym: ({ name }) => quoted("Add a synonym to", name, "Add a synonym"),
-      removeTagSynonym: ({ name }) =>
-        quoted("Remove a synonym from", name, "Remove a synonym"),
-      confirmTag: ({ name }) => quoted("Confirm tag", name),
-      rejectTag: ({ name }) => quoted("Reject tag", name),
-      forgetRejectedTagName: ({ name }) => quoted("Forget the rejected name", name),
-      "batchTags.confirm": () => "Confirm tags",
-      "batchTags.reject": () => "Reject tags",
-      "batchTags.delete": () => "Delete tags",
-      "batchTags.setKind": () => "Set the tag kind",
-      "batchTags.clearKind": () => "Clear the tag kind",
-      createTagKind: ({ name }) => quoted("Create tag kind", name),
-      renameTagKind: ({ name }) => quoted("Rename tag kind to", name, "Rename tag kind"),
-      deleteTagKind: ({ name }) => quoted("Delete tag kind", name),
-      setTagKindCardFirst: ({ on }) =>
-        on === false
-          ? "Stop showing the tag kind first on cards"
-          : "Show the tag kind first on cards",
-      createPerson: ({ name }) => quoted("Add person", name),
-      updatePerson: () => "Edit the person",
-      deletePerson: ({ name }) => quoted("Delete person", name),
-      mergePeople: ({ name }) => quoted("Merge people into", name, "Merge people"),
-      deletePersonImage: () => "Delete the person’s image",
-      createOrganization: ({ name }) => quoted("Add organization", name),
-      updateOrganization: () => "Edit the organization",
-      deleteOrganization: ({ name }) => quoted("Delete organization", name),
-      mergeOrganizations: ({ name }) =>
-        quoted("Merge organizations into", name, "Merge organizations"),
-      deleteOrganizationImage: () => "Delete the organization’s logo",
-      createPlaylist: ({ name }) => quoted("Create playlist", name),
-      renamePlaylist: ({ name }) => quoted("Rename playlist to", name, "Rename playlist"),
-      deletePlaylist: ({ name }) => quoted("Delete playlist", name),
-      addPlaylistItems: ({ name }) => quoted("Add to playlist", name),
-      removePlaylistItem: ({ name }) => quoted("Remove from playlist", name),
-      movePlaylistItem: ({ name }) => quoted("Move in playlist", name),
-      createGroup: ({ name }) => quoted("Create group", name),
-      renameGroup: ({ name }) => quoted("Rename group to", name, "Rename group"),
-      dissolveGroup: ({ name }) => quoted("Dissolve group", name),
-      addGroupItems: ({ name }) => quoted("Add to group", name),
-      removeGroupItems: ({ name }) => quoted("Remove from group", name),
-      moveGroupItem: ({ name }) => quoted("Move in group", name),
-      tagGroup: ({ name }) =>
-        quoted("Tag the videos of group", name, "Tag the videos of the group"),
-      deleteCollections: () => "Delete groups and smart folders",
-      setFolderGrouping: () => "Change folder grouping",
-      createSmartFolder: ({ name }) => quoted("Create smart folder", name),
-      changeSmartFolder: () => "Change the smart folder",
-      deleteSmartFolder: ({ name }) => quoted("Delete smart folder", name),
-      updateVersionJudgingSettings: () => "Change version judging settings",
-      updateAutoImportSettings: () => "Change auto-import settings",
-      updateTranscodingSettings: () => "Change video conversion settings",
-      updateOllamaSettings: () => "Change Ollama settings",
-      startScan: () => "Start a scan",
-      startRescan: () => "Start a rescan",
-      revertThumbnailImage: () => "Restore the original thumbnail",
-      setVideoDetails: () => "Edit the video details",
-      putVideoProgress: () => "Set the watch position",
-      undoActivity: ({ name }) => quoted("Undo", name),
-      retryActivity: ({ name }) => quoted("Retry", name),
-    } satisfies Record<string, (input: OperationInput) => string>,
-    // A row this build does not know, such as one added to the catalog later.
-    otherOperation: "Change",
-    card: {
-      impact: {
-        video: (count: number) => counted(count, "video", "videos"),
-        tag: (count: number) => counted(count, "tag", "tags"),
-        tagKind: (count: number) => counted(count, "tag kind", "tag kinds"),
-        person: (count: number) => counted(count, "person", "people"),
-        organization: (count: number) => counted(count, "organization", "organizations"),
-        playlist: (count: number) => counted(count, "playlist", "playlists"),
-        group: (count: number) => counted(count, "group", "groups"),
-        smartFolder: (count: number) => counted(count, "smart folder", "smart folders"),
-        folderRoot: (count: number) => counted(count, "media folder", "media folders"),
-        activity: (count: number) => counted(count, "activity entry", "activity entries"),
-        items: (count: number) => counted(count, "item", "items"),
-        setting: "This setting",
-      },
-      more: (count: number) => `+${formatNumber(count)} more`,
-      argument: {
-        name: "Name",
-        newName: "New name",
-        names: "Names",
-        tagNames: "Tags",
-        tagKindName: "Tag kind",
-        personNames: "People",
-        organizationNames: "Organizations",
-        role: "Role",
-        synonym: "Synonym",
-        code: "Work code",
-        url: "URL",
-        dateKind: "Date",
-        date: "Day",
-        enabled: "Switch",
-        number: "Value",
-        public: "Visibility",
-        model: "Model",
-        encoder: "Encoder",
-        sort: "Sort",
-        parentName: "Parent",
-        scope: "Scope",
-      } as Readonly<Record<string, string>>,
-      mergeFrom: "Merge from",
-      created: "Creates",
-      on: "On",
-      off: "Off",
-      public: "Public",
-      private: "Private",
-      newMark: "New",
-      newNamed: (kind: string, name: string) => `New ${kind} ${name}`,
-      none: "None",
-      irreversible: "Can’t be undone",
-      moves: (count: number, name: string) =>
-        selectPlural(count, {
-          one: `${formatNumber(count)} video moves to “${name}”`,
-          other: `${formatNumber(count)} videos move to “${name}”`,
-        }),
-      execute: "Execute",
-      executing: "Executing…",
-      dismiss: "Dismiss",
-      executeFailed: (reason: string) => `Couldn’t execute: ${reason}`,
-      running: (applied: number, total: number) =>
-        `Running · ${formatNumber(applied)} of ${formatNumber(total)}`,
-      runningOnce: "Running…",
-      done: (applied: number) =>
-        selectPlural(applied, {
-          one: `Done · ${formatNumber(applied)} video changed`,
-          other: `Done · ${formatNumber(applied)} videos changed`,
-        }),
-      doneOnce: "Done",
-      partial: (applied: number, failed: number, reason: string) =>
-        `${formatNumber(applied)} changed · ${formatNumber(failed)} failed: ${reason}`,
-      failed: (reason: string) => `Failed: ${reason} · nothing changed`,
-      interrupted: (applied: number) =>
-        `Stopped by a restart. ${formatNumber(applied)} changed · ask again for the rest.`,
-      expired: "This proposal expired. Ask again.",
-      replaced: "Replaced by the next request",
-      dismissed: "Dismissed · nothing changed",
-      openInActivity: "Open in Activity",
-      progress: "Progress of the run",
-      // A card of two or more steps: one block per step, each with its checkbox and, after Execute, its state.
-      steps: {
-        heading: (count: number, selected: number) =>
-          `${formatNumber(count)} steps · ${formatNumber(selected)} selected`,
-        include: (step: number) => `Include step ${formatNumber(step)}`,
-        createdBy: (step: number) => `Created by step ${formatNumber(step)}`,
-        needs: (step: number) => `Needs step ${formatNumber(step)}`,
-        blocked: (step: number, needed: number) =>
-          `Step ${formatNumber(step)} needs step ${formatNumber(needed)}. Tick step ${formatNumber(needed)}, or untick step ${formatNumber(step)}.`,
-        noneSelected: "Tick at least one step.",
-        wontRun: "Won’t run",
-        execute: (count: number) => `Execute ${formatNumber(count)} steps`,
-        skipped: "Skipped",
-        waiting: "Waiting",
-        done: (applied: number) => `Done · ${formatNumber(applied)} changed`,
-        stale: "Changed since it was proposed, so it didn’t run. Ask again.",
-        failed: (reason: string) => `Failed: ${reason}`,
-        notRun: "Not run: an earlier step stopped",
-        allDone: (count: number) => `Done · ${counted(count, "step", "steps")}`,
-        stoppedAt: (step: number) => `Stopped at step ${formatNumber(step)}`,
-      },
-    },
-    recentRuns: "Recent runs",
-    // The Activity entry's result for a run, after its operation sentence.
-    runCounts: (applied: number, failed: number) =>
-      `${formatNumber(applied)} changed · ${formatNumber(failed)} failed`,
-    review: {
-      kinds: {
-        tags: "duplicate tags",
-        works: "parts of one work",
-      } satisfies Record<components["schemas"]["AssistantReviewRun"]["kind"], string>,
-      titles: {
-        tags: "Review: duplicate tags",
-        works: "Review: parts of one work",
-      } satisfies Record<components["schemas"]["AssistantReviewRun"]["kind"], string>,
-      looking: (kind: string, judged: number, total: number) =>
-        `Looking for ${kind}… Judged ${formatNumber(judged)} of ${formatNumber(total)}`,
-      toReview: (listed: number) =>
-        listed === 0
-          ? "Nothing looked like a duplicate"
-          : selectPlural(listed, {
-              one: `${formatNumber(listed)} candidate to review`,
-              other: `${formatNumber(listed)} candidates to review`,
-            }),
-      // The run carries no failure reason; a restart is the one cause it names.
-      stopped: "The review stopped.",
-      stoppedByRestart: "The review stopped: the app restarted.",
-      openList: "Open the review list",
-      alreadyRunning: (kind: string) => `A review of ${kind} is already running`,
-      progress: "Progress of the review",
-      back: "Assistant",
-      request: (text: string) => `“${text}”`,
-      judged: (judged: number, total: number, listed: number) =>
-        `Judged ${formatNumber(judged)} of ${formatNumber(total)} · ${formatNumber(listed)} listed`,
-      summary: (listed: number, total: number, adopted: number, rejected: number) =>
-        [
-          `${formatNumber(listed)} of ${counted(total, "candidate", "candidates")} listed`,
-          ...(adopted > 0 ? [`${formatNumber(adopted)} adopted`] : []),
-          ...(rejected > 0 ? [`${formatNumber(rejected)} rejected`] : []),
-        ].join(" · "),
-      interruptedNotice: "The review was stopped by a restart. Ask again to run it.",
-      askAgain: "Ask again",
-      table: "Review candidates",
-      columns: {
-        candidates: "Candidates",
-        confidence: "Confidence",
-        state: "State",
-        result: "Result",
-      },
-      confidence: (percent: string) => `Confidence ${percent}`,
-      adopted: "Adopted",
-      selectAll: "Select all listed",
-      selectRow: (names: string) => `Select ${names}`,
-      both: (first: string, second: string) => `${first} and ${second}`,
-      selected: (count: number) => `${formatNumber(count)} selected`,
-      clearSelection: "Clear selection",
-      adoptSelected: "Adopt selected",
-      rejectSelected: "Reject selected",
-      mergeTagsTitle: (count: number) =>
-        selectPlural(count, {
-          one: `Merge ${formatNumber(count)} tag pair?`,
-          other: `Merge ${formatNumber(count)} tag pairs?`,
-        }),
-      mergeTagsDescription:
-        "Each pair’s less used tag is merged into the more used one, and the videos move with it. This can’t be undone.",
-      merge: "Merge",
-      creatingGroups: (count: number) =>
-        selectPlural(count, {
-          one: `Creating ${formatNumber(count)} group`,
-          other: `Creating ${formatNumber(count)} groups`,
-        }),
-      merging: (count: number) =>
-        selectPlural(count, {
-          one: `Merging ${formatNumber(count)} pair`,
-          other: `Merging ${formatNumber(count)} pairs`,
-        }),
-      rejectedToast: (count: number) =>
-        selectPlural(count, {
-          one: `Rejected ${formatNumber(count)} candidate. It won’t be listed again.`,
-          other: `Rejected ${formatNumber(count)} candidates. They won’t be listed again.`,
-        }),
-      adoptFailed: (reason: string) => `Couldn’t adopt: ${reason}`,
-      rejectFailed: (reason: string) => `Couldn’t reject: ${reason}`,
-      skipped: (count: number) =>
-        selectPlural(count, {
-          one: `${formatNumber(count)} candidate was skipped because a tag or person changed`,
-          other: `${formatNumber(count)} candidates were skipped because a tag or person changed`,
-        }),
-      emptyTitle: "No candidates",
-      emptyDescription:
-        "Nothing looked like a duplicate. Candidates you rejected before aren’t listed.",
-      loadingCandidates: "Looking for candidates…",
-      notFound: "This review isn’t here any more.",
-      loadFailed: (reason: string) => `Couldn’t load the review: ${reason}`,
-      loadMoreFailed: "Couldn’t load more candidates",
-      loadingMore: "Loading more candidates",
-    },
-  },
   settings: {
     title: "Settings",
     // Use the same label for navigation, h1 and browser title; keys match settingsPages.ts slugs.
     pages: {
       scan: "Scan",
       library: "Library",
-      connections: "Connections",
       conversion: "Video conversion",
       network: "Network",
       pairing: "Pairing",
@@ -4497,64 +4052,17 @@ export const en = {
       >,
       unknownPath: "a media folder",
     },
-    ollama: {
-      heading: "Ollama",
-      description:
-        "Where VVMDM reaches Ollama and which models it uses. The decision model answers duplicate judging; the generation model answers the assistant.",
-      endpoint: "Ollama URL",
-      endpointHint: "Where Ollama listens, for example http://127.0.0.1:11434.",
-      model: "Decision model",
-      modelHint: "clef-flash is fast; clef is larger and more accurate.",
-      generationModel: "Generation model",
-      generationModelHint:
-        "A chat model the assistant uses to read your requests, such as a Japanese-capable instruct model. Leave empty to turn the assistant off.",
-      none: "None",
-      modelSearch: "Search or type a model name",
-      modelsLoading: "Loading the models…",
-      modelsFailed: (reason: string) =>
-        `Couldn’t list the models: ${reason}. Type the name.`,
-      modelsEmpty: "No models match. Type the full name.",
-      useTyped: (name: string) => `Use “${name}”`,
-      save: "Save",
-      saving: "Saving…",
-      saved: "Ollama settings saved",
-      check: "Save and test connection",
-      checking: "Testing…",
-      checkOk: "Ollama is running and has the model.",
-      checkOkBoth: "Ollama is running and has both models.",
-      generationModelMissing: (model: string) =>
-        `Ollama is running but doesn’t have the generation model “${model}”.`,
-      checkWithoutTools: (model: string) =>
-        `Ollama has “${model}”, but it can’t call tools. The assistant needs a model that can.`,
-      withoutToolsOption: (model: string) => `${model} · can’t call tools`,
-      visionOption: (model: string) => `${model} · sees images`,
-      savedWithoutTools: (model: string) =>
-        `“${model}” can’t call tools, so the assistant won’t take requests.`,
-      checkFailed: (reason: string) => `The connection test failed: ${reason}`,
-      saveFailed: (reason: string) => `Couldn't save the settings: ${reason}`,
-      loading: "Loading the Ollama settings",
-      loadFailed: (reason: string) => `Couldn't load the Ollama settings: ${reason}`,
-    },
     versionJudging: {
       heading: "Duplicate judging",
-      description: {
-        before:
-          "Judges each pair the scan lists as a possible duplicate: the two files are compared frame by frame, and the classifier set in ",
-        after:
-          " is asked only about the frames that differ. Same videos are bundled as versions, different videos leave Duplicates, and the rest wait there for you.",
-      },
+      description:
+        "Compares the two files of each pair the scan lists as a possible duplicate frame by frame, with their chapters and recording time. Pairs that match are bundled as versions; the rest wait on Duplicates for you.",
       label: "Judge possible duplicates automatically",
-      hint: "Off: every possible duplicate waits on Duplicates for you. On: pairs that match throughout are bundled even without Ollama; pairs with a differing part wait until an Ollama connection is saved.",
+      hint: "Off: every possible duplicate waits on Duplicates for you. On: pairs that match throughout are bundled as versions; pairs with a differing part still wait for you.",
       loading: "Loading the duplicate judging settings",
       saving: "Saving…",
       saveFailed: (reason: string) => `Couldn't save the settings: ${reason}`,
       loadFailed: (reason: string) =>
         `Couldn't load the duplicate judging settings: ${reason}`,
-      connectionNote: {
-        before:
-          "No Ollama connection is saved. Pairs with a differing part wait until you save one in ",
-        after: ".",
-      },
     },
     setup: {
       heading: "Setup",

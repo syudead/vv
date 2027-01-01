@@ -72,8 +72,7 @@ step: `navbar`, `sidebar`, `sidebar-rail`, `rail-item`, `card-0` to `card-3`, `c
 `detail-aside`, `detail-aside-wide`, `editor-aside`, `editor-aside-wide`, `form-page-aside`, `list-aside`, `list-aside-max`,
 `profile-aside`, `profile-aside-max`,
 `query-aside` (a query results page's query column), `query-preview-max` and `query-preview-max-sm` (its preview's greatest height from `lg` and below),
-`settings-nav`, `settings-nav-max`, `assistant-panel` (a side panel's width),
-`assistant-composer` (its field's four lines), `related-thumb`, `facts-column` (the
+`settings-nav`, `settings-nav-max`, `related-thumb`, `facts-column` (the
 right column of a two-column video page panel), `replace-preview` (the preview
 of a `Replace with` row), `neighbor-arrow`,
 `neighbor-arrow-min`, `neighbor-arrow-min-sm`, `control-bar-clearance`,

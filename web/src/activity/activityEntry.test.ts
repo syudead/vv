@@ -86,9 +86,7 @@ describe("cardTone and statusMark", () => {
     expect(cardTone(entry({ status: "attention", reason: "interrupted" }))).toBe(
       "destructive",
     );
-    expect(cardTone(entry({ status: "attention", reason: "no_connection" }))).toBe(
-      "warning",
-    );
+    expect(cardTone(entry({ status: "attention", reason: "undecided" }))).toBe("warning");
     expect(cardTone(entry({ status: "attention", reason: "undecided" }))).toBe("warning");
     expect(cardTone(entry())).toBe("default");
   });
@@ -189,7 +187,7 @@ describe("entryResult", () => {
           detail: '{"operation":"mergeTag","total":1,"applied":0,"failed":0}',
         }),
       ),
-    ).toBe("Merge tags · Changed since it was proposed, so it didn’t run. Ask again.");
+    ).toBe("Merge tags · Changed since it was proposed, so it didn’t run.");
   });
 });
 
@@ -215,13 +213,13 @@ describe("openActions", () => {
     ).toEqual([]);
   });
 
-  it("sends a waiting pair to Settings and Duplicates", () => {
+  it("sends a pair left to the owner to Duplicates", () => {
     expect(
       openActions(
         entry({
           kind: "version_judgement",
           status: "attention",
-          reason: "no_connection",
+          reason: "undecided",
           candidate: true,
           subject: {
             kind: "pair",
@@ -232,7 +230,7 @@ describe("openActions", () => {
           },
         }),
       ).map((action) => action.id),
-    ).toEqual(["settings", "duplicates"]);
+    ).toEqual(["duplicates"]);
   });
 
   it("opens the work info editor for a fetch", () => {

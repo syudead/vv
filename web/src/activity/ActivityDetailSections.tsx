@@ -260,7 +260,7 @@ export function PartOfSection({
   );
 }
 
-/** Why a duplicate check reached its result, with the frames the AI saw. */
+/** Why a duplicate check reached its result, with the frames that differ. */
 export function EvidenceSection({ entry }: { entry: ActivityDetail }) {
   if (entry.kind !== "version_judgement" || entry.evidence === undefined) return null;
   return (

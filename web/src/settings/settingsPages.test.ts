@@ -11,8 +11,8 @@ describe("settingsRoute", () => {
   });
 
   it("opens the page a known slug names, ignoring case and a trailing slash", () => {
-    const route = settingsRoute("/Settings/Connections/", "");
-    expect(route.kind === "page" && route.page.slug).toBe("connections");
+    const route = settingsRoute("/Settings/Conversion/", "");
+    expect(route.kind === "page" && route.page.slug).toBe("conversion");
   });
 
   it("replaces an unknown slug with the Scan page", () => {
@@ -54,7 +54,6 @@ describe("settingsPages", () => {
     expect(settingsPages.map((page) => page.slug)).toEqual([
       "scan",
       "library",
-      "connections",
       "conversion",
       "network",
       "pairing",

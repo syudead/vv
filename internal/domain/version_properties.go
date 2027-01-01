@@ -2,6 +2,7 @@ package domain
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -26,25 +27,15 @@ const (
 	VersionPropertyDuration      VersionPropertyKind = "duration"
 )
 
-// VersionPropertySignal compares one property both sides have. Strong signals decide a pair on their own; weak ones
-// only tip an unsure classifier answer, and Counts is false for a property that is shown only.
+// VersionPropertySignal compares one property both sides have. Strong signals decide a pair on their own; the
+// others are only shown to the owner.
 type VersionPropertySignal struct {
 	Kind   VersionPropertyKind `json:"kind"`
 	Same   bool                `json:"same"`
 	Strong bool                `json:"strong,omitempty"`
-	Counts bool                `json:"counts,omitempty"`
 	A      string              `json:"a"`
 	B      string              `json:"b"`
 }
-
-// VersionLeaning is what the properties together say.
-type VersionLeaning int
-
-const (
-	VersionLeansNowhere VersionLeaning = iota
-	VersionLeansSame
-	VersionLeansStronglySame
-)
 
 const (
 	// Chapter lists need this many entries before they say anything.
@@ -69,16 +60,16 @@ func CompareVersionProperties(a, b VersionProperties) []VersionPropertySignal {
 		// Many encoders rewrite creation_time to the encode time, so only an equal time says anything.
 		same := a.RecordedAt == b.RecordedAt
 		signals = append(signals, VersionPropertySignal{Kind: VersionPropertyRecordedAt, Same: same, Strong: same,
-			Counts: same, A: a.RecordedAt, B: b.RecordedAt})
+			A: a.RecordedAt, B: b.RecordedAt})
 	}
 	titleA, titleB := meaningfulTitle(a.EmbeddedTitle), meaningfulTitle(b.EmbeddedTitle)
 	if titleA != "" && titleB != "" {
 		same := titleA == titleB
-		signals = append(signals, VersionPropertySignal{Kind: VersionPropertyEmbeddedTitle, Same: same, Counts: same,
+		signals = append(signals, VersionPropertySignal{Kind: VersionPropertyEmbeddedTitle, Same: same,
 			A: a.EmbeddedTitle, B: b.EmbeddedTitle})
 	}
 	if a.DurationMs > 0 && b.DurationMs > 0 {
-		// Candidates already have close durations, so the difference is shown but never counted.
+		// Candidates already have close durations, so the difference is only shown.
 		signals = append(signals, VersionPropertySignal{Kind: VersionPropertyDuration,
 			Same: abs64(a.DurationMs-b.DurationMs) <= versionChapterToleranceMs,
 			A:    strconv.FormatInt(a.DurationMs, 10), B: strconv.FormatInt(b.DurationMs, 10)})
@@ -86,7 +77,7 @@ func CompareVersionProperties(a, b VersionProperties) []VersionPropertySignal {
 	return signals
 }
 
-// Equal chapter starts with a meaningful equal title are strong; equal starts alone are weak, since a tool may place
+// Equal chapter starts with a meaningful equal title are strong; equal starts alone are not, since a tool may place
 // chapters every few minutes in any video.
 func chapterSignal(a, b []MediaChapter) (VersionPropertySignal, bool) {
 	if len(a) < versionMinChapters || len(b) < versionMinChapters {
@@ -107,7 +98,7 @@ func chapterSignal(a, b []MediaChapter) (VersionPropertySignal, bool) {
 			titled = true
 		}
 	}
-	signal.Same, signal.Counts, signal.Strong = true, true, titled && !numberedChapters(a)
+	signal.Same, signal.Strong = true, titled && !numberedChapters(a)
 	return signal, true
 }
 
@@ -130,38 +121,7 @@ func meaningfulTitle(title string) string {
 	return folded
 }
 
-// LeanVersionProperties is strongly same with any counted strong signal, same with a counted weak one.
-func LeanVersionProperties(signals []VersionPropertySignal) VersionLeaning {
-	leaning := VersionLeansNowhere
-	for _, signal := range signals {
-		switch {
-		case signal.Counts && signal.Strong:
-			return VersionLeansStronglySame
-		case signal.Counts:
-			leaning = VersionLeansSame
-		}
-	}
-	return leaning
-}
-
-// SettleVersionVerdict lets a strong same decide a pair the frames and the classifier left open, holds a different
-// answer it contradicts for the owner, and lets a weak same decide an open pair the classifier leaned same on;
-// byProperties reports that the properties changed the verdict.
-func SettleVersionVerdict(
-	verdict VersionVerdict, leaning VersionLeaning, probability *float64,
-) (settled VersionVerdict, byProperties bool) {
-	switch verdict {
-	case VersionDifferent:
-		if leaning == VersionLeansStronglySame {
-			return VersionUndecided, true
-		}
-	case VersionUndecided, VersionNoConnection, VersionFailed:
-		switch {
-		case leaning == VersionLeansStronglySame:
-			return VersionSame, true
-		case leaning == VersionLeansSame && probability != nil && *probability >= 0.5:
-			return VersionSame, true
-		}
-	}
-	return verdict, false
+// VersionPropertiesSame reports whether a strong signal says both files are the same video.
+func VersionPropertiesSame(signals []VersionPropertySignal) bool {
+	return slices.ContainsFunc(signals, func(signal VersionPropertySignal) bool { return signal.Strong })
 }

@@ -41,8 +41,8 @@ type JobRetryPolicy struct {
 	Delay func(round int) time.Duration
 }
 
-// JobRetryPolicyFor returns the kind's policy. Duplicate judging keeps its own delays and never gives up, since a
-// classifier that is down for a day must not leave pairs failed for good.
+// JobRetryPolicyFor returns the kind's policy. Duplicate judging keeps its own delays and never gives up, since
+// nothing else judges a failed pair again.
 func JobRetryPolicyFor(kind JobKind) JobRetryPolicy {
 	if kind == JobVersionJudge {
 		return JobRetryPolicy{Delay: VersionJudgeRetryDelay}

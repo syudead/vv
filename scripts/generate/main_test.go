@@ -94,7 +94,7 @@ func TestGenerateStopsAtTheFirstFailure(t *testing.T) {
 	if err := generate(root, "oapi-codegen", "openapi-typescript", "shadcn", succeeding); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(calls, []string{"oapi-codegen", "oapi-codegen", "openapi-typescript", "go", "shadcn"}) {
+	if !slices.Equal(calls, []string{"oapi-codegen", "oapi-codegen", "openapi-typescript", "shadcn"}) {
 		t.Errorf("生成器の呼び出しが揃っていない: %v", calls)
 	}
 	if _, err := os.Stat(filepath.Join(root, operationsOut)); err != nil {

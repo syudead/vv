@@ -956,271 +956,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/settings/ollama": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Return the Ollama connection
-         * @description Ollama base URL and model for the Clef classifier, stored separately from feature settings such as duplicate judging. Returns defaults when unset; see docs/design-docs/ai-layer.md.
-         */
-        get: operations["getOllamaSettings"];
-        /** Save the Ollama connection */
-        put: operations["updateOllamaSettings"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/settings/ollama/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check the saved Ollama connection and model availability
-         * @description Uses only GET /api/version, GET /api/tags and, for a saved generation model, POST /api/show, without loading a model or running inference, so usually finishes in seconds. Uses the saved URL, never a request-supplied URL; no body. See docs/design-docs/ai-layer.md.
-         */
-        post: operations["checkOllama"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/settings/ollama/models": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List the models at the saved Ollama endpoint
-         * @description Uses only GET /api/version, GET /api/tags and POST /api/show for each model at the saved URL, never a request-supplied URL, without loading a model. Models come in the order Ollama lists them, with whether each can call tools and see images, for the decision and generation model pickers; see docs/design-docs/ai-layer.md.
-         */
-        get: operations["listOllamaModels"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/assistant/readiness": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Say whether the assistant can take a request
-         * @description Reads the saved Ollama connection and generation model. The model's capabilities come from POST /api/show on the first read for an endpoint and model pair and are kept after that; when Ollama cannot be reached then, ready is true and the turn reports the failure.
-         */
-        get: operations["getAssistantReadiness"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/assistant/turns": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List the assistant's active turns
-         * @description Owner-only. Lists, newest first, the running turn and the turns finished within the last hour, so the panel rebuilds its thread after a reload. active=true is the only filter and is required.
-         */
-        get: operations["listAssistantTurns"];
-        put?: never;
-        /**
-         * Start one request as a server-side turn
-         * @description Owner-only. Stores the request as a running turn and answers it with 202; the server then runs a tool loop over the saved generation model until the model answers, repeats its previous tool calls exactly, or the owner stops it with stopAssistantTurn. Each tool call adds a progress item, and every change to the turn sends an assistant event; read the turn again with getAssistantTurn. Closing the panel or leaving the page does not stop it. previousTurnId makes the request a follow-up: the previous request and its proposal's steps go to the model. Empty text, or more than 20,000 selected videos, returns 400 invalid_request (reason too_many_videos for the videos). Readiness false returns 409 assistant_not_ready with the readiness reason. Another running turn returns 409 assistant_busy with its id in turnId.
-         */
-        post: operations["createAssistantTurn"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/assistant/turns/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read one assistant turn
-         * @description Owner-only. The panel reads it again on each assistant event. A turn is kept for 24 hours after it finished; a missing or expired turn returns 404 not_found.
-         */
-        get: operations["getAssistantTurn"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/assistant/turns/{id}/stop": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Stop the running assistant turn
-         * @description Owner-only. Cancels the running turn with this id; it then ends stopped with reason cancelled, keeping its progress and building no proposal. A turn that is not running returns 409 conflict.
-         */
-        post: operations["stopAssistantTurn"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/assistant/proposals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List the assistant's active proposals
-         * @description Owner-only. Lists, newest first, the proposals that are approved or running and those finished within the last hour, so the panel shows them when it opens. active=true is the only filter and is required.
-         */
-        get: operations["listAssistantProposals"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/assistant/proposals/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read one assistant proposal
-         * @description Owner-only. The panel reads it again on each assistant event. A missing or expired proposal returns 404 not_found.
-         */
-        get: operations["getAssistantProposal"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/assistant/proposals/{id}/execute": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve an assistant proposal for execution
-         * @description Owner-only. Moves a proposed proposal to approved with the steps the owner kept, marks the others skipped and returns it with 202; the assistant worker then runs exactly the kept steps' stored plans in card order in the background, each in batches of 500 videos, stops at the first step that ends stale or with a failed batch, and the progress follows assistant events. No index, or an index the proposal does not have, returns 400 invalid_request. A missing, discarded or expired proposal returns 404 not_found; any other status returns 409 proposal_not_pending with the proposal in the error's proposal field; a kept step that uses what an unticked step creates returns 409 step_needs_skipped with that kept step's index in the error's step field.
-         */
-        post: operations["executeAssistantProposal"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/assistant/review-runs/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read a review run and a page of its candidates
-         * @description Owner-only. Returns the run with its progress and its listed, adopted and rejected candidate sets, most probable first, each member with its current name and count. A candidate whose member no longer exists, such as the source of a merged tag, is left out, so a page may hold fewer than limit items. A missing run returns 404 not_found; an unknown cursor 400 invalid_request.
-         */
-        get: operations["getAssistantReviewRun"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/assistant/review-runs/{id}/candidates/adopt": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Adopt review candidates
-         * @description Owner-only. Stores one approved proposal per chosen candidate, in the order of ids, each running the set's one operation: mergeTag into the member with more videos, or createGroup of the videos named by their common title. The assistant worker executes them like any approved proposal. skippedIds lists the ids that are not listed in the run or whose member no longer exists. A missing run returns 404 not_found.
-         */
-        post: operations["adoptAssistantReviewCandidates"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/assistant/review-runs/{id}/candidates/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reject review candidates
-         * @description Owner-only. Marks the listed candidates among ids rejected and remembers their sets, which later runs of the kind do not judge again. skippedIds lists the ids that are not listed in the run. A missing run returns 404 not_found.
-         */
-        post: operations["rejectAssistantReviewCandidates"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/settings/version-judging": {
         parameters: {
             query?: never;
@@ -1235,7 +970,7 @@ export interface paths {
         get: operations["getVersionJudgingSettings"];
         /**
          * Save automatic duplicate-judging enablement and wake its worker
-         * @description Returns the saved setting. Enabling starts queued candidates. Connection settings live at /api/settings/ollama.
+         * @description Returns the saved setting. Enabling starts queued candidates.
          */
         put: operations["updateVersionJudgingSettings"];
         post?: never;
@@ -2646,7 +2381,7 @@ export interface paths {
         put?: never;
         /**
          * Judge a possible duplicate again
-         * @description Owner-only. Returns an undecided, failed or no_connection pair to waiting with a fresh retry count, and its activity record to running, so the duplicate judging worker sends it to the classifier again. Requires exactly two distinct videoIds or returns 400 invalid_request. Missing videos return 404 video_not_found; a pair that is not a judgeable candidate returns 404 not_found. Judging turned off returns 409 version_judging_off; a waiting or running pair returns 409 version_not_rejudgeable.
+         * @description Owner-only. Returns an undecided or failed pair to waiting with a fresh retry count, and its activity record to running, so the duplicate judging worker judges it again. Requires exactly two distinct videoIds or returns 400 invalid_request. Missing videos return 404 video_not_found; a pair that is not a judgeable candidate returns 404 not_found. Judging turned off returns 409 version_judging_off; a waiting or running pair returns 409 version_not_rejudgeable.
          */
         post: operations["rejudgeVersionCandidate"];
         delete?: never;
@@ -2723,8 +2458,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Return a frame pair a duplicate judgement showed the classifier
-         * @description Owner-only. Returns the image at index in the version_judgement record's evidence frames: the left video's frame on the left and the other's on the right, cut from the two current seek previews as the classifier received them. A missing record, a record without evidence, an index outside its frames or a missing seek preview returns 404 not_found. Uses Cache-Control: no-store.
+         * Return a frame pair of a duplicate judgement's evidence
+         * @description Owner-only. Returns the image at index in the version_judgement record's evidence frames: the left video's frame on the left and the other's on the right, cut from the two current seek previews. A missing record, a record without evidence, an index outside its frames or a missing seek preview returns 404 not_found. Uses Cache-Control: no-store.
          */
         get: operations["getActivityJudgementFrame"];
         put?: never;
@@ -3289,7 +3024,7 @@ export interface paths {
         };
         /**
          * Stream import and video changes through Server-Sent Events
-         * @description Sends changes only, except connection-keeping comments. scan carries Scan when scanning, job results or current work change; video carries VideoChanged for detail refetch; group carries GroupChanged IDs for the changed group and ancestors; smartFolder carries SmartFolderChanged IDs for edited folders, descendants and parent, or all folders when matching may change (tags, people, organizations, favorites, watch state, library videos, bundles or groups). onboarding carries an empty object to owners when setup progress changes; refetch GET /api/onboarding. candidates and activity carry empty objects after committed changes; refetch their lists/counts. peer carries PeerState in the audience's shape (as getPeer returns it) on every change of any link's state or of the grant, and once on connection. Each link's video, group and smartFolder events are forwarded with that link's ids plus its slot times 2^40. Sends one current scan on connection when available, but does not replay missed video/group/smartFolder/candidates/activity/onboarding/assistant/tags events. assistant carries an empty object to owners after every committed change of an assistant proposal; refetch the proposals the panel shows. mediaFolders carries an empty object after a media folder is added, replaced, deleted or switched on or off; refetch the media folders and reload open lists. It is also sent when one of a link's folders is switched, and when a link sends mediaFolders, which first refreshes this node's snapshot of that link's folders. A peer-credential stream receives it only for an added, replaced or deleted folder of this node, never for a switch or a link's mediaFolders. tags carries an empty object to owners after a committed change to the rows of the tag list (tag names, synonyms, kinds, tentative state, creation, deletion, merges and video attachments, including automatic tagging), coalesced like candidates; a scan's folder-derived count changes do not send it, and a link's tags events are not forwarded (the link's changes arrive through peer); refetch the loaded rows. background carries an empty object to owners when the background work pause switch, the running work or a remaining count changes, at most once a second with one trailing event for changes within that second; refetch GET /api/background. Guests receive only group, smartFolder, mediaFolders and peer; scan, video, onboarding, candidates, activity, assistant, tags and background are owner-only; a peer-credential stream receives no tags.
+         * @description Sends changes only, except connection-keeping comments. scan carries Scan when scanning, job results or current work change; video carries VideoChanged for detail refetch; group carries GroupChanged IDs for the changed group and ancestors; smartFolder carries SmartFolderChanged IDs for edited folders, descendants and parent, or all folders when matching may change (tags, people, organizations, favorites, watch state, library videos, bundles or groups). onboarding carries an empty object to owners when setup progress changes; refetch GET /api/onboarding. candidates and activity carry empty objects after committed changes; refetch their lists/counts. peer carries PeerState in the audience's shape (as getPeer returns it) on every change of any link's state or of the grant, and once on connection. Each link's video, group and smartFolder events are forwarded with that link's ids plus its slot times 2^40. Sends one current scan on connection when available, but does not replay missed video/group/smartFolder/candidates/activity/onboarding/tags events. mediaFolders carries an empty object after a media folder is added, replaced, deleted or switched on or off; refetch the media folders and reload open lists. It is also sent when one of a link's folders is switched, and when a link sends mediaFolders, which first refreshes this node's snapshot of that link's folders. A peer-credential stream receives it only for an added, replaced or deleted folder of this node, never for a switch or a link's mediaFolders. tags carries an empty object to owners after a committed change to the rows of the tag list (tag names, synonyms, kinds, tentative state, creation, deletion, merges and video attachments, including automatic tagging), coalesced like candidates; a scan's folder-derived count changes do not send it, and a link's tags events are not forwarded (the link's changes arrive through peer); refetch the loaded rows. background carries an empty object to owners when the background work pause switch, the running work or a remaining count changes, at most once a second with one trailing event for changes within that second; refetch GET /api/background. Guests receive only group, smartFolder, mediaFolders and peer; scan, video, onboarding, candidates, activity, tags and background are owner-only; a peer-credential stream receives no tags.
          */
         get: operations["streamEvents"];
         put?: never;
@@ -3520,397 +3255,6 @@ export interface components {
         };
         UpdateVersionJudgingSettingsRequest: {
             enabled: boolean;
-        };
-        /** @description Ollama connection; see docs/design-docs/ai-layer.md */
-        OllamaSettings: {
-            /** @description HTTP(S) Ollama base URL; defaults to http://127.0.0.1:11434 */
-            endpoint: string;
-            /** @description Decision model name for the Clef classifier; defaults to clef-flash */
-            model: string;
-            /** @description Chat model name the assistant generates with; empty until the owner saves one, and empty turns the assistant off */
-            generationModel: string;
-            /** @description Whether the owner has saved connection settings. Until then, endpoint and model are server defaults; save responses always return true. */
-            saved: boolean;
-        };
-        /** @description Request to save Ollama settings; omit saved. */
-        UpdateOllamaSettingsRequest: {
-            /** @description Ollama base URL using HTTP or HTTPS. */
-            endpoint: string;
-            /** @description Decision model name. */
-            model: string;
-            /** @description Generation model name; an empty string clears it and keeps the connection saved. Omitted keeps the saved value. */
-            generationModel?: string;
-        };
-        /** @description Models at the saved Ollama endpoint, in Ollama's order. */
-        OllamaModelList: {
-            items: components["schemas"]["OllamaModel"][];
-        };
-        OllamaModel: {
-            /** @description Model name as Ollama lists it, such as qwen3:8b. */
-            name: string;
-            /** @description The model can call tools, from capabilities of POST /api/show; false when Ollama reports none. */
-            tools: boolean;
-            /** @description The model can see images, from capabilities of POST /api/show; false when Ollama reports none. */
-            vision: boolean;
-        };
-        AssistantTurnRequest: {
-            /** @description The owner's request, as untranslated user data; at most 500 characters. */
-            text: string;
-            context: components["schemas"]["AssistantTurnContext"];
-            /**
-             * Format: int64
-             * @description The turn a follow-up continues; its request and its proposal's steps go to the model.
-             */
-            previousTurnId?: number;
-        };
-        /** @description The screen the request was sent from; the server resolves the words meaning this, the selected ones and here from it. */
-        AssistantTurnContext: {
-            route: components["schemas"]["AssistantRoute"];
-            /** @description The list selection; over 20,000 returns 400 too_many_videos. */
-            selectedVideoIds?: number[];
-            selectedCollectionIds?: components["schemas"]["AssistantSelectedCollections"];
-            filter?: components["schemas"]["SmartRule"];
-            sort?: components["schemas"]["VideoSort"];
-            /** @description Ids chosen in a clarification, used before resolving the same name again. */
-            pinned?: components["schemas"]["AssistantPin"][];
-        };
-        AssistantRoute: {
-            /** @enum {string} */
-            kind: "library" | "folder" | "video" | "person" | "organization" | "playlist" | "group" | "smartFolder" | "tag" | "tags" | "people" | "duplicates" | "settings" | "other";
-            /**
-             * Format: int64
-             * @description The entity the screen shows, for the kinds that show one.
-             */
-            id?: number;
-        };
-        AssistantSelectedCollections: {
-            groups?: number[];
-            smartFolders?: number[];
-        };
-        AssistantPin: {
-            kind: components["schemas"]["AssistantLabelKind"];
-            /** @description The name the clarification asked about, as untranslated user data. */
-            name: string;
-            /** Format: int64 */
-            id: number;
-        };
-        /** @description One request run as a server-side tool loop. The panel shows the request, the progress items, then the answer, the clarification, the proposal or the stop reason. */
-        AssistantTurn: {
-            /** Format: int64 */
-            id: number;
-            /**
-             * @description interrupted was running when the server stopped.
-             * @enum {string}
-             */
-            status: "running" | "done" | "clarify" | "stopped" | "interrupted";
-            /** @description The owner's request, as untranslated user data. */
-            request: string;
-            /** Format: date-time */
-            startedAt: string;
-            /** Format: date-time */
-            finishedAt?: string;
-            progress: components["schemas"]["AssistantProgressItem"][];
-            /** @description The model's final text in the request's language. It is model text: show it as plain text. */
-            answer?: string;
-            /** @description Numbers and library names in the answer that no tool result, the request, the screen or today's date holds, after one correction round; absent when every item was found, or when the model looked at images. */
-            unchecked?: string[];
-            /** @description The answer used the classifier's answers, which are estimates. */
-            judged: boolean;
-            directive?: components["schemas"]["AssistantDirective"];
-            clarify?: components["schemas"]["AssistantTurnClarification"];
-            proposal?: components["schemas"]["AssistantProposal"];
-            stop?: components["schemas"]["AssistantTurnStop"];
-            usage?: components["schemas"]["AssistantTurnUsage"];
-        };
-        /** @description How the turn used the generation model so far; absent before the first model reply. Every model call reads the whole prompt again. */
-        AssistantTurnUsage: {
-            modelCalls: number;
-            /** @description The last call's prompt, as the provider counted it. */
-            promptTokens: number;
-            /** @description The context the model ran with. */
-            contextTokens: number;
-            /** @description Part of the model ran outside the GPU's memory in some call, which is many times slower. */
-            cpu: boolean;
-        };
-        AssistantTurnList: {
-            items: components["schemas"]["AssistantTurn"][];
-        };
-        /** @description One tool call, composed by the server from the tool and its arguments, never from the model's text. */
-        AssistantProgressItem: {
-            /** @description The tool's name: an operationId, a catalog row id or a built-in tool such as find_tools. */
-            tool: string;
-            /**
-             * @description image is a read that answers an image.
-             * @enum {string}
-             */
-            kind: "builtin" | "read" | "image" | "write" | "excluded";
-            /** @description The entities the call's id arguments name. */
-            labels: components["schemas"]["AssistantLabel"][];
-            /** @description Images the call sends. */
-            images?: number;
-            n?: number;
-            /** @description With n, how far a call over m items has come. */
-            m?: number;
-            /**
-             * Format: int64
-             * @description For start_review, the review run it started or found running; the panel links its review list.
-             */
-            reviewRunId?: number;
-            /** @description Why the call came back as an error result, in English; the model may recover. */
-            error?: string;
-            /** Format: date-time */
-            at: string;
-        };
-        /** @description The turn's last library filter or navigation, which the panel applies without confirmation. */
-        AssistantDirective: {
-            /** @enum {string} */
-            kind: "filter" | "navigate";
-            criteria?: components["schemas"]["AssistantCriteria"];
-            destination?: components["schemas"]["AssistantDestination"];
-        };
-        /** @description The name that matched several entities, or none, and the candidates the owner chooses from; the turn then has no proposal. */
-        AssistantTurnClarification: {
-            /** @description As untranslated user data. */
-            name: string;
-            kind: components["schemas"]["AssistantLabelKind"];
-            candidates: components["schemas"]["AssistantCandidate"][];
-        };
-        /** @description Why a stopped turn ended. step_limit: the model repeated its previous tool calls exactly; timeout: the model's own request timed out; cancelled: the owner stopped it; connection: Ollama could not be reached; model: the model is missing or failed, or, with excluded, it asked for an excluded operation and did nothing else; no_answer: the model replied with neither text nor a tool call, twice; context_too_small: the instructions, the request and the tools leave the model's context too little room for tool results; ungrounded: kept for turns stored before answers with unchecked items were shown. Only ungrounded keeps a built proposal. */
-        AssistantTurnStop: {
-            /** @enum {string} */
-            reason: "step_limit" | "timeout" | "connection" | "model" | "no_answer" | "context_too_small" | "ungrounded" | "cancelled";
-            /** @description For model, the provider's error; for no_answer, how the provider ended the last empty reply (done_reason, token counts, reasoning length, context); for context_too_small, the context, the tokens the fixed part takes and the context it needs; for ungrounded, the unchecked numbers and names. English, for diagnosis. */
-            detail?: string;
-            excluded?: components["schemas"]["AssistantExcludedOperation"];
-        };
-        /** @description An operation the assistant leaves to its page, which the model asked for. */
-        AssistantExcludedOperation: {
-            operation: string;
-            reason: string;
-            /** @description The route of the page that does it. */
-            page: string;
-        };
-        /** @description Library conditions with ids, in the names the library URL uses, and the labels of the entities they name. */
-        AssistantCriteria: {
-            rule: components["schemas"]["SmartRule"];
-            sort?: components["schemas"]["VideoSort"];
-            labels: components["schemas"]["AssistantLabel"][];
-        };
-        AssistantDestination: {
-            /** @enum {string} */
-            kind: "video" | "person" | "organization" | "playlist" | "group" | "smartFolder" | "tag" | "library" | "folders" | "tags" | "people" | "organizations" | "playlists" | "history" | "duplicates" | "activity" | "settings";
-            /** Format: int64 */
-            id?: number;
-            /** @enum {string} */
-            settingsPage?: "scan" | "library" | "connections" | "conversion" | "network" | "account" | "api";
-        };
-        AssistantCandidate: {
-            kind: components["schemas"]["AssistantLabelKind"];
-            /** Format: int64 */
-            id: number;
-            /** @description The entity's name, as untranslated user data. */
-            name: string;
-            /** @description Videos the tag is on or the person or organization is credited on; 0 for other kinds. */
-            count: number;
-        };
-        /**
-         * @description activity is an activity entry, named by its subject.
-         * @enum {string}
-         */
-        AssistantLabelKind: "video" | "tag" | "tagKind" | "person" | "organization" | "playlist" | "group" | "smartFolder" | "folderRoot" | "activity";
-        /** @description A search for candidate sets of one kind and their judging by the classifier, one question per set. */
-        AssistantReviewRun: {
-            /** Format: int64 */
-            id: number;
-            /** @enum {string} */
-            kind: "tags" | "works";
-            /**
-             * @description interrupted was stopped by a restart.
-             * @enum {string}
-             */
-            status: "running" | "done" | "failed" | "interrupted";
-            /** @description Candidate sets found. */
-            total: number;
-            /** @description Sets judged so far. */
-            judged: number;
-            /** @description Sets judged at 0.5 or more and listed. */
-            listed: number;
-            /** Format: date-time */
-            startedAt: string;
-            /** Format: date-time */
-            finishedAt?: string;
-        };
-        AssistantReviewRunPage: {
-            run: components["schemas"]["AssistantReviewRun"];
-            items: components["schemas"]["AssistantReviewCandidate"][];
-            nextCursor?: string;
-        };
-        AssistantReviewCandidate: {
-            /** Format: int64 */
-            id: number;
-            /**
-             * Format: double
-             * @description The classifier's probability that the set is one entity or one work, 0.5 or more.
-             */
-            probability: number;
-            /** @description Two tags, or two or more videos. */
-            members: components["schemas"]["AssistantReviewMember"][];
-            /** @enum {string} */
-            state: "listed" | "adopted" | "rejected";
-        };
-        AssistantReviewMember: {
-            kind: components["schemas"]["AssistantLabelKind"];
-            /**
-             * Format: int64
-             * @description The tag, or a current library video of the member.
-             */
-            id: number;
-            /** @description The current name, or the video's title when the set was judged, as untranslated user data. */
-            name: string;
-            /** @description Videos the tag is on; 0 for a video. */
-            count: number;
-        };
-        AssistantReviewCandidateIds: {
-            ids: number[];
-        };
-        AssistantReviewAdoption: {
-            /** @description The approved proposals, in the order of ids. */
-            proposals: components["schemas"]["AssistantProposal"][];
-            skippedIds: number[];
-        };
-        AssistantReviewRejection: {
-            rejectedIds: number[];
-            skippedIds: number[];
-        };
-        AssistantProposalList: {
-            items: components["schemas"]["AssistantProposal"][];
-        };
-        AssistantExecution: {
-            /** @description The indexes of the steps the owner kept, in any order; they run in card order and the others are skipped. */
-            steps: number[];
-        };
-        /** @description The writes the assistant proposed for one request, as ordered steps with what the confirmation card shows and each step's progress. */
-        AssistantProposal: {
-            /** Format: int64 */
-            id: number;
-            status: components["schemas"]["AssistantProposalStatus"];
-            /** @description The owner's text, as untranslated user data. */
-            request: string;
-            /**
-             * Format: int64
-             * @description The turn that built the proposal; absent for an adoption from a review list.
-             */
-            turnId?: number;
-            steps: components["schemas"]["AssistantProposalStep"][];
-            /**
-             * Format: int64
-             * @description The assistant_run activity entry, present once the proposal is approved.
-             */
-            activityId?: number;
-            /** Format: date-time */
-            startedAt?: string;
-            /** Format: date-time */
-            finishedAt?: string;
-        };
-        /** @description One write of a proposal: what the card shows for it and its progress. */
-        AssistantProposalStep: {
-            /** @description Position in the card, from 0. */
-            index: number;
-            /** @description The catalog row id: the operationId, or operationId.action for a variant, such as updateVideoTags.add. */
-            operation: string;
-            /** @description From the catalog row; the card marks the change as one that cannot be undone. */
-            irreversible: boolean;
-            targets: components["schemas"]["AssistantProposalTargets"];
-            /** @description The arguments after resolution, one per argument, in the order the card shows them. */
-            change: components["schemas"]["AssistantChange"][];
-            /** @description Names the operation creates, such as a tag to attach that does not exist yet. */
-            created: string[];
-            /** @description Names this step uses that an earlier step of the same proposal creates. */
-            createdBy: components["schemas"]["AssistantCreatedBy"][];
-            impact?: components["schemas"]["AssistantImpact"];
-            status: components["schemas"]["AssistantStepStatus"];
-            counts: components["schemas"]["AssistantProposalCounts"];
-            error?: components["schemas"]["AssistantProposalError"];
-        };
-        AssistantCreatedBy: {
-            /** @description The name as the card shows it, as untranslated user data. */
-            name: string;
-            /** @description The index of the step that creates it. */
-            step: number;
-        };
-        /**
-         * @description pending waits for Execute or the worker; skipped was unticked; partial stopped at a failed batch after earlier ones applied, or lost videos between batches; stale changed nothing because a target changed before its first call; failed changed nothing, or was stopped by a restart (error code interrupted); notRun was kept, but an earlier step stopped the run.
-         * @enum {string}
-         */
-        AssistantStepStatus: "pending" | "skipped" | "running" | "done" | "partial" | "stale" | "failed" | "notRun";
-        /**
-         * @description proposed waits for Execute; approved waits for the worker; a finished proposal (done, partial, stale or failed) takes the status of the last step that ran; discarded was replaced by a follow-up.
-         * @enum {string}
-         */
-        AssistantProposalStatus: "proposed" | "approved" | "running" | "done" | "partial" | "stale" | "failed" | "discarded";
-        AssistantProposalTargets: {
-            /** @description The catalog row's target kind; empty for a row that acts on its arguments alone. */
-            kind: string;
-            /** @description Videos for a video target, otherwise the named entities. */
-            count: number;
-            /** @description The first 10 targets the card names. */
-            labels: components["schemas"]["AssistantLabel"][];
-        };
-        AssistantLabel: {
-            kind: components["schemas"]["AssistantLabelKind"];
-            /**
-             * Format: int64
-             * @description The entity's id when the card showed it; absent when unknown.
-             */
-            id?: number;
-            /** @description The name the card showed, as untranslated user data. */
-            name: string;
-        };
-        AssistantChange: {
-            /** @description The argument name of the action outcome, such as tagNames or enabled. */
-            argument: string;
-            /** @description The entities the argument names after resolution. */
-            labels?: components["schemas"]["AssistantLabel"][];
-            /** @description A literal value, such as a boolean, a number or a date. */
-            value?: unknown;
-        };
-        /** @description Present on mergeTag, mergePeople and mergeOrganizations only: the distinct current-library videos carrying any source tag, or credited to any source person or organization, counted when the proposal was stored. */
-        AssistantImpact: {
-            videos: number;
-        };
-        /** @description In videos for a batched operation, otherwise 0 or 1 for the one call. */
-        AssistantProposalCounts: {
-            total: number;
-            applied: number;
-            failed: number;
-        };
-        /** @description The step's first failed call's screen API code, reason and English message; the code remote_failed with the peer's reason when a bulk edit answered 2xx but its `remote` part failed; or the code interrupted after a restart. */
-        AssistantProposalError: {
-            code: string;
-            reason?: string;
-            message?: string;
-        };
-        /** @description Whether a turn can run; reason is present only when ready is false. */
-        AssistantReadiness: {
-            ready: boolean;
-            /**
-             * @description ollama_not_saved: no Ollama connection is saved; generation_model_unset: no generation model is saved; generation_model_without_tools: Ollama reports that the generation model cannot call tools.
-             * @enum {string}
-             */
-            reason?: "ollama_not_saved" | "generation_model_unset" | "generation_model_without_tools";
-            /** @description The generation model can see images; false when it is unknown. */
-            vision: boolean;
-        };
-        /** @description Connection check result; unavailable providers also return 200. */
-        CheckResult: {
-            available: boolean;
-            /** @description Unavailability reason in English, possibly including the provider's JSON error message. */
-            message?: string;
-            /**
-             * @description generation_model_missing when the decision model is listed but the saved generation model is not; generation_model_without_tools when the saved generation model is listed but cannot call tools.
-             * @enum {string}
-             */
-            reason?: "generation_model_missing" | "generation_model_without_tools";
         };
         UploadThumbnailImageRequest: {
             /**
@@ -6070,10 +5414,10 @@ export interface components {
         /** @description The automatic judgement of a listed pair. */
         VersionCandidateJudgement: {
             /**
-             * @description held is a pair automatic judging skips because the owner unbundled it or undid its automatic dismissal. undecided, failed and no_connection can be sent back with POST /api/version-candidates/rejudge.
+             * @description held is a pair automatic judging skips because the owner unbundled it or undid its automatic dismissal. undecided and failed can be sent back with POST /api/version-candidates/rejudge.
              * @enum {string}
              */
-            state: "waiting" | "running" | "undecided" | "failed" | "no_connection" | "held";
+            state: "waiting" | "running" | "undecided" | "failed" | "held";
             /**
              * Format: int64
              * @description The pair's version_judgement record; absent when none was opened, as while judging is off.
@@ -6081,7 +5425,7 @@ export interface components {
             activityId?: number;
             /**
              * Format: double
-             * @description The classifier's answer for an undecided pair; absent when the rule decided.
+             * @description The AI classifier's answer for a pair an earlier version left undecided; absent otherwise.
              */
             probability?: number;
             /** @description Why the last attempt failed. */
@@ -6101,7 +5445,7 @@ export interface components {
         /** @description Why the latest automatic judgement reached its result. See docs/design-docs/duplicate-judging.md. */
         VersionJudgeEvidence: {
             /**
-             * @description frames_match decided same without the classifier; frames_differ asked the classifier about frames; incomparable left the pair to the owner.
+             * @description frames_match decided same; frames_differ and incomparable leave the pair to the owner unless a strong property decides same.
              * @enum {string}
              */
             rule: "frames_match" | "frames_differ" | "incomparable";
@@ -6127,9 +5471,9 @@ export interface components {
             conflict?: boolean;
             /** @description Properties both files have, read at import: chapters, recording time, embedded title and duration. */
             properties?: components["schemas"]["VersionPropertySignal"][];
-            /** @description The properties decided the result, or held a different answer they contradict for the owner. */
+            /** @description The properties decided the result. */
             byProperties?: boolean;
-            /** @description The frame pairs shown to the classifier, in time order; GET /api/activity/{id}/judgement-frames/{index} returns each image. */
+            /** @description Up to four of the frame pairs that differ, in time order; GET /api/activity/{id}/judgement-frames/{index} returns each image. */
             frames?: components["schemas"]["VersionEvidenceFrame"][];
         };
         VersionPropertySignal: {
@@ -6139,8 +5483,6 @@ export interface components {
             same: boolean;
             /** @description Decides a pair on its own: titled chapters at matching starts, or an equal recording time. */
             strong?: boolean;
-            /** @description Counted towards the verdict; a duration and a disagreeing value are shown only. */
-            counts?: boolean;
             /** @description The left video's value: a chapter count, a time, a title or milliseconds. */
             a: string;
             /** @description The right video's value. */
@@ -6491,7 +5833,7 @@ export interface components {
          */
         ScanErrorCode: "media_folder_unreadable" | "media_folder_not_directory" | "location_unreadable" | "interrupted" | "internal";
         /**
-         * @description Activity record kind. auto_tag, work_info_fetch, face_analysis and face_merge are left by earlier versions and are never recorded now. The record_* kinds are the owner's changes to the record the subject names.
+         * @description Activity record kind. auto_tag, work_info_fetch, face_analysis, face_merge and assistant_run are left by earlier versions and are never recorded now. The record_* kinds are the owner's changes to the record the subject names.
          * @enum {string}
          */
         ActivityKind: "import" | "scan" | "auto_tag" | "version_judgement" | "work_info_fetch" | "bundle" | "unbundle" | "make_representative" | "dismiss" | "tag_attach" | "tag_detach" | "tag_keep" | "tag_reject" | "work_info_apply" | "media_folder_remove" | "organize_undo" | "face_analysis" | "face_merge" | "assistant_run" | "pipeline" | "undo" | "record_create" | "record_edit" | "record_rename" | "record_image" | "record_merge" | "record_delete";
@@ -6509,14 +5851,14 @@ export interface components {
          * @description Reason for running or attention records.
          * @enum {string}
          */
-        ActivityReason: "waiting" | "processing" | "failed" | "interrupted" | "no_connection" | "undecided";
+        ActivityReason: "waiting" | "processing" | "failed" | "interrupted" | "undecided";
         /**
          * @description Outcome of done records.
          * @enum {string}
          */
         ActivityOutcome: "completed" | "same" | "different" | "failed" | "superseded" | "decided_by_owner" | "gone" | "already_reverted" | "partial" | "stale";
         /**
-         * @description Actor responsible for the recorded decision, otherwise the actor that started processing.
+         * @description Actor responsible for the recorded decision, otherwise the actor that started processing. ai is left by earlier versions and is never recorded now.
          * @enum {string}
          */
         ActivityDecider: "rule" | "ai" | "owner";
@@ -6962,7 +6304,7 @@ export interface components {
              * @description Machine-readable error code. This schema is authoritative and task generate produces Go constants; add new codes here first.
              * @enum {string}
              */
-            code: "not_found" | "invalid_request" | "internal" | "forbidden" | "conflict" | "invalid_media_directory" | "unsupported_media_directory" | "media_folder_not_found" | "overlapping_media_directories" | "scan_in_progress" | "media_folders_not_configured" | "directory_unavailable" | "probe_not_failed" | "open_unavailable" | "file_missing" | "tag_not_found" | "tag_name_taken" | "tag_merge_required" | "tag_not_tentative" | "tag_synonym_not_found" | "unauthenticated" | "invalid_credentials" | "login_throttled" | "account_already_configured" | "invalid_smart_rule" | "smart_folder_not_found" | "smart_folder_cycle" | "activity_not_retryable" | "activity_not_undoable" | "ollama_unreachable" | "proposal_not_pending" | "step_needs_skipped" | "assistant_not_ready" | "assistant_unavailable" | "assistant_busy" | "service_unavailable";
+            code: "not_found" | "invalid_request" | "internal" | "forbidden" | "conflict" | "invalid_media_directory" | "unsupported_media_directory" | "media_folder_not_found" | "overlapping_media_directories" | "scan_in_progress" | "media_folders_not_configured" | "directory_unavailable" | "probe_not_failed" | "open_unavailable" | "file_missing" | "tag_not_found" | "tag_name_taken" | "tag_merge_required" | "tag_not_tentative" | "tag_synonym_not_found" | "unauthenticated" | "invalid_credentials" | "login_throttled" | "account_already_configured" | "invalid_smart_rule" | "smart_folder_not_found" | "smart_folder_cycle" | "activity_not_retryable" | "activity_not_undoable" | "service_unavailable";
             /** @description English explanation for API clients and unknown-code fallback; the UI derives text from code and reason. */
             message: string;
             reason?: components["schemas"]["ErrorReason"];
@@ -6976,20 +6318,12 @@ export interface components {
             fingerprint?: string;
             /** @description The name of the read VVMDM that caused the error; for peer_unreachable and a read VVMDM's refusal of a rename, merge or deletion of a tag, person or organization. */
             peer?: string;
-            proposal?: components["schemas"]["AssistantProposal"];
-            /** @description The index of the kept step that uses what an unticked step creates; only for step_needs_skipped. */
-            step?: number;
-            /**
-             * Format: int64
-             * @description The running turn; only for assistant_busy.
-             */
-            turnId?: number;
         };
         /**
          * @description Specific reason within an error code, included only for cases listed in the contract. This schema is authoritative; task generate produces Go constants.
          * @enum {string}
          */
-        ErrorReason: "name_is_tag" | "name_is_synonym" | "username_length" | "password_length" | "tag_name_empty" | "tag_name_control_characters" | "tag_name_too_long" | "merge_same_tag" | "move_same_tag" | "search_too_long" | "too_many_tag_filters" | "too_many_videos" | "too_many_tags" | "guest_filter_not_allowed" | "invalid_cursor" | "invalid_folder_path" | "relative_directory_path" | "video_not_found" | "folder_not_found" | "no_scan" | "directory_not_found" | "file_unavailable" | "media_folders_changed" | "group_target_not_found" | "group_cycle" | "probe_info_missing" | "seek_preview_generating" | "transcode_unavailable" | "cross_origin" | "open_not_local" | "encoder_unavailable" | "api_token_name_empty" | "api_token_name_control_characters" | "api_token_name_too_long" | "webhook_url_invalid" | "webhook_events_invalid" | "webhook_secret_invalid" | "subtitle_unavailable" | "display_name_control_characters" | "display_name_too_long" | "duration_unknown" | "thumbnail_position_out_of_range" | "thumbnail_frame_unavailable" | "too_few_videos" | "representative_not_selected" | "not_bundled" | "listen_failed" | "version_judging_off" | "version_not_rejudgeable" | "thumbnail_image_invalid" | "thumbnail_upload_too_large" | "thumbnail_upload_invalid" | "content_changed" | "work_info_control_characters" | "work_info_too_long" | "work_info_too_many" | "work_info_invalid_date" | "work_info_invalid_url" | "work_info_invalid_language" | "work_info_duplicate" | "work_info_empty" | "work_info_out_of_range" | "undo_conflict" | "undo_expired" | "person_not_found" | "organization_not_found" | "organization_parent_cycle" | "merge_same_person" | "person_image_not_found" | "person_image_invalid" | "person_image_too_large" | "merge_same_organization" | "external_id_taken" | "tag_kind_not_found" | "tag_kind_name_taken" | "invalid_title" | "not_virtual" | "virtual_video" | "description_too_long" | "too_many_urls" | "connection" | "not_ollama" | "model" | "timeout" | "ollama_not_saved" | "generation_model_unset" | "generation_model_without_tools" | "peer_unknown" | "peer_not_allowed" | "invalid_address" | "invalid_code" | "already_paired" | "peer_limit" | "peer_unreachable" | "mixed_nodes" | "provisional_person_remote" | "tag_name_taken" | "person_name_taken" | "organization_name_taken" | "certificate_untrusted" | "fingerprint_changed" | "image_search_unreadable" | "image_search_uninformative" | "image_search_too_long" | "image_search_too_large";
+        ErrorReason: "name_is_tag" | "name_is_synonym" | "username_length" | "password_length" | "tag_name_empty" | "tag_name_control_characters" | "tag_name_too_long" | "merge_same_tag" | "move_same_tag" | "search_too_long" | "too_many_tag_filters" | "too_many_videos" | "too_many_tags" | "guest_filter_not_allowed" | "invalid_cursor" | "invalid_folder_path" | "relative_directory_path" | "video_not_found" | "folder_not_found" | "no_scan" | "directory_not_found" | "file_unavailable" | "media_folders_changed" | "group_target_not_found" | "group_cycle" | "probe_info_missing" | "seek_preview_generating" | "transcode_unavailable" | "cross_origin" | "open_not_local" | "encoder_unavailable" | "api_token_name_empty" | "api_token_name_control_characters" | "api_token_name_too_long" | "webhook_url_invalid" | "webhook_events_invalid" | "webhook_secret_invalid" | "subtitle_unavailable" | "display_name_control_characters" | "display_name_too_long" | "duration_unknown" | "thumbnail_position_out_of_range" | "thumbnail_frame_unavailable" | "too_few_videos" | "representative_not_selected" | "not_bundled" | "listen_failed" | "version_judging_off" | "version_not_rejudgeable" | "thumbnail_image_invalid" | "thumbnail_upload_too_large" | "thumbnail_upload_invalid" | "content_changed" | "work_info_control_characters" | "work_info_too_long" | "work_info_too_many" | "work_info_invalid_date" | "work_info_invalid_url" | "work_info_invalid_language" | "work_info_duplicate" | "work_info_empty" | "work_info_out_of_range" | "undo_conflict" | "undo_expired" | "person_not_found" | "organization_not_found" | "organization_parent_cycle" | "merge_same_person" | "person_image_not_found" | "person_image_invalid" | "person_image_too_large" | "merge_same_organization" | "external_id_taken" | "tag_kind_not_found" | "tag_kind_name_taken" | "invalid_title" | "not_virtual" | "virtual_video" | "description_too_long" | "too_many_urls" | "peer_unknown" | "peer_not_allowed" | "invalid_address" | "invalid_code" | "already_paired" | "peer_limit" | "peer_unreachable" | "mixed_nodes" | "provisional_person_remote" | "tag_name_taken" | "person_name_taken" | "organization_name_taken" | "certificate_untrusted" | "fingerprint_changed" | "image_search_unreadable" | "image_search_uninformative" | "image_search_too_long" | "image_search_too_large";
     };
     responses: {
         /** @description Resource not found */
@@ -7061,12 +6395,6 @@ export interface components {
         PeerLinkNodeId: string;
         /** @description The folder's id on the link, as listPeerLinkMediaFolders answers it */
         PeerLinkFolderId: number;
-        /** @description Assistant review run ID */
-        AssistantReviewRunId: number;
-        /** @description Assistant turn ID */
-        AssistantTurnId: number;
-        /** @description Assistant proposal ID */
-        AssistantProposalId: number;
         /** @description Activity record ID */
         ActivityId: number;
         /** @description Group from which the video was opened. If its visible playback order contains the video, uses that order for context, navigation and member windows/pages. If omitted or inapplicable, uses the lowest-ID visible group directly containing the video. */
@@ -8944,414 +8272,6 @@ export interface operations {
             };
             400: components["responses"]["InvalidRequest"];
             403: components["responses"]["Forbidden"];
-        };
-    };
-    getOllamaSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Current connection */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OllamaSettings"];
-                };
-            };
-        };
-    };
-    updateOllamaSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateOllamaSettingsRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved connection */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OllamaSettings"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    checkOllama: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Check result */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CheckResult"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    listOllamaModels: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Models and their capabilities */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OllamaModelList"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-            /** @description ollama_unreachable: the saved endpoint cannot be reached (reason connection) or does not answer as Ollama (reason not_ollama) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getAssistantReadiness: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Readiness */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssistantReadiness"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    listAssistantTurns: {
-        parameters: {
-            query: {
-                /** @description Must be true. */
-                active: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Active turns */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssistantTurnList"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    createAssistantTurn: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AssistantTurnRequest"];
-            };
-        };
-        responses: {
-            /** @description The running turn */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssistantTurn"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            /** @description The assistant is not ready (`assistant_not_ready`, reason ollama_not_saved, generation_model_unset or generation_model_without_tools), or another turn is running (`assistant_busy`, its id in turnId) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getAssistantTurn: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Assistant turn ID */
-                id: components["parameters"]["AssistantTurnId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The turn */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssistantTurn"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    stopAssistantTurn: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Assistant turn ID */
-                id: components["parameters"]["AssistantTurnId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The turn is stopping */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    listAssistantProposals: {
-        parameters: {
-            query: {
-                /** @description Must be true. */
-                active: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Active proposals */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssistantProposalList"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    getAssistantProposal: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Assistant proposal ID */
-                id: components["parameters"]["AssistantProposalId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The proposal */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssistantProposal"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    executeAssistantProposal: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Assistant proposal ID */
-                id: components["parameters"]["AssistantProposalId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AssistantExecution"];
-            };
-        };
-        responses: {
-            /** @description The approved proposal */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssistantProposal"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            /** @description The proposal is not pending (`proposal_not_pending`), and proposal carries it; or a kept step needs an unticked one (`step_needs_skipped`), and step is its index */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getAssistantReviewRun: {
-        parameters: {
-            query?: {
-                cursor?: string;
-                /** @description Candidates per page; 50 when omitted. */
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                /** @description Assistant review run ID */
-                id: components["parameters"]["AssistantReviewRunId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The run and one page of candidates */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssistantReviewRunPage"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    adoptAssistantReviewCandidates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Assistant review run ID */
-                id: components["parameters"]["AssistantReviewRunId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AssistantReviewCandidateIds"];
-            };
-        };
-        responses: {
-            /** @description The approved proposals */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssistantReviewAdoption"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    rejectAssistantReviewCandidates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Assistant review run ID */
-                id: components["parameters"]["AssistantReviewRunId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AssistantReviewCandidateIds"];
-            };
-        };
-        responses: {
-            /** @description The rejected and skipped ids */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssistantReviewRejection"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
         };
     };
     getVersionJudgingSettings: {

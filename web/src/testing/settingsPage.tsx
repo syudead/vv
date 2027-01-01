@@ -63,13 +63,6 @@ function sectionResponses(): Record<string, () => Response> {
     "/api/settings/network": () => json({ code: "not_found", message: "not found" }, 404),
     "/api/peer": () => json({ links: [] }),
     "/api/settings/auto-import": () => json({ enabled: false, watch: { state: "off" } }),
-    "/api/settings/ollama": () =>
-      json({
-        endpoint: "http://127.0.0.1:11434",
-        model: "clef-flash",
-        generationModel: "",
-        saved: false,
-      }),
     "/api/settings/version-judging": () => json({ enabled: false }),
   };
 }

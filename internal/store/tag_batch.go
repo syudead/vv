@@ -130,7 +130,7 @@ func (s *TagStore) TagImpact(ctx context.Context, action domain.TagImpactAction,
 	return tagImpact(ctx, tx, action, ids)
 }
 
-// tagImpact is TagImpact inside the caller's snapshot; the assistant counts a tag merge's videos with it.
+// tagImpact is TagImpact inside the caller's snapshot.
 func tagImpact(ctx context.Context, tx *sql.Tx, action domain.TagImpactAction, ids []int64) (domain.TagImpact, error) {
 	unique := uniqueTagIDs(ids)
 	if len(unique) == 0 {

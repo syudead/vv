@@ -486,9 +486,8 @@ func TestSchedulerCapsTheRunningJobsOfAKind(t *testing.T) {
 	})
 }
 
-// Duplicate judging reads no source file, so it runs while every read slot is held, but the classifier takes one job at
-// a time.
-func TestSchedulerGrantsJudgingOnTheClassifierSlotOnly(t *testing.T) {
+// Duplicate judging reads no source file, so it runs while every read slot is held, one job at a time.
+func TestSchedulerGrantsJudgingWithoutReadSlots(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		queue := newFakeQueue(
 			domain.Job{ID: 1, Kind: domain.JobProbe},
@@ -507,7 +506,7 @@ func TestSchedulerGrantsJudgingOnTheClassifierSlotOnly(t *testing.T) {
 		jobs.release(2)
 		synctest.Wait()
 		if got, want := jobs.ids(), []int64{1, 3}; !slices.Equal(got, want) {
-			t.Fatalf("running after the first classification = %v, want %v", got, want)
+			t.Fatalf("running after the first judgement = %v, want %v", got, want)
 		}
 	})
 }

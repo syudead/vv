@@ -335,15 +335,15 @@ func closeActivities(
 	return rollUpPipelines(ctx, tx, closed, now.UnixMilli())
 }
 
-// Return activities to waiting when recovery or connection changes reset their candidates.
+// Return activities to waiting when recovery resets their candidates.
 func returnPairActivitiesToWaiting(
-	ctx context.Context, tx *sql.Tx, c *changes, ids []int64, from domain.ActivityState, now time.Time,
+	ctx context.Context, tx *sql.Tx, c *changes, ids []int64, now time.Time,
 ) error {
 	if len(ids) == 0 {
 		return nil
 	}
 	encoded, _ := json.Marshal(ids)
-	state := waitingUpdate.state
+	from, state := domain.VersionJudgementActivityState(domain.VersionJudgementRunning), waitingUpdate.state
 	result, err := tx.ExecContext(ctx, `update activity_entries set status = ?, reason = ?, outcome = null,
 		decider = ?, probability = null, detail = null, updated_at = ?
 		where id in (select value from json_each(?)) and status = ? and reason = ?`,
@@ -506,19 +506,13 @@ func recordJudgementActivity(
 	ctx context.Context, tx *sql.Tx, c *changes, id int64, keys [2]string, result domain.VersionJudgeResult,
 	applied appliedVerdict, now time.Time,
 ) error {
-	switch {
-	case applied.bundled:
+	if applied.bundled {
 		if err := closeBundledPairActivities(ctx, tx, c, applied.members, id, now); err != nil {
 			return err
 		}
 		return decideActivity(ctx, tx, c, id, activityUpdate{
 			state:   domain.ActivityState{Status: domain.ActivityDone, Outcome: domain.ActivitySame},
-			decider: result.ResultDecider(), probability: result.Probability, undoKeys: applied.undoKeys.Encode(),
-		}, now)
-	case result.Verdict == domain.VersionDifferent:
-		return decideActivity(ctx, tx, c, id, activityUpdate{
-			state:   domain.ActivityState{Status: domain.ActivityDone, Outcome: domain.ActivityDifferent},
-			decider: result.ResultDecider(), probability: result.Probability,
+			decider: domain.ActivityByRule, undoKeys: applied.undoKeys.Encode(),
 		}, now)
 	}
 	var candidate candidateVerdict
@@ -537,7 +531,7 @@ type candidateVerdict struct {
 	err         sql.NullString
 }
 
-// Undecided model results retain AI confidence; rule conflicts have no confidence, and failures retain their detail.
+// Undecided results of an earlier version's classifier retain its confidence; failures retain their detail.
 func (j candidateVerdict) activityUpdate() activityUpdate {
 	update := activityUpdate{state: domain.VersionJudgementActivityState(domain.VersionJudgement(j.judgement.String))}
 	switch update.state.Reason {
@@ -748,7 +742,7 @@ func undoJudgedBundle(
 	if err != nil || len(held.leaving) == 0 {
 		return false, nil, err
 	}
-	split, err := splitBundle(ctx, tx, c, held.bundle, held.leaving, held.representative, true)
+	split, err := splitBundle(ctx, tx, c, held.bundle, held.leaving, held.representative)
 	if err != nil {
 		return false, nil, err
 	}

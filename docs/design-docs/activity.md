@@ -182,8 +182,8 @@ says which record it was. The feature follows the subject: `work_info` for a
 video, `credits` for a person or an organization, `tags` for a tag or a tag
 kind. The entries are written by the store role that makes the change
 ([`internal/store/record_activity.go`](../../internal/store/record_activity.go),
-and `recordOwnerVideoActivity` for videos), so a screen, `/api/v1`, `/mcp`, the
-assistant and a change passed on by a paired node all record it.
+and `recordOwnerVideoActivity` for videos), so a screen, `/api/v1`, `/mcp` and a
+change passed on by a paired node all record it.
 
 | Kind            | Written when                                                                                                          | `detail`                       |
 | --------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
@@ -217,35 +217,14 @@ source. Entries written before this column existed have none. The screen adds
 | One kind per record and change           | Twenty kinds that differ only in the subject, which every entry already carries          |
 | Recording in the `/api/v1` handlers only | The entry would be outside the transaction of its change, and the screens would write none |
 
-## An assistant run is one entry per approved proposal
+## Entries of a removed feature stay readable
 
-Approving an assistant proposal writes one `assistant_run` entry (feature
-`assistant`, subject kind `proposal`, label the owner's request, decider
-`owner`), and `AssistantStore` updates it in the transactions that run the
-proposal ([assistant.md](assistant.md#a-write-is-a-proposal-the-worker-executes)).
-Its `detail` is JSON with the `total`, `applied` and `failed` counts summed
-over the kept steps, and `steps`, each step's operation id, status and counts
-in card order, from which the screen composes the result line. Entries written
-before steps existed carry one `operation` instead of `steps`, and the screen
-reads both.
-
-The outcome follows the last step that ran.
-
-| Proposal | Entry |
-| --- | --- |
-| Approved | `running`/`waiting` |
-| Claimed by the worker | `running`/`processing` |
-| The last step that ran applied every batch | `done`/`completed` |
-| The last step that ran failed a later batch, or lost a video between batches | `done`/`partial` |
-| A label or video of the last step that ran changed before its first call | `done`/`stale` |
-| The first batch of the last step that ran failed | `done`/`failed` |
-| `running` at startup | `attention`/`interrupted` |
-
-The operations the run calls write their own per-video entries as they do for
-the screens, decided by `owner` with no source, since the owner approved the
-write. Favorites, playlists and visibility write no per-video entry, so the run
-entry is their record. An approved proposal not yet claimed stays `waiting` across a restart
-and runs.
+An `assistant_run` entry (feature `assistant`, subject kind `proposal`) is
+history that the removed in-app assistant left: one entry per approved
+proposal. Its `detail` is JSON with the `applied` and `failed` counts and
+`steps`, each step's operation id, or one `operation` in older entries; the
+screen composes the result line from them. Nothing writes the kind any more,
+and migration 106 closed the entries that were still open as `done`/`failed`.
 
 ## Startup marks claimed entries interrupted
 

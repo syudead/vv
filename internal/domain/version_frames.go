@@ -1,18 +1,9 @@
 package domain
 
-// Matching frame hashes bypass the model; differing runs provide side-by-side frames for model judgement.
+// Matching frame hashes decide a pair; the differing ones are kept as evidence for the owner.
 
 const (
-	VersionJudgeQuestionKey = "same_picture"
-	// The question asks about the content, so a version the owner would not tell apart counts as the same video.
-	VersionJudgeQuestion = "Each image puts two frames side by side, one from each of two video files, taken at " +
-		"matching moments of the content. In every image, do the left half and the right half show the same scene " +
-		"of the same video? Ignore differences in sharpness, resolution, compression, colour, cropping or black " +
-		"borders, watermarks, channel or site logos, burned-in subtitles or captions, and a timing difference of a " +
-		"few seconds."
-	VersionSameProbability      = 0.8
-	VersionDifferentProbability = 0.2
-	VersionJudgeMaxImages       = 4
+	VersionJudgeMaxImages = 4
 	// At most 1/20 (5%) differing frames may still count as the same video.
 	versionFramesDifferingDivisor = 20
 )
@@ -20,7 +11,7 @@ const (
 type VersionFrameOutcome int
 
 const (
-	// VersionFramesSame permits at most 5% nonconsecutive differences without model judgement.
+	// VersionFramesSame permits at most 5% nonconsecutive differences.
 	VersionFramesSame VersionFrameOutcome = iota + 1
 	VersionFramesDiffer
 	VersionFramesIncomparable
@@ -97,17 +88,6 @@ func JudgeVersionFrames(a, b Fingerprint) VersionFrameRule {
 func framePairsAdjacent(a, b Fingerprint, p, q FramePair) bool {
 	step := max(a.IntervalMs, b.IntervalMs)
 	return int64(q.A-p.A)*a.IntervalMs <= step && int64(q.B-p.B)*b.IntervalMs <= step
-}
-
-func VersionVerdictFor(probability float64) VersionVerdict {
-	switch {
-	case probability >= VersionSameProbability:
-		return VersionSame
-	case probability <= VersionDifferentProbability:
-		return VersionDifferent
-	default:
-		return VersionUndecided
-	}
 }
 
 // SpreadFrameIndexes selects ascending interval midpoints, or every frame when frameCount <= n.

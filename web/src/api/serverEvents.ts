@@ -20,8 +20,6 @@ export interface ServerEventHandlers {
   candidates?: () => void;
   activity?: () => void;
   onboarding?: () => void;
-  /** Owner streams only: an assistant proposal changed; re-read the proposals shown. */
-  assistant?: () => void;
   /** The pairing state in the viewer's shape, on every change and once on connection. */
   peer?: (state: PeerState) => void;
   /** The peer's items entered or left the lists: the state moved to or from connected. */
@@ -111,7 +109,6 @@ function connect(): void {
   current.addEventListener("candidates", () => dispatch("candidates"));
   current.addEventListener("activity", () => dispatch("activity"));
   current.addEventListener("onboarding", () => dispatch("onboarding"));
-  current.addEventListener("assistant", () => dispatch("assistant"));
   current.addEventListener("background", () => dispatch("background"));
   current.addEventListener("tags", () => dispatch("tags"));
   current.addEventListener("mediaFolders", () => {

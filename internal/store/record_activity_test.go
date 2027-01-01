@@ -267,3 +267,16 @@ func TestActivitySourceMigrationKeepsEntries(t *testing.T) {
 	}
 	check("down")
 }
+
+func createTags(t *testing.T, db *DB, names ...string) []int64 {
+	t.Helper()
+	ids := make([]int64, len(names))
+	for i, name := range names {
+		tag, err := db.Tags().CreateTag(context.Background(), name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids[i] = tag.ID
+	}
+	return ids
+}

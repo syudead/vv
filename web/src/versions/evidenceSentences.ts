@@ -2,14 +2,19 @@ import type { VersionJudgeEvidence } from "../api/client";
 import { t, type UiText } from "../i18n";
 import { formatDuration } from "../lib/format";
 
-/** The frame rule's reasoning, then what the AI was asked and answered, as sentences an owner can follow. */
+/** The frame rule's reasoning, then what settled the pair, as sentences an owner can follow. */
 export function evidenceSentences(
   evidence: VersionJudgeEvidence,
   probability: number | undefined,
 ): UiText[] {
   const sentences = ruleSentences(evidence, probability);
   if (evidence.conflict === true) sentences.push(t.versions.judgement.conflict);
-  if (evidence.byProperties === true) sentences.push(t.versions.judgement.byProperties);
+  if (evidence.byProperties === true)
+    sentences.push(
+      probability === undefined
+        ? t.versions.judgement.byProperties
+        : t.versions.judgement.byPropertiesAi,
+    );
   return sentences;
 }
 
@@ -39,10 +44,14 @@ function ruleSentences(
         ),
   ];
   const shown = evidence.frames?.length ?? 0;
-  if (shown > 0) sentences.push(j.asked(shown));
-  sentences.push(
-    probability === undefined ? j.noAnswer : j.answer(t.activity.percent(probability)),
-  );
+  if (probability === undefined) {
+    if (shown > 0) sentences.push(j.shown(shown));
+    if (evidence.byProperties !== true) sentences.push(j.leftToYou);
+  } else {
+    // Only judgements of earlier versions hold an AI answer.
+    if (shown > 0) sentences.push(j.asked(shown));
+    sentences.push(j.answer(t.activity.percent(probability)));
+  }
   return sentences;
 }
 

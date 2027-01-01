@@ -73,11 +73,11 @@ func TestRenameTagWithAnUnreadablePairingSaysSo(t *testing.T) {
 }
 
 // A server cannot be built without the vocabulary use case, which owns the tag-name lock.
-func TestNewServerRequiresTheVocabularyUseCase(t *testing.T) {
+func TestNewRouterRequiresTheVocabularyUseCase(t *testing.T) {
 	defer func() {
 		if recover() == nil {
-			t.Error("NewServer built a server without Vocabulary")
+			t.Error("NewRouter built a server without Vocabulary")
 		}
 	}()
-	NewServer(Options{Assets: emptyAssets{}, Auth: ownerAuth{}})
+	NewRouter(Options{Assets: emptyAssets{}, Auth: ownerAuth{}})
 }

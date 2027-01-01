@@ -209,11 +209,10 @@ operation answers `404` until one is added, rather than forwarding wrong ids.
 The spec says which response fields are ids and of which kind. `task generate`
 lists, for each JSON response schema, every integer or integer array named
 `id`, `ids`, `*Id` or `*Ids` at any depth, as a JSON pointer with its kind
-(`gen.ScreenResponseIDs`). The kind is read from `x-vv-entity` as the
-[assistant registry](assistant.md) reads it: on the property, on an id array's
+(`gen.ScreenResponseIDs`). The kind is read from `x-vv-entity`: on the property, on an id array's
 items, or on the enclosing object for that object's own `id`. Generation fails
 on a response id without a kind. An id whose entity a sibling `kind` field
-names takes a kind for that union, such as `assistantLabel`, `smartRuleRef` or
+names takes a kind for that union, such as `smartRuleRef` or
 `credit`; `selectionTarget` is a selection's video, or a group or smart folder
 of a collections delete.
 
