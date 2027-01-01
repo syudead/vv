@@ -133,7 +133,7 @@ func (j VocabularyJoin) Detached() VocabularyJoin {
 	}
 	return VocabularyJoin{
 		Slot: j.Slot, Tags: clone(j.Tags), TagKinds: clone(j.TagKinds), People: clone(j.People),
-		Organizations: clone(j.Organizations),
+		Organizations: clone(j.Organizations), PersonImages: clone(j.PersonImages),
 	}
 }
 

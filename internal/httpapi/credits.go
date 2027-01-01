@@ -199,7 +199,7 @@ func (s *server) getCredit(w http.ResponseWriter, r *http.Request, api creditKin
 		s.writeCreditError(w, api, err)
 		return
 	}
-	s.writeCreditBody(w, http.StatusOK, api.one(credit))
+	s.writeCreditBody(w, http.StatusOK, api.one(s.withLinkedImage(r.Context(), api.kind, credit)))
 }
 
 func (s *server) createCredit(w http.ResponseWriter, r *http.Request, api creditKindAPI) {
@@ -214,6 +214,9 @@ func (s *server) createCredit(w http.ResponseWriter, r *http.Request, api credit
 		return
 	}
 	if !s.creditsConfigured(w) {
+		return
+	}
+	if input.ParentID, ok = s.localParentID(w, r, input.ParentID); !ok {
 		return
 	}
 	credit, err := s.credits.Create(r.Context(), api.kind, input)
@@ -261,12 +264,30 @@ func (s *server) updateCredit(w http.ResponseWriter, r *http.Request, api credit
 	if !ok || !s.creditsConfigured(w) {
 		return
 	}
+	if patch.ParentID, ok = s.localParentID(w, r, patch.ParentID); !ok {
+		return
+	}
 	credit, err := s.vocabulary.UpdateCredit(r.Context(), s.links(), api.kind, id, patch)
 	if err != nil {
 		s.writeVocabularyChangeError(w, err, func(w http.ResponseWriter, err error) { s.writeCreditError(w, api, err) })
 		return
 	}
-	s.writeCreditBody(w, http.StatusOK, api.one(credit))
+	s.writeCreditBody(w, http.StatusOK, api.one(s.withLinkedImage(r.Context(), api.kind, credit)))
+}
+
+// localParentID is the parent organization in this node's ids: a link's organization becomes this node's by name,
+// created here when missing, as in work information.
+func (s *server) localParentID(w http.ResponseWriter, r *http.Request, parentID *int64) (*int64, bool) {
+	if parentID == nil || !domain.IsRemoteID(*parentID) {
+		return parentID, true
+	}
+	names := s.localEditVocabulary(r, s.linkEntryCache(r))
+	id, err := translateID(names, domain.VocabularyOrganization, *parentID, "parentId", true)
+	if err != nil {
+		s.writeSplitEditError(w, err)
+		return nil, false
+	}
+	return &id, true
 }
 
 // PATCH distinguishes omitted fields from null: null lists clear, null parentId removes the parent, and null name or

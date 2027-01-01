@@ -60,6 +60,9 @@ func (e *externalServer) UpdateVideoWorkInfo(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	if !e.localWorkInfoCredits(w, r, changes) {
+		return
+	}
 	videos, err := e.s.workInfo.SetMany(r.Context(), changes)
 	if err != nil {
 		e.writeWorkInfoItemsError(w, err)

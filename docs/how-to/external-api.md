@@ -243,7 +243,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
 | Videos of two VVMDMs in one request | `400` (`mixed_nodes`), nothing changed; send one request per VVMDM |
 | Tags | Go by name, as for this VVMDM's videos, and are created on the other VVMDM |
 | People and organizations in work information | Send the ids this VVMDM lists; each goes by name and is created on the other VVMDM when missing, and stays there if the request then fails. An image goes along when the other VVMDM has none for that name. A person without a name returns `400` (`provisional_person_remote`) |
-| Ids of tags, people and organizations in an answer | This VVMDM's id of the same name; otherwise an id that works only for videos of that VVMDM |
+| Ids of tags, people and organizations in an answer | This VVMDM's id of the same name; otherwise that VVMDM's own entry, which the work information of a video on either VVMDM takes: for this VVMDM's video it goes by name and is created here when missing |
 | `peer` that is not in `GET /api/v1/peers` | `404` (`peer_not_found`) |
 | The other VVMDM does not answer | `503` (`peer_unreachable`); a write may have been applied, so look the video up or resend it |
 | The other VVMDM runs an older release | `503` (`peer_unsupported`), nothing changed; update it |

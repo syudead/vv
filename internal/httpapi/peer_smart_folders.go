@@ -854,14 +854,21 @@ func (e *noPeerEntityError) Error() string {
 
 var remoteSmartFolderAnswer = remoteOperation{rewrite: rewriteAs(rewriteRemoteSmartFolderSummary)}
 
-// peerSmartRuleIDs is rule in the ids of the link in slot: that link's id loses the offset, and this node's entity
+// peerSmartRuleIDs is rule in the ids of the link in slot: that link's id loses the offset, and another node's entity
 // takes that link's entity of the same name.
 func (s *server) peerSmartRuleIDs(r *http.Request, slot int64, rule domain.SmartRule) (domain.SmartRule, error) {
+	return mapSmartRuleIDs(rule, func(kind domain.SmartRuleRefKind, id int64) (int64, error) {
+		return s.peerEntityID(r, slot, kind, id)
+	})
+}
+
+// mapSmartRuleIDs is rule with every entity id it holds replaced by mapped.
+func mapSmartRuleIDs(rule domain.SmartRule, mapped func(domain.SmartRuleRefKind, int64) (int64, error)) (domain.SmartRule, error) {
 	out := rule
 	out.Tags = slices.Clone(rule.Tags)
 	var err error
 	for i, id := range out.Tags {
-		if out.Tags[i], err = s.peerEntityID(r, slot, domain.SmartRefTag, id); err != nil {
+		if out.Tags[i], err = mapped(domain.SmartRefTag, id); err != nil {
 			return domain.SmartRule{}, err
 		}
 	}
@@ -872,28 +879,107 @@ func (s *server) peerSmartRuleIDs(r *http.Request, slot int64, rule domain.Smart
 		{domain.SmartRefTagKind, &out.TagKind}, {domain.SmartRefPerson, &out.Person},
 		{domain.SmartRefOrganization, &out.Organization},
 	} {
-		if *ref.id, err = s.peerEntityID(r, slot, ref.kind, *ref.id); err != nil {
+		if *ref.id == 0 {
+			continue
+		}
+		if *ref.id, err = mapped(ref.kind, *ref.id); err != nil {
 			return domain.SmartRule{}, err
 		}
 	}
 	return out, nil
 }
 
-func (s *server) peerEntityID(r *http.Request, slot int64, kind domain.SmartRuleRefKind, id int64) (int64, error) {
-	switch {
-	case id == 0 || (domain.IsRemoteID(id) && domain.RemoteSlot(id) == slot):
-		return peerID(id), nil
-	case domain.IsRemoteID(id):
-		return 0, &noPeerEntityError{kind: kind, name: "#" + strconv.FormatInt(id, 10)}
+// localSmartRule is rule in this node's ids, which a folder stored here keeps: a link's entity becomes this node's
+// by name, created here when missing, so the folder finds it on every node. It answers w when it cannot.
+func (s *server) localSmartRule(w http.ResponseWriter, r *http.Request, rule domain.SmartRule) (domain.SmartRule, bool) {
+	out, err := mapSmartRuleIDs(rule, func(kind domain.SmartRuleRefKind, id int64) (int64, error) {
+		if !domain.IsRemoteID(id) {
+			return id, nil
+		}
+		return s.localEntityOf(r, kind, id)
+	})
+	if err == nil {
+		// Two ids can name one tag here.
+		if len(out.Tags) > 0 {
+			out.Tags = uniqueInt64s(out.Tags)
+		}
+		return out, true
 	}
-	names, err := s.smartRuleNames(r.Context(), smartRuleOf(kind, id))
+	s.writePeerSmartRuleError(w, err)
+	return domain.SmartRule{}, false
+}
+
+// localEntityOf is this node's entity with the name of the link's id, created when missing.
+func (s *server) localEntityOf(r *http.Request, kind domain.SmartRuleRefKind, id int64) (int64, error) {
+	name, err := s.smartRefName(r, kind, id)
 	if err != nil {
 		return 0, err
 	}
-	if len(names) == 0 {
-		return 0, &noPeerEntityError{kind: kind, name: "#" + strconv.FormatInt(id, 10)}
+	switch kind {
+	case domain.SmartRefTag:
+		defer s.holdTagNames()()
+		return s.tagMergeSide().entry(r.Context(), name)
+	case domain.SmartRefTagKind:
+		return s.tagKindNamed(r, 0, name)
 	}
-	name := names[0].Name
+	api := peopleAPI
+	if kind == domain.SmartRefOrganization {
+		api = organizationsAPI
+	}
+	local, err := s.creditMergeSide(api).entry(r.Context(), name)
+	if err == nil {
+		s.fillLocalImage(r.Context(), api.kind, id, local)
+	}
+	return local, err
+}
+
+// smartRefName is the name of the entity id names on any node, or a *noPeerEntityError when it names none.
+func (s *server) smartRefName(r *http.Request, kind domain.SmartRuleRefKind, id int64) (string, error) {
+	var name string
+	switch {
+	case !domain.IsRemoteID(id):
+		names, err := s.smartRuleNames(r.Context(), smartRuleOf(kind, id))
+		if err != nil {
+			return "", err
+		}
+		if len(names) > 0 {
+			name = names[0].Name
+		}
+	case kind == domain.SmartRefTagKind:
+		kinds, err := s.nodeTagKinds(r, domain.RemoteSlot(id))
+		if err != nil {
+			return "", err
+		}
+		for _, item := range kinds {
+			if item.ID == domain.FromRemoteID(id) {
+				name = item.Name
+			}
+		}
+	default:
+		vocabulary := map[domain.SmartRuleRefKind]domain.VocabularyKind{
+			domain.SmartRefTag: domain.VocabularyTag, domain.SmartRefPerson: domain.VocabularyPerson,
+			domain.SmartRefOrganization: domain.VocabularyOrganization,
+		}[kind]
+		names, err := s.vocabularyNames(r, vocabulary, []int64{id})
+		if err != nil {
+			return "", err
+		}
+		name = names[id]
+	}
+	if name == "" {
+		return "", &noPeerEntityError{kind: kind, name: "#" + strconv.FormatInt(id, 10)}
+	}
+	return name, nil
+}
+
+func (s *server) peerEntityID(r *http.Request, slot int64, kind domain.SmartRuleRefKind, id int64) (int64, error) {
+	if domain.IsRemoteID(id) && domain.RemoteSlot(id) == slot {
+		return peerID(id), nil
+	}
+	name, err := s.smartRefName(r, kind, id)
+	if err != nil {
+		return 0, err
+	}
 	var found int64
 	switch kind {
 	case domain.SmartRefTag:

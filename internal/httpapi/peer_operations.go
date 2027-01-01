@@ -42,6 +42,10 @@ var peerNonEntityOperations = []string{
 	"DELETE /api/smart-folders/{id}",
 	"POST /api/people",
 	"POST /api/organizations",
+	"POST /api/tag-kinds",
+
+	"POST /api/tags/batch",
+	"POST /api/tags/impact",
 
 	"POST /api/video-tags",
 	"POST /api/video-tags/summary",

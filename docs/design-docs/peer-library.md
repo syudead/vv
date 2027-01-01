@@ -387,7 +387,11 @@ and a merge lists the remote sources that no link merged in `notFoundIds`.
 | Refusing the change with `409` | Renaming one of two people is how the owner tells them apart |
 
 Synonyms, kinds of a tag, tentative state, rejected names, profiles and links
-stay per node; images [follow the name](#images-follow-the-name).
+stay per node, so a bulk confirmation, rejection or kind changes each tag on
+the node its id names, the links first, and takes the kind by name, created
+there when missing ([`peer_tag_batch.go`](../../internal/httpapi/peer_tag_batch.go)).
+The count before a bulk deletion, rejection or merge adds the videos it
+reaches on each connected link. Images [follow the name](#images-follow-the-name).
 
 The `VocabularyChanges` use case in `internal/app` owns this order, the checks
 before any write and the tag-name lock
@@ -427,6 +431,14 @@ reader and credited on a link's video shows the same face on both
 | An entry is credited on a video of another node, whichever node holds the entry | The other node's entry takes the image when it has none, also when crediting just created it; an image it has stays |
 | An image of a remote id is set or removed | Forwarded to the id's own link alone |
 
+An entry without an image here shows the one of the first connected link whose
+entry of the name has one: on its page, in the lists and on that link's videos
+([`linkedImage`](../../internal/httpapi/peer_credit_images.go)). Its
+`imageRevision` is then the link's in the offset form, and the image route of
+this node's id answers with the link's image. This node's own videos show this
+node's images only, since reading every link for each listed video costs a
+request per person.
+
 An image goes to no entry when its name is [shared](#vocabulary-by-name) on
 either node, since it may belong to another person.
 
@@ -447,7 +459,10 @@ answers `400` with reason `mixed_nodes`. A smart folder of any node lists its
 own node's matches plus the videos of this node and every other link matching
 its rule, sent as name filters and merged by the folder's sort; its card adds
 the other nodes' counts, one `POST /api/peer/rule-counts` per connected link
-sent concurrently. `POST /api/collections/delete` runs one transaction per
+sent concurrently. A folder stores its rule in its own node's ids, so a tag,
+kind, person or organization only another node has becomes the folder's node's
+by name, created there when that node is the reader; a link's folder needs the
+link to have it. `POST /api/collections/delete` runs one transaction per
 node, this node's first and then each link's in slot order, and reports the
 links' ids it could not delete.
 
@@ -472,7 +487,9 @@ the links' tags, people and organizations by name in slot order, as the
 vocabulary lists do, so one name is one row. A local smart folder
 also reaches every connected link with its rule by name. Tags, people and
 organizations go to each link by name, another link's included, and are
-created there when missing, with their [image](#images-follow-the-name); a
+created there when missing, with their [image](#images-follow-the-name). Work
+information of this node's video and the parent of its organization take a
+link's entry here the same way. A
 provisional person with a remote target answers `400` with reason
 `provisional_person_remote`. Databases have no shared
 transaction, so the local part and the other links' parts stay applied when a

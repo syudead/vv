@@ -92,6 +92,9 @@ func (s *server) CreateSmartFolder(w http.ResponseWriter, r *http.Request) {
 	if !s.smartFoldersConfigured(w) || !s.createsSmartFolderLocally(w, r, create) {
 		return
 	}
+	if create.Rule, ok = s.localSmartRule(w, r, create.Rule); !ok {
+		return
+	}
 	folder, err := s.smartFolders.CreateSmartFolder(r.Context(), create)
 	s.writeSmartFolder(w, r, http.StatusCreated, folder, err, "Could not create the smart folder.")
 }
@@ -117,6 +120,11 @@ func (s *server) ChangeSmartFolder(w http.ResponseWriter, r *http.Request, id ge
 	change, ok := s.smartFolderChange(w, body)
 	if !ok || !s.smartFoldersConfigured(w) || !s.changesSmartFolderLocally(w, r, id, change) {
 		return
+	}
+	if change.Rule != nil {
+		if *change.Rule, ok = s.localSmartRule(w, r, *change.Rule); !ok {
+			return
+		}
 	}
 	folder, err := s.smartFolders.ChangeSmartFolder(r.Context(), id, change)
 	s.writeSmartFolder(w, r, http.StatusOK, folder, err, "Could not change the smart folder.")

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -278,25 +279,63 @@ func (e *externalServer) peerWorkInfoItems(w http.ResponseWriter, r *http.Reques
 		if err == nil {
 			items[i].WorkInfo, err = withTranslatedCredits(items[i].WorkInfo, info)
 		}
-		var provisional *provisionalPersonError
-		switch {
-		case err == nil:
-		case errors.As(err, &provisional):
-			e.writeWorkInfoFailure(w, workInfoFailure{
-				status: http.StatusBadRequest, code: string(codeInvalidRequest),
-				reason: string(extgen.ProvisionalPersonRemote), field: provisional.field,
-				message: "Item " + strconv.Itoa(i) + ": A person without a name cannot be set on another VVMDM's video.",
-			}, &i)
-			return false
-		case errors.Is(err, errPeerPart):
-			e.peerUnreachable(w, err)
-			return false
-		default:
-			e.writeWorkInfoItemsError(w, &domain.WorkInfoAtError{Index: i, Err: err})
+		if err != nil {
+			e.writeWorkInfoCreditError(w, i, err)
 			return false
 		}
 	}
 	return true
+}
+
+// localWorkInfoCredits turns the links' people and organizations in changes into this node's by name, created here
+// when missing; it answers w and reports false when it cannot.
+func (e *externalServer) localWorkInfoCredits(w http.ResponseWriter, r *http.Request, changes []domain.WorkInfoChange) bool {
+	names := rememberCreated(e.s.localEditVocabulary(r, e.s.linkEntryCache(r)))
+	for i := range changes {
+		values := changes[i].Patch.Values
+		err := localCreditRefs(names, domain.VocabularyPerson, values.People, "people[%d].person.id",
+			func(p *domain.WorkPerson) *domain.CreditRef { return &p.Person })
+		if err == nil {
+			err = localCreditRefs(names, domain.VocabularyOrganization, values.Organizations, "organizations[%d].organization.id",
+				func(o *domain.WorkOrganization) *domain.CreditRef { return &o.Organization })
+		}
+		if err != nil {
+			e.writeWorkInfoCreditError(w, i, err)
+			return false
+		}
+	}
+	return true
+}
+
+func localCreditRefs[T any](
+	names editVocabulary, kind domain.VocabularyKind, items []T, field string, refOf func(*T) *domain.CreditRef,
+) error {
+	for i := range items {
+		ref := refOf(&items[i])
+		id, err := translateID(names, kind, ref.ID, fmt.Sprintf(field, i), true)
+		if err != nil {
+			return err
+		}
+		ref.ID = id
+	}
+	return nil
+}
+
+// writeWorkInfoCreditError answers a person or organization of item index that has no counterpart on the video's node.
+func (e *externalServer) writeWorkInfoCreditError(w http.ResponseWriter, index int, err error) {
+	var provisional *provisionalPersonError
+	switch {
+	case errors.As(err, &provisional):
+		e.writeWorkInfoFailure(w, workInfoFailure{
+			status: http.StatusBadRequest, code: string(codeInvalidRequest),
+			reason: string(extgen.ProvisionalPersonRemote), field: provisional.field,
+			message: "Item " + strconv.Itoa(index) + ": A person without a name cannot be set on another VVMDM's video.",
+		}, &index)
+	case errors.Is(err, errPeerPart):
+		e.peerUnreachable(w, err)
+	default:
+		e.writeWorkInfoItemsError(w, &domain.WorkInfoAtError{Index: index, Err: err})
+	}
 }
 
 // withTranslatedCredits is raw with the people and organizations of info. The other properties stay as sent,
