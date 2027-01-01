@@ -35,6 +35,10 @@ func (substitutingGenerator) SeekSprite(context.Context, string, string, domain.
 	return nil
 }
 func (substitutingGenerator) Preview(context.Context, string, string, int64) error { return nil }
+func (substitutingGenerator) ComposeWholeImage(_ context.Context, image []byte, _ float64) ([]byte, error) {
+	return image, nil
+}
+
 func (substitutingGenerator) FitThumbnailImage(_ context.Context, image []byte, _ float64) ([]byte, error) {
 	return image, nil
 }

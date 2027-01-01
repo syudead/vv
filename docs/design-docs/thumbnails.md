@@ -95,7 +95,7 @@ sequenceDiagram
   U->>G: release
   U->>L: lock the video's content
   U->>G: acquire
-  U->>U: fit 640 px and 2048 px
+  U->>U: compose for fit=whole, then fit 640 px and 2048 px
   U->>G: release
   U->>L: publish, record, unlock
 ```
@@ -127,6 +127,20 @@ is `done` while that row exists; without it the card shows the placeholder.
 Serving the stored image from the database was rejected: thumbnail files and
 their poster have one owner, `internal/artifacts`, and a list would send the
 full upload for each card.
+
+### The external API picks one of two fits
+
+`POST /api/v1/video-images` and the MCP tool `set_video_image` send the
+original file, so the server places it:
+
+| `fit` | Placement |
+| --- | --- |
+| `fill` (default) | The centre crop every upload goes through |
+| `whole` | [`media.ComposeWholeImage`](../../internal/media/thumbnail_image.go) first draws the image as the page's `Whole image` over `Blurred image` does, on a 2048 px frame; the crop then removes nothing |
+
+The default differs from the page's so that callers written before `fit`
+existed keep their result. A video whose aspect is unknown has no frame to
+fill, so both values keep the image's own shape.
 
 ### The page frames the image before it is sent
 

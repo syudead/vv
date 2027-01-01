@@ -109,7 +109,7 @@ func TestUploadThumbnailImageAppliesAsUploaded(t *testing.T) {
 	}
 	ingest.generator = &gateCheckingGenerator{Generator: generator, check: checkGate}
 
-	if _, err := ingest.UploadThumbnailImage(context.Background(), video.ID, "a", []byte("text")); !errors.Is(err, domain.ErrThumbnailUploadInvalid) {
+	if _, err := ingest.UploadThumbnailImage(context.Background(), video.ID, "a", []byte("text"), domain.ThumbnailFill); !errors.Is(err, domain.ErrThumbnailUploadInvalid) {
 		t.Fatalf("err = %v", err)
 	}
 	if calls, _ := generator.snapshot(); len(calls) != 0 || len(store.rows) != 0 {
@@ -118,7 +118,7 @@ func TestUploadThumbnailImageAppliesAsUploaded(t *testing.T) {
 
 	assertUploadGateAvailable(t, ingest.uploads)
 	image := uploadPNG(t)
-	saved, err := ingest.UploadThumbnailImage(context.Background(), video.ID, "a", image)
+	saved, err := ingest.UploadThumbnailImage(context.Background(), video.ID, "a", image, domain.ThumbnailFill)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +133,15 @@ func TestUploadThumbnailImageAppliesAsUploaded(t *testing.T) {
 		t.Fatal("記録した画像がアップロードを合わせたものでない")
 	}
 
-	if _, err := ingest.UploadThumbnailImage(context.Background(), video.ID, "gone", image); !errors.Is(err, domain.ErrContentChanged) {
+	phases = nil
+	if _, err := ingest.UploadThumbnailImage(context.Background(), video.ID, "a", image, domain.ThumbnailWhole); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"validate", "compose", "fit", "source"}; !slices.Equal(phases, want) {
+		t.Fatalf("whole: gate phases = %v, want %v", phases, want)
+	}
+
+	if _, err := ingest.UploadThumbnailImage(context.Background(), video.ID, "gone", image, domain.ThumbnailFill); !errors.Is(err, domain.ErrContentChanged) {
 		t.Fatalf("内容の変わった動画: err = %v", err)
 	}
 }
@@ -141,7 +149,7 @@ func TestUploadThumbnailImageAppliesAsUploaded(t *testing.T) {
 func uploadAsync(ingest *Ingest, videoID int64, key, image string) <-chan error {
 	done := make(chan error, 1)
 	go func() {
-		_, err := ingest.UploadThumbnailImage(context.Background(), videoID, key, []byte(image))
+		_, err := ingest.UploadThumbnailImage(context.Background(), videoID, key, []byte(image), domain.ThumbnailFill)
 		done <- err
 	}()
 	return done
@@ -201,7 +209,7 @@ func TestUploadCancelsWhileWaitingOnLock(t *testing.T) {
 	ctx := &uploadLockWaitContext{Context: parent, validated: validated, waiting: make(chan struct{})}
 	done := make(chan error, 1)
 	go func() {
-		_, err := ingest.UploadThumbnailImage(ctx, video.ID, "a", []byte("photo"))
+		_, err := ingest.UploadThumbnailImage(ctx, video.ID, "a", []byte("photo"), domain.ThumbnailFill)
 		done <- err
 	}()
 	select {
@@ -325,6 +333,11 @@ func assertUploadGateAvailable(t *testing.T, gate uploadGate) {
 type gateCheckingGenerator struct {
 	Generator
 	check func(string)
+}
+
+func (g *gateCheckingGenerator) ComposeWholeImage(ctx context.Context, image []byte, aspect float64) ([]byte, error) {
+	g.check("compose")
+	return g.Generator.ComposeWholeImage(ctx, image, aspect)
 }
 
 func (g *gateCheckingGenerator) FitThumbnailImage(ctx context.Context, image []byte, aspect float64) ([]byte, error) {

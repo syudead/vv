@@ -365,6 +365,24 @@ func (e TagSynonymsRequestAction) Valid() bool {
 	}
 }
 
+// Defines values for VideoImageRequestFit.
+const (
+	Fill  VideoImageRequestFit = "fill"
+	Whole VideoImageRequestFit = "whole"
+)
+
+// Valid indicates whether the value is a known member of the VideoImageRequestFit enum.
+func (e VideoImageRequestFit) Valid() bool {
+	switch e {
+	case Fill:
+		return true
+	case Whole:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for VideoTagsRequestAction.
 const (
 	VideoTagsRequestActionAdd     VideoTagsRequestAction = "add"
@@ -1161,12 +1179,18 @@ type VideoDisplayNamesResponse struct {
 
 // VideoImageRequest defines model for VideoImageRequest.
 type VideoImageRequest struct {
+	// Fit How an image of another shape than the frame is placed. fill crops the centred image to the frame; whole shows all of it and fills the rest of the frame with a dark blurred copy. A video of unknown size keeps the image's own shape either way.
+	Fit *VideoImageRequestFit `json:"fit,omitempty"`
+
 	// Image The image file in standard Base64.
 	Image string `json:"image"`
 
 	// Video Exactly one of id, contentKey or path. Paths match current locations under registered folders byte-for-byte without normalization. An id of a read VVMDM's video changes the video there; contentKey and path always name this VVMDM's own. One request names the videos of one VVMDM only; otherwise mixed_nodes.
 	Video VideoRef `json:"video"`
 }
+
+// VideoImageRequestFit How an image of another shape than the frame is placed. fill crops the centred image to the frame; whole shows all of it and fills the rest of the frame with a dark blurred copy. A video of unknown size keeps the image's own shape either way.
+type VideoImageRequestFit string
 
 // VideoImageResponse defines model for VideoImageResponse.
 type VideoImageResponse struct {

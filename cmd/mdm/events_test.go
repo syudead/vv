@@ -102,6 +102,10 @@ func (probeOnlyGenerator) SeekSprite(context.Context, string, string, domain.See
 	return nil
 }
 func (probeOnlyGenerator) Preview(context.Context, string, string, int64) error { return nil }
+func (probeOnlyGenerator) ComposeWholeImage(_ context.Context, image []byte, _ float64) ([]byte, error) {
+	return image, nil
+}
+
 func (probeOnlyGenerator) FitThumbnailImage(_ context.Context, image []byte, _ float64) ([]byte, error) {
 	return image, nil
 }

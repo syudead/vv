@@ -130,6 +130,54 @@ func TestFitThumbnailSource(t *testing.T) {
 	}
 }
 
+func TestComposeWholeImage(t *testing.T) {
+	t.Parallel()
+
+	const shown, backdrop = 200, 100
+	type pixel struct{ x, y, want int }
+	for _, tc := range []struct {
+		name                  string
+		width, height         int
+		aspect                float64
+		wantWidth, wantHeight int
+		pixels                []pixel
+	}{
+		{name: "portrait in 16:9", width: 20, height: 30, aspect: 16.0 / 9.0, wantWidth: 2048, wantHeight: 1152,
+			pixels: []pixel{{1024, 0, shown}, {1024, 1151, shown}, {660, 576, shown}, {1387, 576, shown}, {0, 0, backdrop}, {636, 576, backdrop}, {1411, 576, backdrop}}},
+		{name: "landscape in 9:16", width: 30, height: 20, aspect: 9.0 / 16.0, wantWidth: 1152, wantHeight: 2048,
+			pixels: []pixel{{0, 1024, shown}, {1151, 1024, shown}, {576, 0, backdrop}, {576, 2047, backdrop}}},
+		{name: "one pixel off the frame", width: 1921, height: 1080, aspect: 16.0 / 9.0, wantWidth: 2048, wantHeight: 1152,
+			pixels: []pixel{{1024, 0, shown}, {1024, 1151, shown}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			img := image.NewGray(image.Rect(0, 0, tc.width, tc.height))
+			for i := range img.Pix {
+				img.Pix[i] = shown
+			}
+			var data bytes.Buffer
+			if err := png.Encode(&data, img); err != nil {
+				t.Fatal(err)
+			}
+			composed, err := ComposeWholeImage(context.Background(), data.Bytes(), tc.aspect)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := png.Decode(bytes.NewReader(composed))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if size := got.Bounds().Size(); size != image.Pt(tc.wantWidth, tc.wantHeight) {
+				t.Fatalf("size = %v, want %dx%d", size, tc.wantWidth, tc.wantHeight)
+			}
+			for _, p := range tc.pixels {
+				if level := int(color.GrayModel.Convert(got.At(p.x, p.y)).(color.Gray).Y); level < p.want-3 || level > p.want+3 {
+					t.Errorf("level at (%d, %d) = %d, want about %d", p.x, p.y, level, p.want)
+				}
+			}
+		})
+	}
+}
+
 func TestFitThumbnailSourceRejectsUndecodableData(t *testing.T) {
 	_, err := FitThumbnailSource(context.Background(), []byte("not an image"), 16.0/9.0)
 	if !errors.Is(err, domain.ErrThumbnailImageInvalid) {
