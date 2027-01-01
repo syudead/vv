@@ -101,10 +101,28 @@ func rewriteRemoteCredits(people []gen.WorkPerson, organizations []gen.WorkOrgan
 	for i := range people {
 		person := &people[i].Person
 		person.Id = join.Person(person.Id, person.Name)
+		people[i].ImageRevision = joinedImageRevision(people[i].ImageRevision, person.Id, join.PersonImages[person.Name], join)
 	}
 	for i := range organizations {
 		rewriteRemoteOrganization(&organizations[i].Organization, join)
 	}
+}
+
+// joinedImageRevision is the revision the image of id, the joined id of a link's entry, answers to: this node's own
+// revision, or the link's in the offset form when only the link has an image, which linkedImage then finds by name.
+func joinedImageRevision(peer *int64, id, own int64, join domain.VocabularyJoin) *int64 {
+	switch {
+	case domain.IsRemoteID(id) && domain.RemoteSlot(id) == join.Slot:
+		return peer
+	case domain.IsRemoteID(id):
+		return nil
+	case own != 0:
+		return &own
+	case peer == nil:
+		return nil
+	}
+	revision := join.Remote(*peer)
+	return &revision
 }
 
 func rewriteRemoteOrganization(organization *gen.CreditRef, join domain.VocabularyJoin) {
@@ -278,10 +296,12 @@ func rewriteRemoteTagKind(kind *gen.TagKind, join domain.VocabularyJoin) {
 // rewriteRemotePerson keeps the peer's favorite mark, which PUT /api/favorites sets on the peer for a remote id.
 func rewriteRemotePerson(person *gen.Person, join domain.VocabularyJoin) {
 	person.Id = join.Person(person.Id, person.Name)
+	person.ImageRevision = joinedImageRevision(person.ImageRevision, person.Id, join.PersonImages[person.Name], join)
 }
 
 func rewriteRemoteOrganizationEntity(organization *gen.Organization, join domain.VocabularyJoin) {
 	organization.Id = join.Organization(organization.Id, organization.Name)
+	organization.ImageRevision = joinedImageRevision(organization.ImageRevision, organization.Id, 0, join)
 	rewriteRemoteOrganization(organization.Parent, join)
 }
 

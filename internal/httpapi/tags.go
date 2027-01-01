@@ -360,6 +360,19 @@ func (s *server) BatchTags(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if slices.ContainsFunc(append([]int64{req.KindID}, body.Ids...), domain.IsRemoteID) {
+		answer, err := s.batchTagsOnEachNode(r, req, body.Ids)
+		switch {
+		case errors.Is(err, domain.ErrTagKindNotFound):
+			s.writeTagKindError(w, err)
+		case err != nil:
+			s.vocabularyFailure(w, err)
+		default:
+			w.Header().Set("Cache-Control", cacheNoStore)
+			writeJSON(w, http.StatusOK, answer, s.logger)
+		}
+		return
+	}
 	outcome, err := s.tags.BatchTags(r.Context(), req, body.Ids)
 	if errors.Is(err, domain.ErrTagKindNotFound) {
 		s.writeTagKindError(w, err)
@@ -421,6 +434,9 @@ func (s *server) TagImpact(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	impact, err := s.tags.TagImpact(r.Context(), action, body.Ids)
+	if err == nil {
+		impact, err = s.addLinkImpact(r, action, body.Ids, impact)
+	}
 	if err != nil {
 		s.internalError(w, "Could not count the affected videos.", err)
 		return

@@ -184,8 +184,6 @@ func rewriteRemoteTagsSummary(summary *gen.VideoTagsSummary, join domain.Vocabul
 	}
 }
 
-// rewriteRemoteEditSummary leaves out the image revision of a person joined to a local one, since it names the peer's
-// image.
 func rewriteRemoteEditSummary(summary *gen.VideoEditSummary, join domain.VocabularyJoin) {
 	for i := range summary.Tags {
 		rewriteRemoteTagRef(&summary.Tags[i].Tag, join)
@@ -193,9 +191,7 @@ func rewriteRemoteEditSummary(summary *gen.VideoEditSummary, join domain.Vocabul
 	for i := range summary.People {
 		person := &summary.People[i]
 		person.Person.Id = join.Person(person.Person.Id, person.Person.Name)
-		if !domain.IsRemoteID(person.Person.Id) {
-			person.ImageRevision = nil
-		}
+		person.ImageRevision = joinedImageRevision(person.ImageRevision, person.Person.Id, join.PersonImages[person.Person.Name], join)
 	}
 	for i := range summary.Organizations {
 		rewriteRemoteOrganization(&summary.Organizations[i].Organization, join)

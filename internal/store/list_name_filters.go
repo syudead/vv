@@ -122,6 +122,9 @@ func (s *LibraryStore) VocabularyJoin(ctx context.Context) (domain.VocabularyJoi
 		{`select name, min(id) from tag_kinds group by name`, &join.TagKinds},
 		{`select name, min(person_id) from people_names where position = 0 group by name`, &join.People},
 		{`select name, min(organization_id) from organization_names where position = 0 group by name`, &join.Organizations},
+		{`select n.name, p.image_revision from people_names n join people p on p.id = n.person_id
+			 join person_images i on i.person_id = p.id where n.position = 0 and not exists (
+			   select 1 from people_names o where o.name = n.name and o.position = 0 and o.person_id < n.person_id)`, &join.PersonImages},
 	} {
 		if *read.out, err = readNameIDs(ctx, tx, read.query); err != nil {
 			return domain.VocabularyJoin{}, err

@@ -258,6 +258,9 @@ var peopleMerge = creditMerge[gen.Person]{
 	rewrite: rewriteRemotePerson,
 	add: func(local, peer gen.Person) gen.Person {
 		local.VideoCount += peer.VideoCount
+		if local.ImageRevision == nil && local.Id == peer.Id {
+			local.ImageRevision = peer.ImageRevision
+		}
 		return local
 	},
 	favorite: func(person gen.Person) bool { return person.Favorite },
@@ -278,6 +281,9 @@ var organizationsMerge = creditMerge[gen.Organization]{
 	rewrite: rewriteRemoteOrganizationEntity,
 	add: func(local, peer gen.Organization) gen.Organization {
 		local.VideoCount += peer.VideoCount
+		if local.ImageRevision == nil && local.Id == peer.Id {
+			local.ImageRevision = peer.ImageRevision
+		}
 		return local
 	},
 	favorite: func(organization gen.Organization) bool { return organization.Favorite },

@@ -8,6 +8,8 @@ import (
 	"log/slog"
 	"mime/multipart"
 	"net/http"
+	"net/url"
+	"slices"
 	"strconv"
 	"time"
 
@@ -172,4 +174,63 @@ func (s *server) fillImage(ctx context.Context, kind domain.CreditKind, source, 
 	if err != nil {
 		s.logger.Warn("could not copy the image to the other VVMDM", slog.Any("error", fmt.Errorf("%s %d: %w", kind, source, err)))
 	}
+}
+
+// linkedImage is the image of the first connected link whose entry of credit's name has one: the entry's remote id
+// and the revision in the offset form, both 0 without one. credit, an entry here, takes it on the screens while it
+// has none. A name several entries share here gets none, and a link where several share it is passed over, since
+// the image may be another person's.
+func (s *server) linkedImage(ctx context.Context, kind domain.CreditKind, credit domain.Credit) (id, revision int64) {
+	slots := s.connectedSlots(ctx)
+	if credit.Name == "" || len(slots) == 0 {
+		return 0, 0
+	}
+	if shared, err := s.sharesCreditName(ctx, kind, credit.ID); err != nil || shared {
+		if err != nil {
+			s.logger.Warn("could not read the names for the links' image", slog.Any("error", err))
+		}
+		return 0, 0
+	}
+	for _, slot := range slots {
+		var answer struct {
+			Items []peerVocabularyItem `json:"items"`
+		}
+		path := vocabularyListPaths[domain.VocabularyKindOf(kind)]
+		if err := s.peerCallContext(ctx, slot, http.MethodGet, path, url.Values{"q": {credit.Name}}, nil, &answer); err != nil {
+			s.logger.Info("the image leaves out a read VVMDM", slog.Int64("slot", slot), slog.Any("error", err))
+			continue
+		}
+		named := slices.DeleteFunc(answer.Items, func(item peerVocabularyItem) bool { return item.Name != credit.Name })
+		if len(named) == 1 && named[0].ImageRevision != 0 {
+			return domain.RemoteID(slot, named[0].ID), domain.RemoteID(slot, named[0].ImageRevision)
+		}
+	}
+	return 0, 0
+}
+
+func (s *server) withLinkedImage(ctx context.Context, kind domain.CreditKind, credit domain.Credit) domain.Credit {
+	if credit.ImageRevision == 0 {
+		_, credit.ImageRevision = s.linkedImage(ctx, kind, credit)
+	}
+	return credit
+}
+
+// linkedCreditImage is the link's image that stands in for the missing one of this node's id.
+func (s *server) linkedCreditImage(ctx context.Context, kind domain.CreditKind, id int64) (domain.PersonImage, error) {
+	if s.credits == nil {
+		return domain.PersonImage{}, domain.ErrPersonImageNotFound
+	}
+	credit, err := s.credits.Get(ctx, kind, id)
+	if err != nil {
+		return domain.PersonImage{}, err
+	}
+	source, revision := s.linkedImage(ctx, kind, credit)
+	if source == 0 {
+		return domain.PersonImage{}, domain.ErrPersonImageNotFound
+	}
+	image, err := s.creditImageBytes(ctx, kind, source)
+	if err == nil && image == nil {
+		err = domain.ErrPersonImageNotFound
+	}
+	return domain.PersonImage{JPEG: image, Revision: revision}, err
 }

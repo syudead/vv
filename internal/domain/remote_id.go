@@ -42,6 +42,8 @@ type VocabularyJoin struct {
 	TagKinds      map[string]int64
 	People        map[string]int64
 	Organizations map[string]int64
+	// PersonImages holds the image revision of the people in People that have an image.
+	PersonImages map[string]int64
 }
 
 func (j VocabularyJoin) Tag(peerID int64, name string) int64 { return j.byName(j.Tags, peerID, name) }
