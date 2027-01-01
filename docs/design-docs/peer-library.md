@@ -439,8 +439,10 @@ this node's id answers with the link's image. This node's own videos show this
 node's images only, since reading every link for each listed video costs a
 request per person.
 
-An image goes to no entry when its name is [shared](#vocabulary-by-name) on
-either node, since it may belong to another person.
+An image goes to no entry, and stands in for no missing one, when its name is
+[shared](#vocabulary-by-name) on either node, since it may belong to another
+person. A list does not check this for the revision it carries; the image route
+then answers `404` and the screen shows the placeholder.
 
 An image never fails the change that carries it. A link that is not connected
 or refuses the image keeps what it has, the failure is logged, and the next

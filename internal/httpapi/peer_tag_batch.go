@@ -129,7 +129,7 @@ func (s *server) tagKindNamed(r *http.Request, slot int64, name string) (int64, 
 }
 
 // addLinkImpact adds what action changes on the links to impact, which counts this node's tags of ids: each link's
-// own tags, and for a deletion or merge, which reach the links by name, the tags of the same names. A link that
+// own tags, and for a deletion or merge, which reach every link by name, the tags of the same names. A link that
 // does not answer is left out.
 func (s *server) addLinkImpact(r *http.Request, action domain.TagImpactAction, ids []int64, impact domain.TagImpact) (domain.TagImpact, error) {
 	slots := s.connectedSlots(r.Context())
@@ -137,38 +137,19 @@ func (s *server) addLinkImpact(r *http.Request, action domain.TagImpactAction, i
 		return impact, nil
 	}
 	local, remote := domain.SlotIDs(uniqueInt64s(ids))
-	sent := map[string]bool{}
+	joined := map[int64][]int64{}
 	if action != domain.TagImpactReject {
-		names, err := s.tags.TagNames(r.Context(), local)
+		sent, err := s.sentTagNames(r.Context(), action, local)
 		if err != nil {
 			return impact, err
 		}
-		for _, name := range names {
-			if applies, err := s.impactReachesLinks(r.Context(), action, name); err != nil {
-				return impact, err
-			} else if applies {
-				sent[name] = true
-			}
-		}
+		joined = s.joinedLinkTags(r, slots, remote, sent)
 	}
 	for _, slot := range slots {
-		joined := []int64{}
-		if len(sent) > 0 {
-			entries, err := s.peerRequestEntries(r, slot, domain.VocabularyTag)
-			if err != nil {
-				s.logger.Info("the count leaves out a read VVMDM", slog.Int64("slot", slot), slog.Any("error", err))
-				continue
-			}
-			for _, entry := range entries {
-				if sent[entry.Name] && !slices.Contains(remote[slot], entry.ID) {
-					joined = append(joined, entry.ID)
-				}
-			}
-		}
 		own, err := s.linkImpact(r, slot, action, remote[slot])
-		if err == nil && len(joined) > 0 {
+		if err == nil && len(joined[slot]) > 0 {
 			var all gen.TagImpactResponse
-			all, err = s.linkImpact(r, slot, action, unionIDs(remote[slot], joined))
+			all, err = s.linkImpact(r, slot, action, unionIDs(remote[slot], joined[slot]))
 			own.VideoCount = all.VideoCount
 		}
 		if err != nil {
@@ -181,14 +162,57 @@ func (s *server) addLinkImpact(r *http.Request, action domain.TagImpactAction, i
 	return impact, nil
 }
 
-// impactReachesLinks reports whether action on this node's tag named name is also sent to the links; a deletion
-// leaves a tentative tag alone.
-func (s *server) impactReachesLinks(ctx context.Context, action domain.TagImpactAction, name string) (bool, error) {
-	if action != domain.TagImpactDelete {
-		return true, nil
+// joinedLinkTags are each link's tags that a change by name reaches beside its own of remote: those named in sent,
+// this node's names, or as a tag of remote on any link.
+func (s *server) joinedLinkTags(
+	r *http.Request, slots []int64, remote map[int64][]int64, sent map[string]bool,
+) map[int64][]int64 {
+	entries := make(map[int64][]domain.LinkVocabularyEntry, len(slots))
+	for _, slot := range slots {
+		listed, err := s.peerRequestEntries(r, slot, domain.VocabularyTag)
+		if err != nil {
+			s.logger.Info("the count leaves out a read VVMDM", slog.Int64("slot", slot), slog.Any("error", err))
+			continue
+		}
+		entries[slot] = listed
+		for _, entry := range listed {
+			if slices.Contains(remote[slot], entry.ID) {
+				sent[entry.Name] = true
+			}
+		}
 	}
-	owner, _, err := s.tags.LookupTagName(ctx, name)
-	return !owner.Tentative, err
+	joined := make(map[int64][]int64, len(slots))
+	for slot, listed := range entries {
+		for _, entry := range listed {
+			if sent[entry.Name] && !slices.Contains(remote[slot], entry.ID) {
+				joined[slot] = append(joined[slot], entry.ID)
+			}
+		}
+	}
+	return joined
+}
+
+// sentTagNames are the names of this node's tags of ids that action also sends to the links; a deletion leaves a
+// tentative tag alone.
+func (s *server) sentTagNames(ctx context.Context, action domain.TagImpactAction, ids []int64) (map[string]bool, error) {
+	names, err := s.tags.TagNames(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	sent := make(map[string]bool, len(names))
+	for _, name := range names {
+		if action == domain.TagImpactDelete {
+			owner, _, err := s.tags.LookupTagName(ctx, name)
+			if err != nil {
+				return nil, err
+			}
+			if owner.Tentative {
+				continue
+			}
+		}
+		sent[name] = true
+	}
+	return sent, nil
 }
 
 func (s *server) linkImpact(r *http.Request, slot int64, action domain.TagImpactAction, ids []int64) (gen.TagImpactResponse, error) {

@@ -181,6 +181,43 @@ func TestTagImpactCountsTheLinksVideos(t *testing.T) {
 	}
 }
 
+// A deletion of one link's tag goes to every link by name, so the count covers the other link's videos too.
+func TestTagImpactOfALinksTagCountsTheOtherLinks(t *testing.T) {
+	t.Parallel()
+	nodes := threeNodesWith(t, nil)
+	id := domain.RemoteID(1, tagOn(t, nodes.fa, "共通", "a").ID)
+	tagOn(t, nodes.fc, "ずらし")
+	tagOn(t, nodes.fc, "共通", "a", "b")
+
+	rec := nodes.b.owner(http.MethodPost, "/api/tags/impact", fmt.Sprintf(`{"action":"delete","ids":[%d]}`, id))
+
+	if got, want := decode[gen.TagImpactResponse](t, rec), (gen.TagImpactResponse{TagCount: 1, VideoCount: 3}); got != want {
+		t.Errorf("impact = %+v, want %+v", got, want)
+	}
+}
+
+// Two people of one name on either node may be different people, so neither shows the other node's image.
+func TestSharedNameTakesNoImageOfTheLink(t *testing.T) {
+	t.Parallel()
+	fa, fb, b, _ := mergedNodes(t)
+	for name, count := range map[string]struct{ here, link int }{"手元": {2, 1}, "相手": {1, 2}} {
+		var local int64
+		for range count.here {
+			local = newCredit(t, fb, domain.CreditPerson, name)
+		}
+		for range count.link {
+			storeImage(t, fa, domain.CreditPerson, newCredit(t, fa, domain.CreditPerson, name), 7)
+		}
+		path := fmt.Sprintf("/api/people/%d", local)
+		if page := decode[gen.Person](t, b.owner(http.MethodGet, path, "")); page.ImageRevision != nil {
+			t.Errorf("%s: page revision = %d, want none", name, *page.ImageRevision)
+		}
+		if image := b.owner(http.MethodGet, path+"/image", ""); image.Code != http.StatusNotFound {
+			t.Errorf("%s: image status = %d, want 404", name, image.Code)
+		}
+	}
+}
+
 // An organization here takes a link's organization as its parent by name, created here when missing.
 func TestLocalOrganizationTakesALinksParent(t *testing.T) {
 	t.Parallel()

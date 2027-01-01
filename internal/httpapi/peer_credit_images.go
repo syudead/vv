@@ -9,6 +9,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"time"
 
@@ -175,29 +176,33 @@ func (s *server) fillImage(ctx context.Context, kind domain.CreditKind, source, 
 	}
 }
 
-// linkedImage is the image of the first connected link whose entry of name has one: the entry's remote id and the
-// revision in the offset form, both 0 without one. An entry takes it on the screens while it has none here.
-func (s *server) linkedImage(ctx context.Context, kind domain.CreditKind, name string) (id, revision int64) {
-	if name == "" {
+// linkedImage is the image of the first connected link whose entry of credit's name has one: the entry's remote id
+// and the revision in the offset form, both 0 without one. credit, an entry here, takes it on the screens while it
+// has none. A name several entries share here gets none, and a link where several share it is passed over, since
+// the image may be another person's.
+func (s *server) linkedImage(ctx context.Context, kind domain.CreditKind, credit domain.Credit) (id, revision int64) {
+	slots := s.connectedSlots(ctx)
+	if credit.Name == "" || len(slots) == 0 {
 		return 0, 0
 	}
-	for _, slot := range s.connectedSlots(ctx) {
+	if shared, err := s.sharesCreditName(ctx, kind, credit.ID); err != nil || shared {
+		if err != nil {
+			s.logger.Warn("could not read the names for the links' image", slog.Any("error", err))
+		}
+		return 0, 0
+	}
+	for _, slot := range slots {
 		var answer struct {
 			Items []peerVocabularyItem `json:"items"`
 		}
 		path := vocabularyListPaths[domain.VocabularyKindOf(kind)]
-		if err := s.peerCallContext(ctx, slot, http.MethodGet, path, url.Values{"q": {name}}, nil, &answer); err != nil {
+		if err := s.peerCallContext(ctx, slot, http.MethodGet, path, url.Values{"q": {credit.Name}}, nil, &answer); err != nil {
 			s.logger.Info("the image leaves out a read VVMDM", slog.Int64("slot", slot), slog.Any("error", err))
 			continue
 		}
-		var joined peerVocabularyItem
-		for _, item := range answer.Items {
-			if item.Name == name && (joined.ID == 0 || item.ID < joined.ID) {
-				joined = item
-			}
-		}
-		if joined.ImageRevision != 0 {
-			return domain.RemoteID(slot, joined.ID), domain.RemoteID(slot, joined.ImageRevision)
+		named := slices.DeleteFunc(answer.Items, func(item peerVocabularyItem) bool { return item.Name != credit.Name })
+		if len(named) == 1 && named[0].ImageRevision != 0 {
+			return domain.RemoteID(slot, named[0].ID), domain.RemoteID(slot, named[0].ImageRevision)
 		}
 	}
 	return 0, 0
@@ -205,7 +210,7 @@ func (s *server) linkedImage(ctx context.Context, kind domain.CreditKind, name s
 
 func (s *server) withLinkedImage(ctx context.Context, kind domain.CreditKind, credit domain.Credit) domain.Credit {
 	if credit.ImageRevision == 0 {
-		_, credit.ImageRevision = s.linkedImage(ctx, kind, credit.Name)
+		_, credit.ImageRevision = s.linkedImage(ctx, kind, credit)
 	}
 	return credit
 }
@@ -219,7 +224,7 @@ func (s *server) linkedCreditImage(ctx context.Context, kind domain.CreditKind, 
 	if err != nil {
 		return domain.PersonImage{}, err
 	}
-	source, revision := s.linkedImage(ctx, kind, credit.Name)
+	source, revision := s.linkedImage(ctx, kind, credit)
 	if source == 0 {
 		return domain.PersonImage{}, domain.ErrPersonImageNotFound
 	}
