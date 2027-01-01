@@ -34,7 +34,7 @@ func (s *server) SetVideoWorkInfo(w http.ResponseWriter, r *http.Request, id gen
 		s.invalidRequest(w, "The body must be a JSON object.")
 		return
 	}
-	info, ok := s.readWorkInfoInput(w, *body, raw)
+	info, ok := s.readWorkInfoInput(w, r, *body, raw)
 	if !ok || !s.workInfoConfigured(w) {
 		return
 	}
@@ -80,7 +80,7 @@ func (s *server) SetVideoDetails(w http.ResponseWriter, r *http.Request, id gen.
 		s.invalidBody(w, err, "Cannot parse the JSON body.")
 		return
 	}
-	info, ok := s.readWorkInfoInput(w, *body.WorkInfo, fields.WorkInfo)
+	info, ok := s.readWorkInfoInput(w, r, *body.WorkInfo, fields.WorkInfo)
 	if !ok || !s.workInfoConfigured(w) {
 		return
 	}
@@ -148,23 +148,37 @@ func (s *server) workInfoConfigured(w http.ResponseWriter) bool {
 }
 
 // Check required nested fields before decoding: missing dates must not silently clear values. Omitted or null lists clear them; enum values are validated.
-func (s *server) readWorkInfoInput(w http.ResponseWriter, input gen.WorkInfoInput, raw json.RawMessage) (domain.WorkInfo, bool) {
-	info, message, ok := workInfoFromInput(input, raw)
-	if !ok {
+// A link's person or organization becomes this node's by name, created here when missing, as in a bulk edit.
+func (s *server) readWorkInfoInput(
+	w http.ResponseWriter, r *http.Request, input gen.WorkInfoInput, raw json.RawMessage,
+) (domain.WorkInfo, bool) {
+	if message, ok := workInfoInputValid(input, raw); !ok {
 		s.invalidRequest(w, message)
+		return domain.WorkInfo{}, false
 	}
-	return info, ok
+	if err := translateWorkInfoCredits(&input, s.localEditVocabulary(r, s.linkEntryCache(r))); err != nil {
+		s.writeSplitEditError(w, err)
+		return domain.WorkInfo{}, false
+	}
+	return workInfoOf(input), true
 }
 
 // Share body parsing with the REST API.
 func workInfoFromInput(input gen.WorkInfoInput, raw json.RawMessage) (domain.WorkInfo, string, bool) {
-	message, ok := workInfoInputRequiredPresent(raw)
-	if ok {
-		message, ok = workInfoInputEnumsValid(input)
-	}
-	if !ok {
+	if message, ok := workInfoInputValid(input, raw); !ok {
 		return domain.WorkInfo{}, message, false
 	}
+	return workInfoOf(input), "", true
+}
+
+func workInfoInputValid(input gen.WorkInfoInput, raw json.RawMessage) (string, bool) {
+	if message, ok := workInfoInputRequiredPresent(raw); !ok {
+		return message, false
+	}
+	return workInfoInputEnumsValid(input)
+}
+
+func workInfoOf(input gen.WorkInfoInput) domain.WorkInfo {
 	info := domain.WorkInfo{Code: valueOrZero(input.Code), Description: valueOrZero(input.Description)}
 	for _, date := range valueOrZero(input.Dates) {
 		info.Dates = append(info.Dates, domain.WorkDate{Kind: domain.DateKind(date.Kind), Date: date.Date})
@@ -181,7 +195,7 @@ func workInfoFromInput(input gen.WorkInfoInput, raw json.RawMessage) (domain.Wor
 	}
 	info.URLs = valueOrZero(input.Urls)
 	info.ExternalIDs = fromAPIExternalIDs(input.ExternalIds)
-	return info, "", true
+	return info
 }
 
 func workInfoInputEnumsValid(input gen.WorkInfoInput) (string, bool) {

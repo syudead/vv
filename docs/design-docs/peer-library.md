@@ -466,7 +466,10 @@ A single edit of a remote video is forwarded by its id. Its details editor
 sends a person or organization new to the screen as `{"name": ...}` instead
 of creating it here first, and the forwarding finds or creates it on the peer
 by that name, so this node gains no row; a local video's save refuses a credit
-by name with `400`.
+by name with `400`. A local video's save that names a link's person or
+organization, which the editor's picker offers, follows the rule of a
+selection: the entry goes to this node by name and is created here with its
+image when missing.
 
 ## The external API reaches a link's videos
 

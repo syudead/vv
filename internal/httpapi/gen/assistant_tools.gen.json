@@ -8374,7 +8374,7 @@
       "method": "PUT",
       "path": "/api/videos/{id}/details",
       "summary": "Save display name and work information atomically",
-      "description": "Owner-only. Applies display-name and work-info endpoint rules in one transaction, writing neither if either fails. Validates displayName first, then WorkInfo field order, returning only the first error. Error `field` is displayName or a location within workInfo. Returns the same Video shape as GET details. For a virtual video displayName sets its title: contentVersion is required, an empty displayName returns 400 invalid_title, a deleted or merged video returns 404 video_not_found and another contentVersion returns 409 content_changed. For the peer's video a person or organization may be given by name, which the peer creates when it lacks it.",
+      "description": "Owner-only. Applies display-name and work-info endpoint rules in one transaction, writing neither if either fails. Validates displayName first, then WorkInfo field order, returning only the first error. Error `field` is displayName or a location within workInfo. Returns the same Video shape as GET details. For a virtual video displayName sets its title: contentVersion is required, an empty displayName returns 400 invalid_title, a deleted or merged video returns 404 video_not_found and another contentVersion returns 409 content_changed. For the peer's video a person or organization may be given by name, which the peer creates when it lacks it. For this node's video a peer's person or organization (an id at or above 2^40) is saved as this node's of the same name, created here with its image when missing; a provisional one returns 400 invalid_request with provisional_person_remote at its field, and a peer that does not answer 503 peer_unreachable.",
       "owner": true,
       "response": "json",
       "pathParams": [
@@ -8702,7 +8702,7 @@
       "method": "PUT",
       "path": "/api/videos/{id}/work-info",
       "summary": "Replace video work information",
-      "description": "Owner-only. Replaces saved work information; omitted, null or trimmed-empty fields clear their values, and `{}` clears all. People and organizations are referenced by ID. Returns the first invalid field with `field` and writes nothing. Returns Video with updated workInfo, omitted when empty. After a change commits, emits a video event for every video sharing the same user-data key.",
+      "description": "Owner-only. Replaces saved work information; omitted, null or trimmed-empty fields clear their values, and `{}` clears all. People and organizations are referenced by ID. A peer's person or organization follows the rule of setVideoDetails. Returns the first invalid field with `field` and writes nothing. Returns Video with updated workInfo, omitted when empty. After a change commits, emits a video event for every video sharing the same user-data key.",
       "owner": true,
       "response": "json",
       "pathParams": [
