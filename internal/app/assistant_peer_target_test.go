@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -123,5 +124,27 @@ func TestUnreadListingProposesNothing(t *testing.T) {
 				t.Fatalf("turn = %+v, plans = %+v; want no step", turn, f.store.plans)
 			}
 		})
+	}
+}
+
+// A folder lists a group's members by id alone: all are targets, and only the titles the proposal shows are read.
+func TestPeerSmartFolderTargetIncludesItsGroupsMembers(t *testing.T) {
+	f := newListedPeerFixture(t, calls(toolCall("updateVideoTags__add", fmt.Sprintf(addLiveTag, `{"kind":"current"}`))), text("提案しました。"))
+	var members, want []string
+	for i := range int64(assistantCardVideos + 2) {
+		id := domain.RemoteID(1, 100+i)
+		members = append(members, strconv.FormatInt(id, 10))
+		want = append(want, domain.AssistantRemoteVideoKey(id))
+	}
+	f.runner.bodies["getSmartFolder"] = `{"items":[{"kind":"group","group":{"id":9,"name":"Group","videoIds":[` +
+		strings.Join(members, ",") + `]}}]}`
+
+	f.runIn(t, 0, "付けて", domain.AssistantTurnContext{Route: domain.AssistantRouteSmartFolder, RouteID: domain.RemoteID(1, 3)})
+
+	if len(f.store.plans) != 1 || !slices.Equal(f.store.plans[0].Targets.VideoKeys, want) {
+		t.Fatalf("plans = %+v; want every member", f.store.plans)
+	}
+	if got := f.store.plans[0].Targets.Labels[0].Name; got != "Peer clip" || f.readCount("getVideo") != assistantCardVideos {
+		t.Errorf("first label = %q after %d reads; want the member's title and %d reads", got, f.readCount("getVideo"), assistantCardVideos)
 	}
 }

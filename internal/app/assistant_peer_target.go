@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"slices"
 
 	"github.com/syudead/vv/internal/domain"
 )
@@ -20,7 +19,7 @@ type peerListing struct {
 	NextCursor string           `json:"nextCursor"`
 }
 
-// peerListedItem is a video of listVideos, or a smart folder's item holding one.
+// peerListedItem is a video of listVideos, or a smart folder's item holding a video or a group.
 type peerListedItem struct {
 	ID    int64  `json:"id"`
 	Title string `json:"title"`
@@ -28,6 +27,18 @@ type peerListedItem struct {
 		ID    int64  `json:"id"`
 		Title string `json:"title"`
 	} `json:"video"`
+	// Group stands for all its members, as this node's folders expand a listed group.
+	Group *struct {
+		Name     string  `json:"name"`
+		VideoIDs []int64 `json:"videoIds"`
+	} `json:"group"`
+}
+
+// peerTitle names a peer's video a listing holds. A group lists its members without their titles, so they carry the
+// group's name.
+type peerTitle struct {
+	name    string
+	ofGroup bool
 }
 
 func (d *planDraft) readsPeerVideos() bool { return d.t.runner != nil && d.row.RemoteVideos() }
@@ -102,24 +113,18 @@ func (d *planDraft) readListing(ctx context.Context, operation string, args map[
 	return page, true, nil
 }
 
-// addListed adds the page's videos ids lacks, keeping the titles of the peers'.
+// addListed adds the page's videos ids lacks, keeping the titles of the peers'. listVideos adds the peers' alone, as
+// ids already has this node's.
 func (d *planDraft) addListed(ids []int64, page peerListing) []int64 {
 	if d.peerTitles == nil {
-		d.peerTitles = map[int64]string{}
+		d.peerTitles = map[int64]peerTitle{}
 	}
 	known := make(map[int64]bool, len(ids))
 	for _, id := range ids {
 		known[id] = true
 	}
-	for _, item := range page.Items {
-		id, title := item.ID, item.Title
-		if item.Video != nil {
-			id, title = item.Video.ID, item.Video.Title
-		}
-		if !domain.IsRemoteID(id) && item.Video == nil {
-			continue
-		}
-		if domain.IsRemoteID(id) {
+	add := func(id int64, title peerTitle) {
+		if held, ok := d.peerTitles[id]; domain.IsRemoteID(id) && (!ok || held.ofGroup) {
 			d.peerTitles[id] = title
 		}
 		if !known[id] {
@@ -127,17 +132,31 @@ func (d *planDraft) addListed(ids []int64, page peerListing) []int64 {
 			ids = append(ids, id)
 		}
 	}
+	for _, item := range page.Items {
+		switch {
+		case item.Video != nil:
+			add(item.Video.ID, peerTitle{name: item.Video.Title})
+		case item.Group != nil:
+			for _, id := range item.Group.VideoIDs {
+				add(id, peerTitle{name: item.Group.Name, ofGroup: true})
+			}
+		case domain.IsRemoteID(item.ID):
+			add(item.ID, peerTitle{name: item.Title})
+		}
+	}
 	return ids
 }
 
-// listedVideos are the peers' videos of ids a listing already named, and the ids left to read.
+// listedVideos are the peers' videos of ids a listing already named, and the ids left to read. A group's member is
+// read only among the first, whose titles the proposal shows.
 func (d *planDraft) listedVideos(ids []int64) (listed []domain.Video, unread []int64) {
-	unread = slices.Clone(ids)
-	return listed, slices.DeleteFunc(unread, func(id int64) bool {
+	for i, id := range ids {
 		title, ok := d.peerTitles[id]
-		if ok {
-			listed = append(listed, domain.Video{ID: id, UserKey: domain.AssistantRemoteVideoKey(id), Title: title})
+		if !ok || (title.ofGroup && i < assistantCardVideos) {
+			unread = append(unread, id)
+			continue
 		}
-		return ok
-	})
+		listed = append(listed, domain.Video{ID: id, UserKey: domain.AssistantRemoteVideoKey(id), Title: title.name})
+	}
+	return listed, unread
 }

@@ -21,7 +21,7 @@ type planDraft struct {
 	groupIDs  []int64
 	folderIDs []int64
 	// peerTitles are the titles of the peers' videos a listing named, so they are not read again one by one.
-	peerTitles map[int64]string
+	peerTitles map[int64]peerTitle
 }
 
 func (d *planDraft) body(field string, value any) {
