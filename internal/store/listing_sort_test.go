@@ -15,7 +15,7 @@ import (
 
 var allSorts = []domain.VideoSort{
 	domain.SortAddedAsc, domain.SortAddedDesc, domain.SortModifiedAsc, domain.SortModifiedDesc,
-	domain.SortCreatedAsc, domain.SortCreatedDesc,
+	domain.SortCreatedAsc, domain.SortCreatedDesc, domain.SortEditedAsc, domain.SortEditedDesc,
 	domain.SortTitleAsc, domain.SortTitleDesc, domain.SortDurationAsc, domain.SortDurationDesc,
 	domain.SortSizeAsc, domain.SortSizeDesc, domain.SortPlayedAsc, domain.SortPlayedDesc,
 	domain.SortFavoritedAsc, domain.SortFavoritedDesc, domain.SortRandom,
@@ -32,18 +32,20 @@ type sortRow struct {
 	created  *int64 // Creation time in minutes; nil falls back to modification time.
 	// Nil means not favorited.
 	favorited *int64
+	// Edit time in minutes; nil falls back to added time.
+	edited *int64
 }
 
 func ptr(v int64) *int64 { return &v }
 
 var sortRows = []sortRow{
-	{"10話", 3, 5, 300, nil, nil, ptr(1), ptr(20)},
-	{"2話", 1, 2, 100, ptr(5000), ptr(100), nil, nil},
-	{"b", 5, 2, 300, ptr(3000), nil, ptr(4), ptr(10)},
-	{"A", 2, 9, 200, nil, ptr(300), ptr(2), nil},
-	{"1話", 4, 1, 500, ptr(5000), ptr(200), nil, ptr(20)},
-	{"2話", 3, 7, 100, ptr(1000), ptr(100), ptr(0), ptr(5)},
-	{"ア", 0, 5, 400, nil, nil, ptr(4), nil},
+	{"10話", 3, 5, 300, nil, nil, ptr(1), ptr(20), nil},
+	{"2話", 1, 2, 100, ptr(5000), ptr(100), nil, nil, ptr(8)},
+	{"b", 5, 2, 300, ptr(3000), nil, ptr(4), ptr(10), nil},
+	{"A", 2, 9, 200, nil, ptr(300), ptr(2), nil, ptr(3)},
+	{"1話", 4, 1, 500, ptr(5000), ptr(200), nil, ptr(20), nil},
+	{"2話", 3, 7, 100, ptr(1000), ptr(100), ptr(0), ptr(5), ptr(9)},
+	{"ア", 0, 5, 400, nil, nil, ptr(4), nil, nil},
 }
 
 func sortFixture(t *testing.T) (*DB, []int64) {
@@ -85,6 +87,10 @@ func sortFixture(t *testing.T) (*DB, []int64) {
 				t.Fatal(err)
 			}
 		}
+		if row.edited != nil {
+			at := fixedTime.Add(time.Duration(*row.edited) * time.Minute).Unix()
+			execSQL(t, db, `insert into video_edits (content_key, edited_at) values (?, ?)`, key, at)
+		}
 	}
 	return db, ids
 }
@@ -115,6 +121,11 @@ func expectedOrder(sort domain.VideoSort, seed int64, ids []int64) []int64 {
 			e.num = int64(row.mtime)
 			if row.created != nil {
 				e.num = *row.created
+			}
+		case domain.SortEditedAsc, domain.SortEditedDesc:
+			e.num = int64(row.added)
+			if row.edited != nil {
+				e.num = *row.edited
 			}
 		case domain.SortTitleAsc, domain.SortTitleDesc:
 			e.text = domain.NaturalSortKey(row.title)

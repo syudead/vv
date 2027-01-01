@@ -17,7 +17,8 @@ func storedGroupListSQL(roots string, audience domain.Audience) groupListSQL {
 			select video_id from gm where group_id not in (select group_id from whole)`,
 		values: `mv as (select v.* from group_values v join whole on whole.group_id = v.group_id where v.audience = ` + a + `)`,
 		items: `select g.id, g.id * 2 + 1, null, null,
-			mv.added_at, mv.mtime, mv.created_at, g.title_key, mv.duration_ms, mv.size_bytes, mv.played_at, ` + groupFavoritedAtExpr("g") + `
+			mv.added_at, mv.mtime, mv.created_at, g.title_key, mv.duration_ms, mv.size_bytes, mv.played_at, ` + groupFavoritedAtExpr("g") + `,
+			mv.edited_at
 			from mv join groups g on g.id = mv.group_id`,
 	}
 }

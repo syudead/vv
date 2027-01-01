@@ -49,7 +49,8 @@ var settingsPages = []string{
 
 var videoSorts = []domain.VideoSort{
 	domain.SortAddedAsc, domain.SortAddedDesc, domain.SortModifiedAsc, domain.SortModifiedDesc,
-	domain.SortCreatedAsc, domain.SortCreatedDesc, domain.SortTitleAsc, domain.SortTitleDesc,
+	domain.SortCreatedAsc, domain.SortCreatedDesc, domain.SortEditedAsc, domain.SortEditedDesc,
+	domain.SortTitleAsc, domain.SortTitleDesc,
 	domain.SortDurationAsc, domain.SortDurationDesc, domain.SortSizeAsc, domain.SortSizeDesc,
 	domain.SortPlayedAsc, domain.SortPlayedDesc, domain.SortFavoritedAsc, domain.SortFavoritedDesc, domain.SortRandom,
 }

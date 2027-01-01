@@ -133,6 +133,7 @@ func TestVirtualVideoSortPositions(t *testing.T) {
 		domain.SortAddedAsc: between, domain.SortAddedDesc: reversed,
 		domain.SortModifiedAsc: between, domain.SortModifiedDesc: reversed,
 		domain.SortCreatedAsc: between, domain.SortCreatedDesc: reversed,
+		domain.SortEditedAsc: between, domain.SortEditedDesc: reversed,
 		domain.SortTitleAsc: between, domain.SortTitleDesc: reversed,
 		domain.SortDurationAsc: last, domain.SortDurationDesc: lastDesc,
 		domain.SortSizeAsc: last, domain.SortSizeDesc: lastDesc,

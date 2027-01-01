@@ -220,7 +220,7 @@ func libraryItemsCTE(spec listSpec) (string, []any) {
 			videos.added_at as added_at, ` + locationMTimeExpr("loc") + ` as mtime, ` + locationCreatedAtExpr("loc") + ` as created_at,
 			` + locationTitleKeyExpr("loc") + ` as title_key,
 			videos.duration_ms as duration_ms, loc.size_bytes as size_bytes, p.updated_at as played_at,
-			fav.favorited_at as favorited_at
+			fav.favorited_at as favorited_at, ` + editedAtExpr("videos") + ` as edited_at
 		from matched join videos on videos.id = matched.video_id` +
 		chosenLocationJoin("matched.path", "videos") + progressJoin("videos") + `
 		left join video_favorites fav on fav.content_key = ` + userKeyExpr("videos") + ` and videos.content_key <> ''
@@ -235,6 +235,7 @@ var itemOrderValues = map[domain.VideoSort]string{
 	domain.SortAddedAsc: `added_at`, domain.SortAddedDesc: `added_at`,
 	domain.SortModifiedAsc: `mtime`, domain.SortModifiedDesc: `mtime`,
 	domain.SortCreatedAsc: `created_at`, domain.SortCreatedDesc: `created_at`,
+	domain.SortEditedAsc: `edited_at`, domain.SortEditedDesc: `edited_at`,
 	domain.SortTitleAsc: `title_key`, domain.SortTitleDesc: `title_key`,
 	domain.SortDurationAsc: `duration_ms`, domain.SortDurationDesc: `duration_ms`,
 	domain.SortSizeAsc: `size_bytes`, domain.SortSizeDesc: `size_bytes`,
@@ -500,12 +501,13 @@ func libraryGroupSQL(spec listSpec, roots, progress string) groupListSQL {
 		values: `mv as (
 		select hits.group_id, hits.video_id, v.added_at, v.duration_ms,
 			rl.mtime as mtime, ` + fileCreatedAtExpr("rl") + ` as created_at, rl.size_bytes as size_bytes,
-			p.updated_at as played_at
+			p.updated_at as played_at, ` + editedAtExpr("v") + ` as edited_at
 		from hits join videos v on v.id = hits.video_id` + representativeLocationJoin("hits", audience) + progress + `
 		where hits.n > 0 and hits.n = hits.total)`,
 		items: `select g.id, g.id * 2 + 1, null, null,
 			max(mv.added_at), max(mv.mtime), max(mv.created_at), g.title_key,
-			sum(mv.duration_ms), sum(mv.size_bytes), max(mv.played_at), ` + groupFavoritedAtExpr("g") + `
+			sum(mv.duration_ms), sum(mv.size_bytes), max(mv.played_at), ` + groupFavoritedAtExpr("g") + `,
+			max(mv.edited_at)
 		from mv join groups g on g.id = mv.group_id
 		group by g.id`,
 	}

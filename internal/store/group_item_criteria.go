@@ -37,7 +37,7 @@ func groupItemCollections(audience domain.Audience, id int64) groupCollections {
 		ctes: groupDescendantsCTE(roots, audience) + `,
  xgm(group_id, video_id, position) as materialized (select root_id, video_id, sort_key from gdesc),
  xgv(group_id, audience, video_count, added_at, mtime, created_at, played_at, duration_ms, size_bytes, watched, started,
-  open_video_id) as materialized (` + groupValuesSelect(`xgm`, roots, audience) + `), `,
+  open_video_id, edited_at) as materialized (` + groupValuesSelect(`xgm`, roots, audience) + `), `,
 		members: `xgm`,
 		values:  `xgv`,
 	}
@@ -66,7 +66,8 @@ func groupItemCriteriaSQL(audience domain.Audience, id int64, query domain.Video
  items as (
   select e.*, v.added_at, ` + locationMTimeExpr("loc") + ` as mtime, ` + locationCreatedAtExpr("loc") + ` as created_at, ` +
 		locationTitleKeyExpr("loc") + ` as title_key,
-   v.duration_ms, loc.size_bytes, p.updated_at as played_at, fav.favorited_at
+   v.duration_ms, loc.size_bytes, p.updated_at as played_at, fav.favorited_at,
+   ` + editedAtExpr("v") + ` as edited_at
   from entries e join videos v on v.id = e.video_id
   join chosen on chosen.video_id = v.id` + chosenLocationJoin("chosen.path", "v") + `
   left join playback_progress p on p.content_key = ` + userKeyExpr("v") + ` and v.content_key <> ''
@@ -74,7 +75,7 @@ func groupItemCriteriaSQL(audience domain.Audience, id int64, query domain.Video
   where e.video_id in (select id from matched)
   union all
   select e.*, gv.added_at, gv.mtime, gv.created_at, g.title_key, gv.duration_ms, gv.size_bytes, gv.played_at,
-   ` + groupFavoritedAtExpr("g") + `
+   ` + groupFavoritedAtExpr("g") + `, gv.edited_at
   from entries e join groups g on g.id = e.child_id
   join ` + collections.values + ` gv on gv.group_id = g.id
   where exists (select 1 from ` + collections.members + ` gm where gm.group_id = e.child_id and gm.video_id in (select id from matched)))`

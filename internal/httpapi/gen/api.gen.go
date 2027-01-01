@@ -2714,6 +2714,8 @@ const (
 	VideoSortCreatedDesc   VideoSort = "createdDesc"
 	VideoSortDurationAsc   VideoSort = "durationAsc"
 	VideoSortDurationDesc  VideoSort = "durationDesc"
+	VideoSortEditedAsc     VideoSort = "editedAsc"
+	VideoSortEditedDesc    VideoSort = "editedDesc"
 	VideoSortFavoritedAsc  VideoSort = "favoritedAsc"
 	VideoSortFavoritedDesc VideoSort = "favoritedDesc"
 	VideoSortModifiedAsc   VideoSort = "modifiedAsc"
@@ -2741,6 +2743,10 @@ func (e VideoSort) Valid() bool {
 	case VideoSortDurationAsc:
 		return true
 	case VideoSortDurationDesc:
+		return true
+	case VideoSortEditedAsc:
+		return true
+	case VideoSortEditedDesc:
 		return true
 	case VideoSortFavoritedAsc:
 		return true
@@ -3461,7 +3467,7 @@ type AssistantCriteria struct {
 	// Rule Smart-folder filters with the same meanings as library filters. All properties are optional; omission disables that filter and {} matches every video. Null is invalid, not omission.
 	Rule SmartRule `json:"rule"`
 
-	// Sort Asc/Desc select direction. added uses added time; modified uses displayed-location mtime; created uses its birth time or mtime fallback; title uses its natural title; duration uses video length; size uses its file size; played uses last playback; favorited uses favorite time (the group's for group items); random derives order from seed and video ID. Missing duration/playback/favorite values sort last in either direction; ties use ID. See docs/design-docs/catalog-organization.md.
+	// Sort Asc/Desc select direction. added uses added time; modified uses displayed-location mtime; created uses its birth time or mtime fallback; edited uses the last edit recorded in vv (updatedAt), or added time without one, and a group's latest member edit; title uses its natural title; duration uses video length; size uses its file size; played uses last playback; favorited uses favorite time (the group's for group items); random derives order from seed and video ID. Missing duration/playback/favorite values sort last in either direction; ties use ID. See docs/design-docs/catalog-organization.md.
 	Sort *VideoSort `json:"sort,omitempty"`
 }
 
@@ -3832,7 +3838,7 @@ type AssistantTurnContext struct {
 	// SelectedVideoIds The list selection; over 20,000 returns 400 too_many_videos.
 	SelectedVideoIds *[]int64 `json:"selectedVideoIds,omitempty"`
 
-	// Sort Asc/Desc select direction. added uses added time; modified uses displayed-location mtime; created uses its birth time or mtime fallback; title uses its natural title; duration uses video length; size uses its file size; played uses last playback; favorited uses favorite time (the group's for group items); random derives order from seed and video ID. Missing duration/playback/favorite values sort last in either direction; ties use ID. See docs/design-docs/catalog-organization.md.
+	// Sort Asc/Desc select direction. added uses added time; modified uses displayed-location mtime; created uses its birth time or mtime fallback; edited uses the last edit recorded in vv (updatedAt), or added time without one, and a group's latest member edit; title uses its natural title; duration uses video length; size uses its file size; played uses last playback; favorited uses favorite time (the group's for group items); random derives order from seed and video ID. Missing duration/playback/favorite values sort last in either direction; ties use ID. See docs/design-docs/catalog-organization.md.
 	Sort *VideoSort `json:"sort,omitempty"`
 }
 
@@ -5606,7 +5612,7 @@ type PeerSmartRule struct {
 	// Names getSmartFolder only, with sort: the entities of this folder's own rule with their names; a missing one is left out.
 	Names *[]SmartRuleRefName `json:"names,omitempty"`
 
-	// Sort Asc/Desc select direction. added uses added time; modified uses displayed-location mtime; created uses its birth time or mtime fallback; title uses its natural title; duration uses video length; size uses its file size; played uses last playback; favorited uses favorite time (the group's for group items); random derives order from seed and video ID. Missing duration/playback/favorite values sort last in either direction; ties use ID. See docs/design-docs/catalog-organization.md.
+	// Sort Asc/Desc select direction. added uses added time; modified uses displayed-location mtime; created uses its birth time or mtime fallback; edited uses the last edit recorded in vv (updatedAt), or added time without one, and a group's latest member edit; title uses its natural title; duration uses video length; size uses its file size; played uses last playback; favorited uses favorite time (the group's for group items); random derives order from seed and video ID. Missing duration/playback/favorite values sort last in either direction; ties use ID. See docs/design-docs/catalog-organization.md.
 	Sort *VideoSort `json:"sort,omitempty"`
 }
 
@@ -6278,7 +6284,7 @@ type SmartFolderChange struct {
 	// Rule Smart-folder filters with the same meanings as library filters. All properties are optional; omission disables that filter and {} matches every video. Null is invalid, not omission.
 	Rule *SmartRule `json:"rule,omitempty"`
 
-	// Sort Asc/Desc select direction. added uses added time; modified uses displayed-location mtime; created uses its birth time or mtime fallback; title uses its natural title; duration uses video length; size uses its file size; played uses last playback; favorited uses favorite time (the group's for group items); random derives order from seed and video ID. Missing duration/playback/favorite values sort last in either direction; ties use ID. See docs/design-docs/catalog-organization.md.
+	// Sort Asc/Desc select direction. added uses added time; modified uses displayed-location mtime; created uses its birth time or mtime fallback; edited uses the last edit recorded in vv (updatedAt), or added time without one, and a group's latest member edit; title uses its natural title; duration uses video length; size uses its file size; played uses last playback; favorited uses favorite time (the group's for group items); random derives order from seed and video ID. Missing duration/playback/favorite values sort last in either direction; ties use ID. See docs/design-docs/catalog-organization.md.
 	Sort *VideoSort `json:"sort,omitempty"`
 }
 
@@ -6313,7 +6319,7 @@ type SmartFolderCreate struct {
 	// Rule Smart-folder filters with the same meanings as library filters. All properties are optional; omission disables that filter and {} matches every video. Null is invalid, not omission.
 	Rule SmartRule `json:"rule"`
 
-	// Sort Asc/Desc select direction. added uses added time; modified uses displayed-location mtime; created uses its birth time or mtime fallback; title uses its natural title; duration uses video length; size uses its file size; played uses last playback; favorited uses favorite time (the group's for group items); random derives order from seed and video ID. Missing duration/playback/favorite values sort last in either direction; ties use ID. See docs/design-docs/catalog-organization.md.
+	// Sort Asc/Desc select direction. added uses added time; modified uses displayed-location mtime; created uses its birth time or mtime fallback; edited uses the last edit recorded in vv (updatedAt), or added time without one, and a group's latest member edit; title uses its natural title; duration uses video length; size uses its file size; played uses last playback; favorited uses favorite time (the group's for group items); random derives order from seed and video ID. Missing duration/playback/favorite values sort last in either direction; ties use ID. See docs/design-docs/catalog-organization.md.
 	Sort *VideoSort `json:"sort,omitempty"`
 }
 
@@ -6379,7 +6385,7 @@ type SmartFolderSettings struct {
 	// Rule Smart-folder filters with the same meanings as library filters. All properties are optional; omission disables that filter and {} matches every video. Null is invalid, not omission.
 	Rule SmartRule `json:"rule"`
 
-	// Sort Asc/Desc select direction. added uses added time; modified uses displayed-location mtime; created uses its birth time or mtime fallback; title uses its natural title; duration uses video length; size uses its file size; played uses last playback; favorited uses favorite time (the group's for group items); random derives order from seed and video ID. Missing duration/playback/favorite values sort last in either direction; ties use ID. See docs/design-docs/catalog-organization.md.
+	// Sort Asc/Desc select direction. added uses added time; modified uses displayed-location mtime; created uses its birth time or mtime fallback; edited uses the last edit recorded in vv (updatedAt), or added time without one, and a group's latest member edit; title uses its natural title; duration uses video length; size uses its file size; played uses last playback; favorited uses favorite time (the group's for group items); random derives order from seed and video ID. Missing duration/playback/favorite values sort last in either direction; ties use ID. See docs/design-docs/catalog-organization.md.
 	Sort VideoSort `json:"sort"`
 }
 
@@ -7297,7 +7303,7 @@ type VideoSmartFolderRef struct {
 	Position int `json:"position"`
 }
 
-// VideoSort Asc/Desc select direction. added uses added time; modified uses displayed-location mtime; created uses its birth time or mtime fallback; title uses its natural title; duration uses video length; size uses its file size; played uses last playback; favorited uses favorite time (the group's for group items); random derives order from seed and video ID. Missing duration/playback/favorite values sort last in either direction; ties use ID. See docs/design-docs/catalog-organization.md.
+// VideoSort Asc/Desc select direction. added uses added time; modified uses displayed-location mtime; created uses its birth time or mtime fallback; edited uses the last edit recorded in vv (updatedAt), or added time without one, and a group's latest member edit; title uses its natural title; duration uses video length; size uses its file size; played uses last playback; favorited uses favorite time (the group's for group items); random derives order from seed and video ID. Missing duration/playback/favorite values sort last in either direction; ties use ID. See docs/design-docs/catalog-organization.md.
 type VideoSort string
 
 // VideoTag One assigned tag with provenance; name is always the original name. Coalesce manual and folder-derived assignment into one entry with both flags true.

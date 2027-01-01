@@ -11,7 +11,7 @@ func TestVideoSortValid(t *testing.T) {
 		SortAddedAsc, SortAddedDesc, SortModifiedAsc, SortModifiedDesc,
 		SortTitleAsc, SortTitleDesc, SortDurationAsc, SortDurationDesc,
 		SortSizeAsc, SortSizeDesc, SortPlayedAsc, SortPlayedDesc, SortRandom,
-		SortCreatedAsc, SortCreatedDesc, SortFavoritedAsc, SortFavoritedDesc,
+		SortCreatedAsc, SortCreatedDesc, SortEditedAsc, SortEditedDesc, SortFavoritedAsc, SortFavoritedDesc,
 	} {
 		if !sort.Valid() {
 			t.Errorf("%q が無効になった", sort)
