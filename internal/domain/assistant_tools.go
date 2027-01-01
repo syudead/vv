@@ -291,6 +291,8 @@ func (e *AssistantExcludedError) Unwrap() error { return ErrAssistantNotReadTool
 type AssistantRead struct {
 	Operation string
 	Arguments json.RawMessage
+	// WholeList fails a merged list a link dropped out of while it was read, which the screens show without its items.
+	WholeList bool
 }
 
 // AssistantReadResult is what a read tool answers the model: the handler's JSON with URL credentials masked, or

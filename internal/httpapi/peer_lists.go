@@ -106,10 +106,17 @@ func linkAnswers[T any](s *server, r *http.Request, path string, query url.Value
 	return answers
 }
 
+// linkFailure tells the caller of a merged list, through the request's context, that the list left out a link that
+// failed.
+type linkFailure struct{ happened bool }
+
+type linkFailureKey struct{}
+
 // readLinkParts reads the part of every link a merged listing holds, concurrently, after that link's side of
 // cursor. A skipped link is not asked, a link that fails is skipped for the rest of the listing, and a done link's
-// items are left out after read gave its total. Each part's side carries its slot.
-func readLinkParts[T any](s *server, what string, cursor domain.MergedCursor,
+// items are left out after read gave its total. Each part's side carries its slot. ctx's linkFailure learns of a
+// link that fails.
+func readLinkParts[T any](ctx context.Context, s *server, what string, cursor domain.MergedCursor,
 	read func(slot int64, side domain.SideCursor) (listPart[T], error),
 ) ([]listPart[T], domain.MergedCursor) {
 	var asked []int64
@@ -127,6 +134,9 @@ func readLinkParts[T any](s *server, what string, cursor domain.MergedCursor,
 			s.logger.Info("the merged list leaves out a linked VVMDM", slog.String("path", what), slog.Int64("slot", slot),
 				slog.Any("error", errs[i]))
 			part, cursor = listPart[T]{}, cursor.Skip(slot)
+			if failure, ok := ctx.Value(linkFailureKey{}).(*linkFailure); ok {
+				failure.happened = true
+			}
 		}
 		if cursor.Side(slot).Done {
 			part.side = domain.MergeSide[T]{}
@@ -378,7 +388,7 @@ func readMerged[T any](s *server, r *http.Request, q domain.VideoQuery, read mer
 		defer close(localDone)
 		local, localErr = readLocalPart(read, filters, localSide, limit)
 	}()
-	parts, cursor := readLinkParts(s, read.path, cursor, func(slot int64, side domain.SideCursor) (listPart[T], error) {
+	parts, cursor := readLinkParts(r.Context(), s, read.path, cursor, func(slot int64, side domain.SideCursor) (listPart[T], error) {
 		if filters.linkEmpty(slot) {
 			return listPart[T]{}, nil
 		}

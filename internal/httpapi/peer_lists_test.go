@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -369,5 +370,49 @@ func TestMergedListSortsAndFiltersByEachNodesWatchValues(t *testing.T) {
 	got, totals := pageVideos(t, fa, fb, owner, "/api/videos", url.Values{"sort": {"playedDesc"}, "favorite": {"true"}})
 	if want := []string{"a:a", "a:b", "b:c", "b:b"}; !slices.Equal(got, want) || totals[0] != 4 {
 		t.Errorf("favorites by playedDesc = %v, totals %v, want %v of 4", got, totals, want)
+	}
+}
+
+// A target takes the list whole, so the runner refuses the page a link dropped out of; any other read takes the
+// rest, as the screens do.
+func TestActionRunnerRefusesAWholeListALinkDroppedOutOf(t *testing.T) {
+	_, _, _, b, stopA := mergedNodesWith(t, func(db *store.DB, opts *Options) { opts.SmartFolders = db.SmartFolders() })
+	folder := createSmartFolder(t, b, `{"name":"全部","rule":{"favorite":false,"minDurationMs":0}}`)
+	runner := &ActionRunner{api: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.AddCookie(b.cookie)
+		b.env.handler.ServeHTTP(w, r)
+	})}
+	lists := map[string]map[string]any{"listVideos": {"limit": 2}, "listSmartFolderItems": {"id": folder, "limit": 2}}
+	read := func(operation string, whole bool) (string, error) {
+		arguments, err := json.Marshal(lists[operation])
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := runner.Read(context.Background(), domain.AssistantRead{Operation: operation, Arguments: arguments, WholeList: whole})
+		var page struct {
+			NextCursor string `json:"nextCursor"`
+		}
+		_ = json.Unmarshal(result.Body, &page)
+		return page.NextCursor, err
+	}
+	for first, next := range map[string]string{"listVideos": "listVideos", "getSmartFolder": "listSmartFolderItems"} {
+		lists[first] = lists[next]
+		cursor, err := read(first, true)
+		if err != nil || cursor == "" {
+			t.Fatalf("%s: cursor = %q, error = %v; want a first page", first, cursor, err)
+		}
+		lists[next]["cursor"] = cursor
+	}
+
+	stopA()
+
+	for _, operation := range []string{"listVideos", "listSmartFolderItems"} {
+		var refusal *domain.AssistantCallError
+		if _, err := read(operation, true); !errors.As(err, &refusal) || refusal.Reason != string(gen.ErrorReasonPeerUnreachable) {
+			t.Errorf("%s whole: error = %v, want peer_unreachable", operation, err)
+		}
+		if _, err := read(operation, false); err != nil {
+			t.Errorf("%s: error = %v, want the rest of the list", operation, err)
+		}
 	}
 }
