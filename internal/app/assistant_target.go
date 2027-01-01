@@ -387,8 +387,13 @@ func routeRule(c domain.AssistantTurnContext) domain.SmartRule {
 	}
 }
 
-// ruleIDs are this node's videos the rule matches, then the peers' for a row that takes them.
+// ruleIDs are this node's videos the rule matches, then the peers' for a row that takes them. A rule on an entity
+// only a peer has matches none of this node's, as on the screens; the store would ignore its unknown tag id and
+// match the whole library.
 func (d *planDraft) ruleIDs(ctx context.Context, rule domain.SmartRule, capped bool) ([]int64, bool, error) {
+	if slices.ContainsFunc(rule.Refs(), func(ref domain.SmartRuleRef) bool { return domain.IsRemoteID(ref.ID) }) {
+		return d.withPeerRuleVideos(ctx, rule, capped, nil, 0)
+	}
 	ids, total, err := d.t.queryIDs(ctx, rule.Query(), capped)
 	if err != nil {
 		return nil, false, err

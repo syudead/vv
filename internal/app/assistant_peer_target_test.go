@@ -165,3 +165,33 @@ func TestFilterNarrowsASmartFolderPastTheLimit(t *testing.T) {
 		t.Fatalf("plans = %+v; want the two videos the filter leaves", f.store.plans)
 	}
 }
+
+// The store ignores a tag id it does not know, so the page of a tag only the peer has once took the whole library.
+func TestPeerTagScreenTargetsNoneOfThisNodesVideos(t *testing.T) {
+	peerTag := domain.AssistantTurnContext{Route: domain.AssistantRouteTag, RouteID: domain.RemoteID(1, 5)}
+	for call, want := range map[string][]string{
+		"updateVideoTags__add": {domain.AssistantRemoteVideoKey(peerClip), domain.AssistantRemoteVideoKey(peerClip + 1)},
+		"reprobeVideo":         nil,
+	} {
+		t.Run(call, func(t *testing.T) {
+			arguments := `{"target":{"kind":"current"}}`
+			if call != "reprobeVideo" {
+				arguments = fmt.Sprintf(addLiveTag, `{"kind":"current"}`)
+			}
+			f := newListedPeerFixture(t, calls(toolCall(call, arguments)), text("提案しました。"))
+			f.a.videos.(*fakeLibraryVideos).total = 500
+			f.runner.pages[""] = `{"items":[{"id":1099511627818,"title":"Peer clip"}],"total":2,"nextCursor":"n"}`
+			f.runner.pages["n"] = `{"items":[{"id":1099511627819,"title":"Peer clip 2"}],"total":2}`
+
+			f.runIn(t, 0, "全部", peerTag)
+
+			var got []string
+			for _, plan := range f.store.plans {
+				got = append(got, plan.Targets.VideoKeys...)
+			}
+			if !slices.Equal(got, want) {
+				t.Errorf("targets = %v, want %v", got, want)
+			}
+		})
+	}
+}
