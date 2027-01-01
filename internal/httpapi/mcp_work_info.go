@@ -50,13 +50,14 @@ func (t *mcpTools) registerWorkInfo(server *mcp.Server) {
 	destructive, notDestructive := true, false
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "update_video_work_info",
-		Description: "Replace the work information (code, description, dates, people, organizations, URLs and " +
-			"external IDs) of videos (POST /api/v1/video-work-info). Each item's workInfo replaces the stored object: " +
-			"an absent, null or blank property is cleared and {} clears everything. People and organizations are " +
+		Description: "Change the work information (code, description, dates, people, organizations, URLs and " +
+			"external IDs) of videos (POST /api/v1/video-work-info). Only the properties given in an item's " +
+			"workInfo change: a given list replaces the whole stored list, and null, a blank string or an empty list " +
+			"clears the property. People and organizations are " +
 			"referenced by id: find the id first with list_people or list_organizations by source and externalId, " +
 			"and create the entity with create_person or create_organization only when none is found. " +
 			"1 to 20000 items in one transaction; if any item fails, nothing is changed, and the error's index is the " +
-			"item and field the property inside its workInfo. A later item for the same video wins.",
+			"item and field the property inside its workInfo. Items for the same video apply in order.",
 		InputSchema: inputSchemaFor[extgen.VideoWorkInfoRequest]("update_video_work_info"),
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: true},
 	}, t.post("/video-work-info"))

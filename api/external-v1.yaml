@@ -275,8 +275,8 @@ paths:
   /video-work-info:
     post:
       operationId: updateVideoWorkInfo
-      summary: "Replace work information for multiple videos"
-      description: "Each `workInfo` replaces the entire saved value; omitted, null or whitespace-only properties clear it, and `{}` clears everything. Reference people and organizations by IDs obtained through external-ID lookup or creation. Apply atomically; any error prevents all changes. Later entries win for repeated videos, and repeating a request is idempotent. For a read VVMDM's video, a person or organization goes there by name and is created there when missing, even if the request then fails; a provisional person returns `400 provisional_person_remote`."
+      summary: "Update work information for multiple videos"
+      description: "Each property present in a `workInfo` replaces that saved property, lists as a whole; null, a whitespace-only string or an empty list clears it. Omitted properties stay, so `{}` changes nothing. Reference people and organizations by IDs obtained through external-ID lookup or creation. Apply atomically; any error prevents all changes. Entries for the same video apply in order, and repeating a request is idempotent. For a read VVMDM's video, a person or organization goes there by name and is created there when missing, even if the request then fails; a provisional person returns `400 provisional_person_remote`."
       requestBody:
         required: true
         content:
@@ -2291,7 +2291,7 @@ components:
     WorkInfoInput:
       type: object
       additionalProperties: false
-      description: "Full replacement using the UI WorkInfoInput shape and validation rules. All properties may be omitted or null; either clears the property."
+      description: "Work information update with the UI WorkInfoInput properties and validation rules: each property present replaces that property, null or an empty value clears it, and a list replaces the whole list. Omitted properties stay."
       properties:
         code:
           type: [string, "null"]

@@ -64,18 +64,18 @@ func (s *WorkInfoStore) Set(ctx context.Context, videoID int64, info domain.Work
 	return video, nil
 }
 
-// SetMany is atomic and preserves request order; last writes win per shared key, while edit times compare initial and final values.
+// SetMany is atomic and preserves request order; patches of one shared key apply in turn, while edit times compare initial and final values.
 func (s *WorkInfoStore) SetMany(ctx context.Context, inputs []domain.WorkInfoChange) ([]domain.Video, error) {
 	raw := make([]domain.WorkInfo, 0, len(inputs))
-	infos := make([]domain.WorkInfo, 0, len(inputs))
+	patches := make([]domain.WorkInfoPatch, 0, len(inputs))
 	refs := make([]domain.VideoRef, 0, len(inputs))
 	for i, change := range inputs {
-		normalized, _, err := domain.NormalizeWorkInfo(change.WorkInfo)
+		normalized, _, err := domain.NormalizeWorkInfo(change.Patch.Values)
 		if err != nil {
 			return nil, &domain.WorkInfoAtError{Index: i, Err: err}
 		}
-		raw = append(raw, change.WorkInfo)
-		infos = append(infos, normalized)
+		raw = append(raw, change.Patch.Values)
+		patches = append(patches, domain.WorkInfoPatch{Fields: change.Patch.Fields, Values: normalized})
 		refs = append(refs, change.Video)
 	}
 
@@ -95,12 +95,16 @@ func (s *WorkInfoStore) SetMany(ctx context.Context, inputs []domain.WorkInfoCha
 		}
 		return nil, &domain.WorkInfoAtError{Index: index, Err: err}
 	}
-	final := make(map[string]domain.WorkInfo, len(targets))
+	keys := uniqueUserKeys(targets)
+	final, err := workInfoByUserKeys(ctx, tx, keys)
+	if err != nil {
+		return nil, err
+	}
 	for i, target := range targets {
-		final[target.userKey] = infos[i]
+		final[target.userKey] = patches[i].Apply(final[target.userKey])
 	}
 	now := time.Now()
-	edited, err := applyWorkInfo(ctx, tx, uniqueUserKeys(targets), final)
+	edited, err := applyWorkInfo(ctx, tx, keys, final)
 	if err != nil {
 		return nil, err
 	}

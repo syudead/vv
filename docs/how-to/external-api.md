@@ -645,8 +645,8 @@ their own, which the video references by id. The source of truth is
 
 ### Write videos
 
-`POST /api/v1/video-work-info` replaces the work information of several
-videos.
+`POST /api/v1/video-work-info` changes the work information of several
+videos. Only the properties sent change.
 
 ```json
 { "items": [ { "video": { "path": "/media/a.mp4" },
@@ -656,15 +656,16 @@ videos.
                              "organizations": [ { "role": "maker", "organization": { "id": 2 } } ],
                              "urls": [ "https://example.com/abc-123" ],
                              "externalIds": [ { "source": "example", "value": "abc123" } ] } },
-             { "video": { "id": 12 }, "workInfo": {} } ] }
+             { "video": { "id": 12 }, "workInfo": { "description": null } } ] }
 ```
 
-- Each `workInfo` replaces the stored object. A property that is absent,
-  `null` or empty after trimming is cleared, so `{}` clears everything. To
-  change one field, read the video, change the field and send the whole
-  object.
+- A property that is absent from `workInfo` keeps its value, so `{}` changes
+  nothing. A property that is `null`, empty after trimming or `[]` is cleared;
+  to clear everything, send all seven properties that way.
+- A list replaces the whole stored list. To add one URL or person, read the
+  video, add the entry and send that list.
 - 1 to 20000 items in one transaction. Any error applies nothing and gives
-  `index` in `items`; a later item for the same video wins.
+  `index` in `items`; items for the same video apply in order.
 - The response is `{ items: [{ video: { id, contentKey }, workInfo }] }` in the
   order of `items`. Repeating a request returns `200` and changes nothing,
   including `updatedAt`.

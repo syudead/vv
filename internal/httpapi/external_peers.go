@@ -276,7 +276,7 @@ func (e *externalServer) peerWorkInfoItems(w http.ResponseWriter, r *http.Reques
 			err = translateWorkInfoCredits(&info, names)
 		}
 		if err == nil {
-			items[i].WorkInfo, err = json.Marshal(info)
+			items[i].WorkInfo, err = withTranslatedCredits(items[i].WorkInfo, info)
 		}
 		var provisional *provisionalPersonError
 		switch {
@@ -297,6 +297,28 @@ func (e *externalServer) peerWorkInfoItems(w http.ResponseWriter, r *http.Reques
 		}
 	}
 	return true
+}
+
+// withTranslatedCredits is raw with the people and organizations of info. The other properties stay as sent,
+// because re-encoding info would drop a null, which clears its property.
+func withTranslatedCredits(raw json.RawMessage, info gen.WorkInfoInput) (json.RawMessage, error) {
+	var properties bodyFields
+	if err := json.Unmarshal(raw, &properties); err != nil {
+		return nil, err
+	}
+	for name := range properties {
+		var err error
+		switch {
+		case strings.EqualFold(name, string(domain.WorkInfoPeople)):
+			properties[name], err = json.Marshal(info.People)
+		case strings.EqualFold(name, string(domain.WorkInfoOrganizations)):
+			properties[name], err = json.Marshal(info.Organizations)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	return json.Marshal(properties)
 }
 
 func rewriteExternalVideoPage(page *extgen.ExternalVideoPage, join domain.VocabularyJoin) {

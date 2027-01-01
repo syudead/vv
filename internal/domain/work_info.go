@@ -478,10 +478,48 @@ func isWorkURL(value string) bool {
 		parsed.Hostname() != ""
 }
 
-// WorkInfoChange replaces the whole value; normalized empty input clears it.
+// WorkInfoField names a work-information property as the APIs spell it.
+type WorkInfoField string
+
+const (
+	WorkInfoCode          WorkInfoField = "code"
+	WorkInfoDescription   WorkInfoField = "description"
+	WorkInfoDates         WorkInfoField = "dates"
+	WorkInfoPeople        WorkInfoField = "people"
+	WorkInfoOrganizations WorkInfoField = "organizations"
+	WorkInfoURLs          WorkInfoField = "urls"
+	WorkInfoExternalIDs   WorkInfoField = "externalIds"
+)
+
+var WorkInfoFields = []WorkInfoField{
+	WorkInfoCode, WorkInfoDescription, WorkInfoDates, WorkInfoPeople, WorkInfoOrganizations, WorkInfoURLs,
+	WorkInfoExternalIDs,
+}
+
+var workInfoCopies = map[WorkInfoField]func(dst *WorkInfo, src WorkInfo){
+	WorkInfoCode:          func(d *WorkInfo, s WorkInfo) { d.Code = s.Code },
+	WorkInfoDescription:   func(d *WorkInfo, s WorkInfo) { d.Description = s.Description },
+	WorkInfoDates:         func(d *WorkInfo, s WorkInfo) { d.Dates = s.Dates },
+	WorkInfoPeople:        func(d *WorkInfo, s WorkInfo) { d.People = s.People },
+	WorkInfoOrganizations: func(d *WorkInfo, s WorkInfo) { d.Organizations = s.Organizations },
+	WorkInfoURLs:          func(d *WorkInfo, s WorkInfo) { d.URLs = s.URLs },
+	WorkInfoExternalIDs:   func(d *WorkInfo, s WorkInfo) { d.ExternalIDs = s.ExternalIDs },
+}
+
+// WorkInfoPatch replaces each field in Fields with its value in Values; an empty value clears the field.
+type WorkInfoPatch struct {
+	Fields []WorkInfoField
+	Values WorkInfo
+}
+
+func (p WorkInfoPatch) Apply(current WorkInfo) WorkInfo {
+	return applyFields(workInfoCopies, current, p.Fields, p.Values)
+}
+
+// WorkInfoChange patches one video's work information.
 type WorkInfoChange struct {
-	Video    VideoRef
-	WorkInfo WorkInfo
+	Video VideoRef
+	Patch WorkInfoPatch
 }
 
 // WorkInfoAtError carries a zero-based input index and wraps validation or missing-credit errors.

@@ -173,3 +173,34 @@ func TestWorkInfoEqualComparesIDs(t *testing.T) {
 		t.Error("違う人物が同じ値になった")
 	}
 }
+
+func TestWorkInfoPatchReplacesOnlyItsFields(t *testing.T) {
+	current := WorkInfo{
+		Code: "A-1", Description: "old", Dates: []WorkDate{{Kind: DateRelease, Date: "2024"}},
+		People:        []WorkPerson{{Role: PersonPerformer, Person: CreditRef{ID: 1}}},
+		Organizations: []WorkOrganization{{Role: OrganizationMaker, Organization: CreditRef{ID: 2}}},
+		URLs:          []string{"https://example.com/old"}, ExternalIDs: []ExternalID{{Source: "s", Value: "old"}},
+	}
+	cleared := map[WorkInfoField]func(*WorkInfo){
+		WorkInfoCode:          func(w *WorkInfo) { w.Code = "" },
+		WorkInfoDescription:   func(w *WorkInfo) { w.Description = "" },
+		WorkInfoDates:         func(w *WorkInfo) { w.Dates = nil },
+		WorkInfoPeople:        func(w *WorkInfo) { w.People = nil },
+		WorkInfoOrganizations: func(w *WorkInfo) { w.Organizations = nil },
+		WorkInfoURLs:          func(w *WorkInfo) { w.URLs = nil },
+		WorkInfoExternalIDs:   func(w *WorkInfo) { w.ExternalIDs = nil },
+	}
+	for _, field := range WorkInfoFields {
+		want := current
+		cleared[field](&want)
+		if got := (WorkInfoPatch{Fields: []WorkInfoField{field}}).Apply(current); !reflect.DeepEqual(got, want) {
+			t.Errorf("clearing %s = %+v, want %+v", field, got, want)
+		}
+	}
+	patch := WorkInfoPatch{Fields: []WorkInfoField{WorkInfoURLs}, Values: WorkInfo{Code: "ignored", URLs: []string{"https://example.com/new"}}}
+	want := current
+	want.URLs = []string{"https://example.com/new"}
+	if got := patch.Apply(current); !reflect.DeepEqual(got, want) {
+		t.Errorf("replacing urls = %+v, want %+v", got, want)
+	}
+}

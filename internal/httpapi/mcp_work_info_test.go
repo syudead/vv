@@ -76,6 +76,13 @@ func TestMCPWorkInfoTools(t *testing.T) {
 		t.Errorf("get_video の workInfo = %+v", video.WorkInfo)
 	}
 
+	// A null must pass the tool's input schema and clear only its property.
+	if callTool(t, session, "update_video_work_info", map[string]any{"items": []any{map[string]any{
+		"video": map[string]any{"id": f.videoA}, "workInfo": map[string]any{"code": nil},
+	}}}, &written) || written.Items[0].WorkInfo.Code != nil || len(written.Items[0].WorkInfo.People) != 1 {
+		t.Errorf("code だけを null にした update_video_work_info = %+v", written)
+	}
+
 	var failure extgen.Error
 	if !callTool(t, session, "update_video_work_info", map[string]any{"items": []any{map[string]any{
 		"video":    map[string]any{"id": f.videoA},

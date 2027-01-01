@@ -16,7 +16,7 @@ import (
 
 type WorkInfo interface {
 	Set(ctx context.Context, videoID int64, info domain.WorkInfo) (domain.Video, error)
-	// SetMany is atomic; indexed errors preserve input order.
+	// SetMany patches the given fields only and is atomic; indexed errors preserve input order.
 	SetMany(ctx context.Context, changes []domain.WorkInfoChange) ([]domain.Video, error)
 	// SetDetails saves display name and work information atomically.
 	SetDetails(ctx context.Context, videoID int64, displayName string, info domain.WorkInfo) (domain.Video, error)

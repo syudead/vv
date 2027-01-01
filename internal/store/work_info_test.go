@@ -276,6 +276,37 @@ func TestSuccessionMovesWorkInfoAsOneObject(t *testing.T) {
 	}
 }
 
+// workInfoPatchOf patches every field, so info becomes the whole value.
+func workInfoPatchOf(info domain.WorkInfo) domain.WorkInfoPatch {
+	return domain.WorkInfoPatch{Fields: domain.WorkInfoFields, Values: info}
+}
+
+// A patch keeps the stored fields it does not name, and a later patch of the same video builds on the earlier one.
+func TestSetManyPatchesStoredWorkInfo(t *testing.T) {
+	db, ids := versionFixture(t)
+	ctx := context.Background()
+	person := createPerson(t, db, "山田花子")
+	if _, err := db.WorkInfo().Set(ctx, ids["a"], domain.WorkInfo{
+		Code: "A-1", Description: "old", People: []domain.WorkPerson{performer(person.ID)}, URLs: []string{"https://example.com/old"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	video := domain.VideoRef{ID: ids["a"]}
+	out, err := db.WorkInfo().SetMany(ctx, []domain.WorkInfoChange{
+		{Video: video, Patch: domain.WorkInfoPatch{
+			Fields: []domain.WorkInfoField{domain.WorkInfoURLs}, Values: domain.WorkInfo{URLs: []string{"https://example.com/new"}},
+		}},
+		{Video: video, Patch: domain.WorkInfoPatch{Fields: []domain.WorkInfoField{domain.WorkInfoDescription}}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := domain.WorkInfo{Code: "A-1", People: []domain.WorkPerson{performer(person.ID)}, URLs: []string{"https://example.com/new"}}
+	if out[0].WorkInfo == nil || !out[0].WorkInfo.Equal(want) {
+		t.Errorf("SetMany = %+v, want %+v", out[0].WorkInfo, want)
+	}
+}
+
 func TestSetManyWorkInfo(t *testing.T) {
 	db, ids := versionFixture(t)
 	ctx := context.Background()
@@ -284,9 +315,9 @@ func TestSetManyWorkInfo(t *testing.T) {
 	db.PublishTo(recorder)
 
 	out, err := db.WorkInfo().SetMany(ctx, []domain.WorkInfoChange{
-		{Video: domain.VideoRef{ID: ids["a"]}, WorkInfo: domain.WorkInfo{Code: "first"}},
-		{Video: domain.VideoRef{ID: ids["b"]}, WorkInfo: domain.WorkInfo{People: []domain.WorkPerson{performer(person.ID)}}},
-		{Video: domain.VideoRef{ID: ids["a"]}, WorkInfo: domain.WorkInfo{Code: "second"}},
+		{Video: domain.VideoRef{ID: ids["a"]}, Patch: workInfoPatchOf(domain.WorkInfo{Code: "first"})},
+		{Video: domain.VideoRef{ID: ids["b"]}, Patch: workInfoPatchOf(domain.WorkInfo{People: []domain.WorkPerson{performer(person.ID)}})},
+		{Video: domain.VideoRef{ID: ids["a"]}, Patch: workInfoPatchOf(domain.WorkInfo{Code: "second"})},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -308,12 +339,12 @@ func TestSetManyWorkInfo(t *testing.T) {
 		check   func(error) bool
 	}{
 		"規則に合わない": {[]domain.WorkInfoChange{
-			{Video: domain.VideoRef{ID: ids["c"]}, WorkInfo: domain.WorkInfo{Code: "c"}},
-			{Video: domain.VideoRef{ID: ids["d"]}, WorkInfo: onlyDate("2024-02-30")},
+			{Video: domain.VideoRef{ID: ids["c"]}, Patch: workInfoPatchOf(domain.WorkInfo{Code: "c"})},
+			{Video: domain.VideoRef{ID: ids["d"]}, Patch: workInfoPatchOf(onlyDate("2024-02-30"))},
 		}, 1, func(err error) bool { return errors.Is(err, domain.ErrInvalidWorkInfo) }},
 		"無い人物": {[]domain.WorkInfoChange{
-			{Video: domain.VideoRef{ID: ids["c"]}, WorkInfo: domain.WorkInfo{Code: "c"}},
-			{Video: domain.VideoRef{ID: ids["d"]}, WorkInfo: domain.WorkInfo{People: []domain.WorkPerson{performer(person.ID + 100)}}},
+			{Video: domain.VideoRef{ID: ids["c"]}, Patch: workInfoPatchOf(domain.WorkInfo{Code: "c"})},
+			{Video: domain.VideoRef{ID: ids["d"]}, Patch: workInfoPatchOf(domain.WorkInfo{People: []domain.WorkPerson{performer(person.ID + 100)}})},
 		}, 1, func(err error) bool { return errors.Is(err, domain.ErrNotFound) }},
 	} {
 		_, err := db.WorkInfo().SetMany(ctx, c.changes)
@@ -323,8 +354,8 @@ func TestSetManyWorkInfo(t *testing.T) {
 		}
 	}
 	_, err = db.WorkInfo().SetMany(ctx, []domain.WorkInfoChange{
-		{Video: domain.VideoRef{ID: ids["c"]}, WorkInfo: domain.WorkInfo{Code: "c"}},
-		{Video: domain.VideoRef{ID: 9999}, WorkInfo: domain.WorkInfo{Code: "x"}},
+		{Video: domain.VideoRef{ID: ids["c"]}, Patch: workInfoPatchOf(domain.WorkInfo{Code: "c"})},
+		{Video: domain.VideoRef{ID: 9999}, Patch: workInfoPatchOf(domain.WorkInfo{Code: "x"})},
 	})
 	var notFound *domain.VideoRefNotFoundError
 	if !errors.As(err, &notFound) || notFound.Index != 1 {

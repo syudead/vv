@@ -360,6 +360,11 @@ func presentProfileFields[F ~string](fields bodyFields, name string, decoded boo
 	if !decoded || json.Unmarshal(raw, &properties) != nil {
 		return nil, name + " must be an object; send null for a property to clear it.", false
 	}
+	return presentFields(properties, known), "", true
+}
+
+// presentFields lists the known fields among properties, including nulls.
+func presentFields[F ~string](properties bodyFields, known []F) []F {
 	var present []F
 	for property := range properties {
 		for _, field := range known {
@@ -368,7 +373,7 @@ func presentProfileFields[F ~string](fields bodyFields, name string, decoded boo
 			}
 		}
 	}
-	return present, "", true
+	return present
 }
 
 // Property-presence matching must use EqualFold to mirror encoding/json field matching.

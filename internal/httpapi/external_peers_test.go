@@ -242,6 +242,30 @@ func TestExternalWorkInfoForAPeerJoinsCreditsByName(t *testing.T) {
 	}
 }
 
+// A null reaches the peer as a null, and a property left out stays out, so the peer patches as this node does.
+func TestExternalWorkInfoForAPeerPatchesOnlyTheGivenProperties(t *testing.T) {
+	fa, _, b, _ := mergedNodes(t)
+	ctx := context.Background()
+	person, err := fa.env.db.Credits().Create(ctx, domain.CreditPerson, domain.CreditInput{Names: namesOf("佐藤")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fa.env.db.WorkInfo().Set(ctx, fa.ids["a"], domain.WorkInfo{
+		Code: "A-1", Description: "old", URLs: []string{"https://example.com/old"},
+		People: []domain.WorkPerson{{Role: domain.PersonPerformer, Person: domain.CreditRef{ID: person.ID}}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	saved := externalOK[extgen.VideoWorkInfoResponse](t, externalCaller(b)(http.MethodPost, "/video-work-info", fmt.Sprintf(
+		`{"items":[{"video":{"id":%d},"workInfo":{"description":null,"people":null,"urls":["https://example.com/new"]}}]}`,
+		domain.RemoteID(1, fa.ids["a"]))))
+	got := saved.Items[0].WorkInfo
+	if valueOrZero(got.Code) != "A-1" || got.Description != nil || len(got.People) != 0 ||
+		!slices.Equal(got.Urls, []string{"https://example.com/new"}) {
+		t.Errorf("workInfo = %+v, want code kept, description and people cleared, urls replaced", got)
+	}
+}
+
 func TestExternalWritesRefuseVideosOfTwoNodesAndKeepThePeersErrors(t *testing.T) {
 	fa, fb, b, stopA := mergedNodes(t)
 	call := externalCaller(b)
