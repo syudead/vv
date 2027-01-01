@@ -237,7 +237,7 @@ func TestVersionCandidatesReportTheRetryTimeOfAFailedPair(t *testing.T) {
 	}
 	keys := [2]string{job.ContentKey, job.ContentKeyB}
 	if _, err := f.env.db.Versions().ApplyJudgement(ctx, keys,
-		domain.VersionJudgeResult{Verdict: domain.VersionFailed, Error: "cannot reach Ollama"}); err != nil {
+		domain.VersionJudgeResult{Verdict: domain.VersionFailed, Error: "cannot read the fingerprint"}); err != nil {
 		t.Fatal(err)
 	}
 	next, err := f.env.db.Ingest().NextJobRunAfter(ctx, time.Now())

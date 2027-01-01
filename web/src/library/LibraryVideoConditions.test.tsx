@@ -186,9 +186,7 @@ describe("Duration, added date and watch state conditions", () => {
 
     await user.click(screen.getByRole("button", { name: "Save as smart folder" }));
     const dialog = await screen.findByRole("dialog", { name: "New smart folder" });
-    const row = within(
-      within(dialog).getByRole("list", { name: "Set by the assistant" }),
-    );
+    const row = within(within(dialog).getByRole("list", { name: "Other conditions" }));
     expect(row.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "30 min or longer",
       "Added Jan 1, 2024–Dec 31, 2024",

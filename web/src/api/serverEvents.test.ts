@@ -103,16 +103,6 @@ describe("subscribeServerEvents の中身の無い知らせ", () => {
   beforeEach(() => installFakeEventSource());
   afterEach(() => vi.unstubAllGlobals());
 
-  it("assistant の知らせを、中身を読まずに購読者へ渡す", () => {
-    const assistant = vi.fn();
-    const unsubscribe = subscribeServerEvents({ assistant });
-
-    currentEventSource().dispatch("assistant", {});
-
-    expect(assistant).toHaveBeenCalledOnce();
-    unsubscribe();
-  });
-
   it("tags の知らせを、中身を読まずに購読者へ渡す", () => {
     const tags = vi.fn();
     const unsubscribe = subscribeServerEvents({ tags });

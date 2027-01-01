@@ -1,7 +1,6 @@
 import { Building2, LibraryBig, Pencil } from "lucide-react";
 import { Link, useParams } from "react-router";
 
-import { useAssistantScreen } from "../../assistant/AssistantProvider";
 import type { Organization } from "../../api/credits";
 import { t } from "../../i18n";
 import { libraryFilterPath } from "../../library/libraryPath";
@@ -48,13 +47,12 @@ export function OrganizationGone() {
 }
 
 function OrganizationScreen({ id }: { id: number | null }) {
-  const { state, record, reload, replace, markGone } = useRoutedCredit<Organization>(
+  const { state, reload, replace, markGone } = useRoutedCredit<Organization>(
     "organization",
     id,
     undefined,
     (organization) => organization.name,
   );
-  useAssistantScreen({ name: record?.name });
 
   if (state.kind !== "ready") {
     return (

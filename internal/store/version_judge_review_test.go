@@ -19,19 +19,16 @@ func testEvidence() *domain.VersionJudgeEvidence {
 func TestJudgementEvidenceReachesCandidateAndActivity(t *testing.T) {
 	db, ids := judgementFixture(t)
 	job := claimJudgement(t, db)
-	probability := 0.5
-	applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{
-		Verdict: domain.VersionUndecided, Probability: &probability, Decider: domain.ActivityByAI, Evidence: testEvidence(),
-	})
+	applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{Verdict: domain.VersionUndecided, Evidence: testEvidence()})
 
 	_, page := candidatePairs(t, db)
 	if len(page.Items) != 1 {
 		t.Fatalf("候補 = %+v, want 1 組", page.Items)
 	}
 	judgement := page.Items[0].Judgement
-	if judgement.State != domain.VersionJudgementUndecided || judgement.Probability == nil || *judgement.Probability != 0.5 ||
+	if judgement.State != domain.VersionJudgementUndecided || judgement.Probability != nil ||
 		judgement.LeftVideoID != ids["a"] || judgement.ActivityID == 0 || !reflect.DeepEqual(judgement.Evidence, testEvidence()) {
-		t.Errorf("候補の判定 = %+v（根拠 %+v）, want undecided 0.5、左は a、根拠つき", judgement, judgement.Evidence)
+		t.Errorf("候補の判定 = %+v（根拠 %+v）, want undecided、左は a、根拠つき", judgement, judgement.Evidence)
 	}
 	entry, err := db.Activity().ActivityEntry(context.Background(), judgement.ActivityID)
 	if err != nil || !reflect.DeepEqual(entry.Evidence, testEvidence()) {
@@ -73,7 +70,7 @@ func TestRejudgeCandidateReturnsPairToWaiting(t *testing.T) {
 	if err := db.Versions().RejudgeCandidate(context.Background(), [2]int64{b, a}); err != nil {
 		t.Fatalf("RejudgeCandidate: %v", err)
 	}
-	if judgement, attempts, retryAt, _ := candidateJudgement(t, db); judgement != nil || attempts != 0 || retryAt != nil {
+	if judgement, attempts, retryAt := candidateJudgement(t, db); judgement != nil || attempts != 0 || retryAt != nil {
 		t.Errorf("候補 = %v（失敗 %d 回、再試行 %v）, want 待ち、回数と再試行時刻なし", judgement, attempts, retryAt)
 	}
 	entry, err := db.Activity().ActivityEntry(context.Background(), activityID)
@@ -103,7 +100,7 @@ func TestCandidatesReportOwnerHeldPairsAsHeld(t *testing.T) {
 func TestSuccessionDropsTheJudgementFrames(t *testing.T) {
 	db, _ := judgementFixture(t)
 	entry := judgePair(t, db, domain.VersionJudgeResult{
-		Verdict: domain.VersionSame, Decider: domain.ActivityByRule, Evidence: testEvidence(),
+		Verdict: domain.VersionSame, Evidence: testEvidence(),
 	})
 	succeedA(t, db)
 

@@ -84,7 +84,7 @@ export default function ConditionsFields({
             onChange={(id) => change({ [kind]: id })}
           />
         ))}
-        <AssistantConditions rule={rule} onChange={onChange} />
+        <OtherConditions rule={rule} onChange={onChange} />
       </div>
       {error !== null && <FieldError id={errorId}>{error}</FieldError>}
     </FieldSet>
@@ -159,10 +159,9 @@ function TagsField({
 }
 
 /**
- * The duration, added-day and watch conditions have no picker; the assistant or the library URL sets
- * them, and here they can only be removed. The row is absent while the rule has none.
+ * The duration, added-day and watch conditions have no picker; the library URL sets them, and here they can only be removed. The row is absent while the rule has none.
  */
-function AssistantConditions({
+function OtherConditions({
   rule,
   onChange,
 }: {
@@ -176,8 +175,8 @@ function AssistantConditions({
   const words = t.library.conditions;
   return (
     <Field>
-      <FieldLabel id={labelId}>{words.assistantLegend}</FieldLabel>
-      <FieldDescription id={descriptionId}>{words.assistantDescription}</FieldDescription>
+      <FieldLabel id={labelId}>{words.otherLegend}</FieldLabel>
+      <FieldDescription id={descriptionId}>{words.otherDescription}</FieldDescription>
       <ul
         aria-labelledby={labelId}
         aria-describedby={descriptionId}

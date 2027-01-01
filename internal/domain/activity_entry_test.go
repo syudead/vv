@@ -73,7 +73,7 @@ func TestActivityRetryOffered(t *testing.T) {
 		{ActivityEntry{Kind: ActivityScan, Status: ActivityAttention, Reason: ActivityInterrupted}, true},
 		{ActivityEntry{Kind: ActivityVersionJudgement, Status: ActivityAttention, Reason: ActivityFailed}, true},
 		{ActivityEntry{Kind: ActivityVersionJudgement, Status: ActivityAttention, Reason: ActivityUndecided}, false},
-		{ActivityEntry{Kind: ActivityAutoTag, Status: ActivityAttention, Reason: ActivityNoConnection}, false},
+		{ActivityEntry{Kind: ActivityAutoTag, Status: ActivityAttention, Reason: ActivityFailed}, false},
 		{ActivityEntry{Kind: ActivityImport, Status: ActivityDone, Outcome: ActivityCompleted}, false},
 		{ActivityEntry{Kind: ActivityWorkInfoFetch, Status: ActivityAttention, Reason: ActivityFailed}, false},
 	} {

@@ -27,7 +27,6 @@ import (
 	"github.com/syudead/vv/internal/jobs"
 	"github.com/syudead/vv/internal/media"
 	"github.com/syudead/vv/internal/mediafs"
-	"github.com/syudead/vv/internal/ollama"
 	"github.com/syudead/vv/internal/opener"
 	"github.com/syudead/vv/internal/scanner"
 	"github.com/syudead/vv/internal/store"
@@ -198,18 +197,13 @@ func run(opts runOptions) error {
 		Store: ingestStore, Generator: media.NewAssets(), Artifacts: artifactStore, Sources: sources, Publisher: bus,
 		Logger: logger,
 	})
-	// Provider adapters own connection settings and expose app.Classifier; see
-	// docs/design-docs/ai-layer.md.
-	classifier := ollama.New(settingsStore)
 	// Duplicate judging runs as version_judge jobs on the scheduler, paused while judging is off; it compares
-	// fingerprints before asking the classifier about mismatched intervals. See docs/design-docs/duplicate-judging.md.
+	// the stored fingerprints and file properties. See docs/design-docs/duplicate-judging.md.
 	versionJudge := app.NewVersionJudge(app.VersionJudgeOptions{
-		Store:      db.Versions(),
-		Settings:   settingsStore,
-		Classifier: classifier,
-		Frames:     artifactStore,
-		Wake:       func() { scheduler.Wake() },
-		Logger:     logger,
+		Store:    db.Versions(),
+		Settings: settingsStore,
+		Wake:     func() { scheduler.Wake() },
+		Logger:   logger,
 	})
 	// The scheduler wakes after committed queue changes instead of polling; see docs/design-docs/job-scheduling.md.
 	handlers := make(map[domain.JobKind]jobs.Handler, len(domain.ScheduledJobKinds))
@@ -257,23 +251,11 @@ func run(opts runOptions) error {
 	for _, kind := range domain.ScheduledJobKinds {
 		wakers[kind] = scheduler
 	}
-	ollamaConnection := app.NewOllamaConnection(settingsStore, classifier, ollama.DefaultSettings())
 	// Recover activity before workers start; recovery needs only storage, not retry/cancel
 	// dispatchers.
 	recoverActivity(backgroundCtx, app.NewActivity(app.ActivityOptions{Store: db.Activity()}), logger)
 	if err := versionJudge.Recover(backgroundCtx); err != nil {
 		logger.Warn("could not requeue interrupted duplicate judgements", slog.Any("error", err))
-	}
-	ollamaConnection.OnSaved(versionJudge.ConnectionSaved)
-	// The assistant runs requests as tool loops over the generation model, judges review sets with the classifier
-	// and executes approved proposals through the screen API; its runner is registered once the HTTP server exists.
-	assistant := app.NewAssistant(app.AssistantOptions{
-		Store: db.Assistant(), Turns: db.Assistant(), Chat: ollama.NewChat(settingsStore), Vocabulary: db.Assistant(),
-		Videos: libraryStore, SmartFolders: db.SmartFolders(), Groups: libraryStore,
-		Reviews: db.Assistant(), Classifier: classifier, Clef: classifier, Model: ollamaConnection, Logger: logger,
-	})
-	if err := assistant.Recover(backgroundCtx); err != nil {
-		logger.Warn("could not recover the assistant proposals and turns", slog.Any("error", err))
 	}
 	versionJudgementActivity := app.NewVersionJudgementActivity(db.Versions(), db.Activity(), versionJudge)
 	activity := app.NewActivity(app.ActivityOptions{
@@ -306,9 +288,6 @@ func run(opts runOptions) error {
 	var workersDone sync.WaitGroup
 	workersDone.Go(func() { scheduler.Run(backgroundCtx) })
 	workersDone.Go(func() { webhooks.Run(backgroundCtx) })
-	workersDone.Go(func() { assistant.Run(backgroundCtx) })
-	workersDone.Go(func() { assistant.RunReviews(backgroundCtx) })
-	workersDone.Go(func() { assistant.RunTurns(backgroundCtx) })
 	// Always stop scans and workers before closing the database, including listener failures and
 	// grace-period expiry. Register this defer after database cleanup so it runs first.
 	defer func() {
@@ -374,7 +353,7 @@ func run(opts runOptions) error {
 	stopPairing := startPairingConnection(pairing)
 	defer stopPairing()
 	personImages := app.NewPersonImages(db.Credits(), ingest)
-	handler, assistantRunner := httpapi.NewServer(httpapi.Options{
+	handler := httpapi.NewRouter(httpapi.Options{
 		Build:            build,
 		Pinger:           db,
 		Videos:           libraryStore,
@@ -417,8 +396,6 @@ func run(opts runOptions) error {
 		Onboarding:        app.NewOnboarding(db.Onboarding()),
 		VersionJudging:    versionJudge,
 		VersionReview:     app.NewVersionJudgeReview(db.Versions(), artifactStore, versionJudge),
-		Ollama:            ollamaConnection,
-		Assistant:         assistant,
 		VideoFrames:       app.NewVideoFrames(media.NewAssets(), scheduler),
 		ThumbnailUploads:  ingest,
 		PersonImages:      personImages,
@@ -445,7 +422,6 @@ func run(opts runOptions) error {
 		PeerLink:        peerLink,
 		TrustedProxies:  cfg.TrustedProxies,
 	})
-	assistant.UseRunner(assistantRunner)
 
 	// SSE has no natural end; unsubscribe screen events and close connections before waiting for HTTP
 	// shutdown. The stream to the peer closes with them.

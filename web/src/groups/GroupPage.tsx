@@ -11,8 +11,6 @@ import {
 } from "react";
 import { Link, useLocation, useParams } from "react-router";
 
-import { useAssistantScreen } from "../assistant/AssistantProvider";
-import { selectionScreen } from "../assistant/screenContext";
 import type {
   LibraryGroup,
   LibraryItem,
@@ -278,7 +276,6 @@ function GroupScreen({ id, trail }: { id: number | null; trail: readonly number[
 
   const groupName = data?.group.name;
   useDocumentTitle(groupName);
-  useAssistantScreen(selectionScreen(selection.selection, groupName));
   useEffect(() => {
     resetPreview();
   }, [data, resetPreview, view, zoom]);

@@ -362,10 +362,6 @@ type Options struct {
 	VersionJudging VersionJudging
 	VersionReview  VersionJudgeReview
 
-	Ollama OllamaConnection
-	// Nil Assistant makes the assistant proposal routes fail with 500.
-	Assistant AssistantProposals
-
 	// Nil VideoFrames makes the frame route fail with 500.
 	VideoFrames VideoFrames
 
@@ -459,8 +455,6 @@ type server struct {
 	onboarding        Onboarding
 	versionJudging    VersionJudging
 	versionReview     VersionJudgeReview
-	ollama            OllamaConnection
-	assistant         AssistantProposals
 	frames            VideoFrames
 	thumbnailUploads  ThumbnailUploads
 	personImages      PersonImages
@@ -494,15 +488,9 @@ type server struct {
 }
 
 // NewRouter registers generated UI/external APIs and Bearer-only MCP, returns JSON 404 for unknown
-// API paths, and falls back to the SPA elsewhere.
+// API paths, and falls back to the SPA elsewhere. It panics without opts.Vocabulary, which every tag-name write takes
+// its lock from.
 func NewRouter(opts Options) http.Handler {
-	handler, _ := NewServer(opts)
-	return handler
-}
-
-// NewServer returns NewRouter's handler and the assistant's runner over the same handlers. It panics without
-// opts.Vocabulary, which every tag-name write takes its lock from.
-func NewServer(opts Options) (http.Handler, *ActionRunner) {
 	if opts.Vocabulary == nil {
 		panic("httpapi: Options.Vocabulary is required")
 	}
@@ -557,8 +545,6 @@ func NewServer(opts Options) (http.Handler, *ActionRunner) {
 		onboarding:             opts.Onboarding,
 		versionJudging:         opts.VersionJudging,
 		versionReview:          opts.VersionReview,
-		ollama:                 opts.Ollama,
-		assistant:              opts.Assistant,
 		frames:                 opts.VideoFrames,
 		thumbnailUploads:       opts.ThumbnailUploads,
 		personImages:           opts.PersonImages,
@@ -598,9 +584,7 @@ func NewServer(opts Options) (http.Handler, *ActionRunner) {
 	registerExternalAPI(mux, srv)
 	mux.Handle(mcpPath, newMCPHandler(srv))
 	generated := gen.HandlerWithOptions(srv, generatedOptions(mux, logger))
-	// The runner skips the auth and mutation boundaries but forwards a peer's entity like the screens do.
-	runner := &ActionRunner{api: srv.remoteBoundary(gen.HandlerWithOptions(srv, generatedOptions(http.NewServeMux(), logger)))}
-	return compressResponses(noStoreOnError(srv.authBoundary(srv.mutationBoundary(srv.remoteBoundary(generated))))), runner
+	return compressResponses(noStoreOnError(srv.authBoundary(srv.mutationBoundary(srv.remoteBoundary(generated)))))
 }
 
 func generatedOptions(base *http.ServeMux, logger *slog.Logger) gen.StdHTTPServerOptions {
@@ -679,17 +663,7 @@ func (s *server) mutationBoundary(next http.Handler) http.Handler {
 }
 
 func requiresJSONBody(r *http.Request) bool {
-	return requiresCreditJSONBody(r.Method, r.URL.Path) || isAssistantReviewDecision(r) || requiresOtherJSONBody(r)
-}
-
-// isAssistantReviewDecision matches adopting and rejecting a review run's candidates.
-func isAssistantReviewDecision(r *http.Request) bool {
-	suffix, ok := strings.CutPrefix(r.URL.Path, "/api/assistant/review-runs/")
-	if r.Method != http.MethodPost || !ok {
-		return false
-	}
-	id, rest, found := strings.Cut(suffix, "/")
-	return found && id != "" && (rest == "candidates/adopt" || rest == "candidates/reject")
+	return requiresCreditJSONBody(r.Method, r.URL.Path) || requiresOtherJSONBody(r)
 }
 
 func requiresOtherJSONBody(r *http.Request) bool {
@@ -708,7 +682,6 @@ func requiresOtherJSONBody(r *http.Request) bool {
 var idActionBodyPaths = []struct{ prefix, action string }{
 	{"/api/peer/links/", "certificate"},
 	{"/api/virtual-videos/", "merge"},
-	{"/api/assistant/proposals/", "execute"},
 }
 
 func requiresPostJSONBody(path string) bool {
@@ -719,7 +692,6 @@ func requiresPostJSONBody(path string) bool {
 		"/api/v1/video-display-names", "/api/v1/video-thumbnails", "/api/v1/tags/merge", "/api/v1/tags/rename",
 		"/api/v1/tags/synonyms", "/api/v1/tags/batch", "/api/onboarding/interests", "/api/playlists", "/api/groups", "/api/smart-folders", "/api/collections/delete",
 		"/api/organize/reorder", "/api/organize/group", "/api/organize/move", "/api/organize/bundle", "/api/organize/merge", "/api/organize/undo",
-		"/api/assistant/turns",
 		"/api/v1/video-work-info", "/api/v1/people", "/api/v1/people/update", "/api/v1/people/merge",
 		"/api/v1/video-images", "/api/v1/people/image", "/api/v1/people/image/reframe", "/api/v1/organizations/image",
 		"/api/v1/people/delete", "/api/v1/organizations", "/api/v1/organizations/update",
@@ -773,7 +745,6 @@ var putJSONBodyPaths = map[string]bool{
 	"/api/settings/transcoding":     true,
 	"/api/settings/network":         true,
 	"/api/settings/auto-import":     true,
-	"/api/settings/ollama":          true,
 	"/api/settings/version-judging": true,
 	"/api/onboarding":               true,
 	"/api/background/pause":         true,
@@ -955,7 +926,6 @@ const (
 	codeTagSynonymNotFound          = gen.ErrorCodeTagSynonymNotFound
 	codeActivityNotRetryable        = gen.ErrorCodeActivityNotRetryable
 	codeActivityNotUndoable         = gen.ErrorCodeActivityNotUndoable
-	codeOllamaUnreachable           = gen.ErrorCodeOllamaUnreachable
 )
 
 // Error reasons likewise come from the schema; aliases distinguish generated unprefixed constants.

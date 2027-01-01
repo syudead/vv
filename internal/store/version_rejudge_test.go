@@ -55,11 +55,10 @@ func abState(t *testing.T, db *DB) pairState {
 
 func judgedPrior(t *testing.T, db *DB, outcome domain.ActivityOutcome) domain.ActivityEntry {
 	t.Helper()
-	verdict := domain.VersionSame
 	if outcome == domain.ActivityDifferent {
-		verdict = domain.VersionDifferent
+		return judgedDifferent(t, db)
 	}
-	return judgePair(t, db, domain.VersionJudgeResult{Verdict: verdict, Decider: domain.ActivityByAI})
+	return judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionSame})
 }
 
 func TestForcedFingerprintListsOnlyAutomaticDecisionsAgain(t *testing.T) {
@@ -153,24 +152,16 @@ func TestRejudgeVerdictReplacesOrKeepsThePriorDecision(t *testing.T) {
 	}{
 		{"same on a bundle", domain.ActivitySame, domain.VersionSame, bundled,
 			domain.ActivityState{Status: domain.ActivityDone, Outcome: domain.ActivitySame}},
-		{"different on a bundle", domain.ActivitySame, domain.VersionDifferent, dismissed,
-			domain.ActivityState{Status: domain.ActivityDone, Outcome: domain.ActivityDifferent}},
 		{"same on a dismissal", domain.ActivityDifferent, domain.VersionSame, bundled,
 			domain.ActivityState{Status: domain.ActivityDone, Outcome: domain.ActivitySame}},
-		{"different on a dismissal", domain.ActivityDifferent, domain.VersionDifferent, dismissed,
-			domain.ActivityState{Status: domain.ActivityDone, Outcome: domain.ActivityDifferent}},
 		{"undecided on a bundle", domain.ActivitySame, domain.VersionUndecided, bundled,
 			domain.VersionJudgementActivityState(domain.VersionJudgementUndecided)},
 		{"failed on a bundle", domain.ActivitySame, domain.VersionFailed, bundled,
 			domain.VersionJudgementActivityState(domain.VersionJudgementFailed)},
-		{"no connection on a bundle", domain.ActivitySame, domain.VersionNoConnection, bundled,
-			domain.VersionJudgementActivityState(domain.VersionJudgementNoConnection)},
 		{"undecided on a dismissal", domain.ActivityDifferent, domain.VersionUndecided, dismissed,
 			domain.VersionJudgementActivityState(domain.VersionJudgementUndecided)},
 		{"failed on a dismissal", domain.ActivityDifferent, domain.VersionFailed, dismissed,
 			domain.VersionJudgementActivityState(domain.VersionJudgementFailed)},
-		{"no connection on a dismissal", domain.ActivityDifferent, domain.VersionNoConnection, dismissed,
-			domain.VersionJudgementActivityState(domain.VersionJudgementNoConnection)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db, ids := judgementFixture(t)
@@ -180,7 +171,7 @@ func TestRejudgeVerdictReplacesOrKeepsThePriorDecision(t *testing.T) {
 			job := claimJudgement(t, db)
 
 			applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{
-				Verdict: tc.verdict, Decider: domain.ActivityByAI, Error: "model failed",
+				Verdict: tc.verdict, Error: "cannot read the pair",
 			})
 
 			if got := abState(t, db); got != tc.want {
@@ -202,23 +193,6 @@ func TestRejudgeVerdictReplacesOrKeepsThePriorDecision(t *testing.T) {
 	}
 }
 
-// Without an unbundles row the split pair stays judgeable, so the next force rescan judges it again.
-func TestRejudgedSplitIsListedByTheNextForcedFingerprint(t *testing.T) {
-	db, ids := judgementFixture(t)
-	enableJudging(t, db, true)
-	judgedPrior(t, db, domain.ActivitySame)
-	forceFingerprint(t, db, ids["a"])
-	job := claimJudgement(t, db)
-	applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{Verdict: domain.VersionDifferent, Decider: domain.ActivityByAI})
-	split := pairEntries(t, db)[0]
-
-	forceFingerprint(t, db, ids["a"])
-
-	if got := rejudgeOf(t, db); got != split.ID {
-		t.Errorf("rejudge_of = %d, want the split's entry %d", got, split.ID)
-	}
-}
-
 // Confirming one re-judged bundle pair must not close the activity of another pair of the bundle still waiting to be
 // judged again, or the forced pipeline finishes before that pair's verdict.
 func TestConfirmedRejudgeKeepsTheBundlesOtherRejudgeOpen(t *testing.T) {
@@ -231,7 +205,7 @@ func TestConfirmedRejudgeKeepsTheBundlesOtherRejudgeOpen(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ClaimJob(version_judge): %v", err)
 	}
-	applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{Verdict: domain.VersionSame, Decider: domain.ActivityByAI})
+	applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{Verdict: domain.VersionSame})
 	// The pair judged second shares one key with a/b; forcing that key lists both automatic bundles again.
 	shared := map[string]int64{"key-a": ids["a"], "key-b": ids["b"]}[job.Keys[0]]
 	forceFingerprint(t, db, shared)
@@ -243,7 +217,7 @@ func TestConfirmedRejudgeKeepsTheBundlesOtherRejudgeOpen(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ClaimJob(version_judge): %v", err)
 	}
-	applyJudgement(t, db, first.Keys, domain.VersionJudgeResult{Verdict: domain.VersionSame, Decider: domain.ActivityByAI})
+	applyJudgement(t, db, first.Keys, domain.VersionJudgeResult{Verdict: domain.VersionSame})
 
 	var status string
 	if err := db.sql.QueryRow(`select e.status from video_version_candidates c
@@ -255,84 +229,61 @@ func TestConfirmedRejudgeKeepsTheBundlesOtherRejudgeOpen(t *testing.T) {
 	}
 }
 
-// Splitting a re-judged bundle pair rebuilds the leaving key's candidates; another pair of that key listed for
-// judging again must keep its listing, or its automatic decision is never judged again.
-func TestSplitRejudgeKeepsTheLeavingKeysOtherListing(t *testing.T) {
+// Undoing a bundle rebuilds the leaving key's candidates; another pair of that key listed for judging again must keep
+// its listing, or its automatic decision is never judged again.
+func TestUndoKeepsTheLeavingKeysOtherListing(t *testing.T) {
 	ctx := context.Background()
 	db, ids := judgementFixture(t)
 	enableJudging(t, db, true)
-	judgedPrior(t, db, domain.ActivitySame)
+	prior := judgedPrior(t, db, domain.ActivitySame)
 	applyFingerprint(t, db, ids["c"], fingerprintA)
 	for range 2 {
 		job, err := claimVersionJudgement(ctx, db)
 		if err != nil {
 			t.Fatalf("ClaimJob(version_judge): %v", err)
 		}
-		applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{Verdict: domain.VersionDifferent, Decider: domain.ActivityByAI})
+		applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{Verdict: domain.VersionUndecided})
+		dismissJudged(t, db, job.Keys)
 	}
 	forceFingerprint(t, db, ids["a"])
 	if rows := candidateRows(t, db); rows != 2 {
 		t.Fatalf("candidate rows = %d, want a/b and a/c listed again", rows)
 	}
 
-	// a joined b's bundle, so the different verdict on a/b moves key-a out and rebuilds its candidates.
-	job := claimJudgement(t, db)
-	applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{Verdict: domain.VersionDifferent, Decider: domain.ActivityByAI})
+	// a joined b's bundle, so the undo moves key-a out and rebuilds its candidates.
+	undoEntry(t, db, prior.ID)
 
-	var rejudgeOf int64
-	if err := db.sql.QueryRow(`select coalesce(max(rejudge_of), 0) from video_version_candidates
-		where key_a = 'key-a' and key_b = 'key-c'`).Scan(&rejudgeOf); err != nil {
-		t.Fatal(err)
-	}
-	if rejudgeOf == 0 {
-		t.Fatal("a/c is no longer listed for judging again after the a/b split")
-	}
 	next, err := claimVersionJudgement(ctx, db)
 	if err != nil || next.Keys != [2]string{"key-a", "key-c"} {
 		t.Errorf("ClaimJob(version_judge) = %v, %v, want the listed a/c pair", next.Keys, err)
 	}
 }
 
-// A verdict that keeps the prior decision replaces it: only the new entry offers the undo, so undoing the prior entry
-// cannot revert the decision the force rescan confirmed.
+// A same verdict that keeps the prior bundle replaces its entry: only the new entry offers the undo, so undoing the
+// prior entry cannot revert the decision the force rescan confirmed.
 func TestConfirmedRejudgeMovesTheUndoToTheNewEntry(t *testing.T) {
-	for _, tc := range []struct {
-		name  string
-		prior domain.ActivityOutcome
-		want  pairState
-	}{
-		{"same on a bundle", domain.ActivitySame, pairState{bundled: true}},
-		{"different on a dismissal", domain.ActivityDifferent, pairState{dismissed: true}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			ctx := context.Background()
-			db, ids := judgementFixture(t)
-			enableJudging(t, db, true)
-			prior := judgedPrior(t, db, tc.prior)
-			forceFingerprint(t, db, ids["a"])
-			job := claimJudgement(t, db)
-			verdict := domain.VersionSame
-			if tc.prior == domain.ActivityDifferent {
-				verdict = domain.VersionDifferent
-			}
-			applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{Verdict: verdict, Decider: domain.ActivityByAI})
+	ctx := context.Background()
+	db, ids := judgementFixture(t)
+	enableJudging(t, db, true)
+	prior := judgedPrior(t, db, domain.ActivitySame)
+	forceFingerprint(t, db, ids["a"])
+	job := claimJudgement(t, db)
+	applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{Verdict: domain.VersionSame})
 
-			replaced, err := db.Activity().ActivityEntry(ctx, prior.ID)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if replaced.UndoOffered() {
-				t.Error("the replaced prior entry still offers the undo")
-			}
-			if _, err := db.Activity().UndoVersionJudgement(ctx, prior.ID); !errors.Is(err, domain.ErrActivityNotUndoable) {
-				t.Errorf("UndoVersionJudgement(prior) = %v, want ErrActivityNotUndoable", err)
-			}
-			if got := abState(t, db); got != tc.want {
-				t.Errorf("pair = %+v, want %+v", got, tc.want)
-			}
-			if latest := pairEntries(t, db)[0]; latest.ID == prior.ID || !latest.UndoOffered() {
-				t.Errorf("new entry %d undo offered = %v, want the new entry to offer it", latest.ID, latest.UndoOffered())
-			}
-		})
+	replaced, err := db.Activity().ActivityEntry(ctx, prior.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if replaced.UndoOffered() {
+		t.Error("the replaced prior entry still offers the undo")
+	}
+	if _, err := db.Activity().UndoVersionJudgement(ctx, prior.ID); !errors.Is(err, domain.ErrActivityNotUndoable) {
+		t.Errorf("UndoVersionJudgement(prior) = %v, want ErrActivityNotUndoable", err)
+	}
+	if got := abState(t, db); !got.bundled {
+		t.Errorf("pair = %+v, want it bundled", got)
+	}
+	if latest := pairEntries(t, db)[0]; latest.ID == prior.ID || !latest.UndoOffered() {
+		t.Errorf("new entry %d undo offered = %v, want the new entry to offer it", latest.ID, latest.UndoOffered())
 	}
 }

@@ -7,16 +7,15 @@ import (
 	"github.com/syudead/vv/internal/domain"
 )
 
-// capacity counts the slots in use against the CPU, classifier and face lane slots and each disk's read slots, and
+// capacity counts the slots in use against the CPU slots and each disk's read slots, and
 // the running jobs of each kind against its cap; it is safe for concurrent use, because running jobs borrow and
 // return slots while the scheduler grants.
 type capacity struct {
-	mu             sync.Mutex
-	cpu            int
-	cpuUsed        int
-	classifierUsed int
-	readSlots      map[string]int
-	readUsed       map[string]int
+	mu        sync.Mutex
+	cpu       int
+	cpuUsed   int
+	readSlots map[string]int
+	readUsed  map[string]int
 	// running counts the jobs of each kind across every disk; slots lent to a job are not counted here.
 	running map[domain.JobKind]int
 	// foreground counts the open foreground readers per disk, which hold its background reads to one slot.
@@ -160,7 +159,7 @@ func (c *capacity) reserve(disk string, demand domain.JobResources) bool {
 // reserveLocked grants demand within every slot capacity. A waiting scan read keeps the disk's read slots from jobs,
 // and a scan between its reads keeps one of them.
 func (c *capacity) reserveLocked(disk string, demand domain.JobResources) bool {
-	if c.cpuUsed+demand.CPU > c.cpu || c.classifierUsed+demand.Classifier > domain.JobClassifierSlots {
+	if c.cpuUsed+demand.CPU > c.cpu {
 		return false
 	}
 	kept := max(c.scanAhead[disk]-c.scanHeld[disk], 0)
@@ -169,7 +168,6 @@ func (c *capacity) reserveLocked(disk string, demand domain.JobResources) bool {
 		return false
 	}
 	c.cpuUsed += demand.CPU
-	c.classifierUsed += demand.Classifier
 	c.readUsed[disk] += demand.Read
 	return true
 }
@@ -182,7 +180,6 @@ func (c *capacity) release(disk string, demand domain.JobResources) {
 
 func (c *capacity) releaseLocked(disk string, demand domain.JobResources) {
 	c.cpuUsed -= demand.CPU
-	c.classifierUsed -= demand.Classifier
 	c.readUsed[disk] -= demand.Read
 	c.broadcastLocked()
 }
@@ -191,7 +188,5 @@ func (c *capacity) releaseLocked(disk string, demand domain.JobResources) {
 func (c *capacity) inUse(disk string, kind domain.JobKind) (used domain.JobResources, running int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return domain.JobResources{
-		Read: c.readUsed[disk], CPU: c.cpuUsed, Classifier: c.classifierUsed,
-	}, c.running[kind]
+	return domain.JobResources{Read: c.readUsed[disk], CPU: c.cpuUsed}, c.running[kind]
 }

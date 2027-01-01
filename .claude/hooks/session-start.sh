@@ -62,8 +62,3 @@ if ! has_media_tools; then
     echo "session-start: ffmpeg／ffprobe を入れられなかった（メディア系のテストと e2e は動かない）" >&2
   fi
 fi
-
-# Advertise the Workers AI relay when Ollama is unavailable and an account ID is configured.
-if [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
-  echo "session-start: 自動タグ付けは Ollama の代わりに go run ./scripts/clefrelay（Workers AI の Clef への中継）で試せる。使い方は scripts/clefrelay/main.go の冒頭。"
-fi

@@ -2,8 +2,7 @@
 
 One scheduler in [`internal/jobs`](../../internal/jobs) grants every ingest,
 duplicate-judging and backfill job the resources its kind
-declares, from the CPU slots, the classifier slots and the read
-slots of the job's disk, within the kind's cap on jobs running at once, and
+declares, from the CPU slots and the read slots of the job's disk, within the kind's cap on jobs running at once, and
 runs it. A scan's content-key reads take read slots from the same disks.
 
 The diagram shows what wakes the scheduler and what a grant runs.
@@ -26,23 +25,22 @@ flowchart LR
 A job holds a fixed number of slots of each resource while it runs; its kind
 declares them in [`domain.JobDemand`](../../internal/domain/job_demand.go). A
 read slot is the right to read one source file on one disk; a CPU slot is the
-right to run one ffmpeg decode or encode; a classifier slot is the right to
-send one request to the classifier.
+right to run one ffmpeg decode or encode.
 
-| Kind | Read | CPU | Classifier | Why |
-| --- | --- | --- | --- | --- |
-| `probe` | 1 | 0 | 0 | ffprobe reads the container header |
-| `thumbnail` | 1 | 1 | 0 | ffmpeg decodes frames of the source |
-| `seek_thumbnail` | 1, plus one per further extraction | 1, plus one per further extraction | 0 | One ffmpeg per frame, or one read per keyframe |
-| `preview` | 1 | 1 | 0 | ffmpeg decodes and encodes the source |
-| `fingerprint` | 0 | 1 | 0 | Reads sprite frames from the data directory, not the source |
-| `version_judge` | 0 | 0 | 1 | Compares stored fingerprints and sends frames cut from the seek previews ([duplicate judging](duplicate-judging.md)) |
-| `keyframes` | 1 | 0 | 0 | ffprobe reads the packet index of the whole file |
-| `media_info` | 1 | 0 | 0 | ffprobe reads the container |
-| `queue_keyframes`, `queue_media_info` | 0 | 0 | 0 | Inserts one `keyframes` or `media_info` job per video whose stored result is out of date |
-| `frame_index` | 1 | 1 | 0 | ffmpeg reads the whole file once and decodes only its keyframes into the content's search index |
-| `queue_frame_index` | 0 | 0 | 0 | Inserts one `frame_index` job per content without a search index of the current version |
-| `virtual_thumbnails` | 0 | 0 | 0 | Copies stored image bytes into thumbnail files |
+| Kind | Read | CPU | Why |
+| --- | --- | --- | --- |
+| `probe` | 1 | 0 | ffprobe reads the container header |
+| `thumbnail` | 1 | 1 | ffmpeg decodes frames of the source |
+| `seek_thumbnail` | 1, plus one per further extraction | 1, plus one per further extraction | One ffmpeg per frame, or one read per keyframe |
+| `preview` | 1 | 1 | ffmpeg decodes and encodes the source |
+| `fingerprint` | 0 | 1 | Reads sprite frames from the data directory, not the source |
+| `version_judge` | 0 | 0 | Compares stored fingerprints and file properties ([duplicate judging](duplicate-judging.md)) |
+| `keyframes` | 1 | 0 | ffprobe reads the packet index of the whole file |
+| `media_info` | 1 | 0 | ffprobe reads the container |
+| `queue_keyframes`, `queue_media_info` | 0 | 0 | Inserts one `keyframes` or `media_info` job per video whose stored result is out of date |
+| `frame_index` | 1 | 1 | ffmpeg reads the whole file once and decodes only its keyframes into the content's search index |
+| `queue_frame_index` | 0 | 0 | Inserts one `frame_index` job per content without a search index of the current version |
+| `virtual_thumbnails` | 0 | 0 | Copies stored image bytes into thumbnail files |
 
 Every queued unit of work is a `jobs` row, enqueued in the transaction that
 changes its domain rows, so the claim order, the priority, the attempts, the
@@ -70,7 +68,6 @@ within the capacity.
 | --- | --- | --- |
 | Read slots of one disk | 1 for a rotational or unknown disk, 4 for a solid-state one ([`domain.Disk`](../../internal/domain/job_demand.go)) | Parallel sequential reads make a rotational disk seek; 4 matches the seek-sprite job's former parallelism, so a solid-state disk keeps its throughput |
 | CPU slots | `min(NumCPU / 4 + 1, 4)`, at least 1 ([`domain.JobCPUSlots`](../../internal/domain/job_demand.go)) | ffmpeg already spreads one decode or encode over several threads, and streaming needs the rest; the ceiling is 4 because the kinds that decode run one job each, so beyond 4 the slots would only feed more parallel parts of one job |
-| Classifier slots | 1 | A CPU-only provider cannot serve parallel requests |
 
 ### Each kind runs at most its cap
 
@@ -88,7 +85,7 @@ slots.
 | `thumbnail`, `seek_thumbnail`, `preview`, `fingerprint` | 1 | One decode or encode per stage, as before the scheduler |
 | `frame_index` | 1 | It reads a whole file; a second would make a rotational disk seek between two files |
 | `probe`, `keyframes`, `media_info` | 2 | ffprobe reads little and parses between reads, so two keep a disk busy without competing |
-| `version_judge` | 1 | The classifier slot already allows one |
+| `version_judge` | 1 | It compares stored values only and finishes at once, so a second would gain nothing |
 | `queue_keyframes`, `queue_media_info`, `queue_frame_index`, `virtual_thumbnails` | 1 | Each writes rows or files in bulk; a second instance would only contend |
 
 | Rejected | Why |

@@ -19,7 +19,6 @@ import BackgroundWorkSection from "./BackgroundWorkSection";
 import SetupSection from "./SetupSection";
 import MediaFoldersSection from "./MediaFoldersSection";
 import NetworkSection from "./NetworkSection";
-import OllamaSection from "./OllamaSection";
 import PairingSection from "./PairingSection";
 import ScanStatusSection from "./ScanStatusSection";
 import {
@@ -41,7 +40,6 @@ const sectionComponents: Record<SettingsSectionId, ComponentType> = {
   "auto-import-switch": AutoImportSwitchSection,
   "version-judging": VersionJudgingSection,
   setup: SetupSection,
-  ollama: OllamaSection,
   transcoding: TranscodingSection,
   network: NetworkSection,
   pairing: PairingSection,

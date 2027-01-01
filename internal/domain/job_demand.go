@@ -9,8 +9,6 @@ type JobResources struct {
 	Read int
 	// CPU slots allow one ffmpeg decode or encode each.
 	CPU int
-	// Classifier slots allow one request to the classifier each.
-	Classifier int
 }
 
 // MaxJobCPUSlots caps the CPU slots on a machine with many cores, because the heavy kinds are capped at one job each
@@ -48,9 +46,6 @@ func JobConcurrency(kind JobKind) int {
 	return 1
 }
 
-// JobClassifierSlots is 1 because a CPU-only classifier provider cannot serve parallel requests.
-const JobClassifierSlots = 1
-
 // JobDemand is the fixed demand a kind declares; a kind with no demand always fits.
 func JobDemand(kind JobKind) JobResources {
 	switch kind {
@@ -65,9 +60,6 @@ func JobDemand(kind JobKind) JobResources {
 	case JobFingerprint:
 		// Reads sprite frames from the data directory, not the source file.
 		return JobResources{CPU: 1}
-	case JobVersionJudge:
-		// Compares stored fingerprints and sends frames cut from the seek previews.
-		return JobResources{Classifier: 1}
 	default:
 		return JobResources{}
 	}

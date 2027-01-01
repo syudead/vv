@@ -164,14 +164,10 @@ func applyVerdictOverPrior(
 	switch {
 	case result.Verdict == domain.VersionSame && bundled:
 		return nil, confirmJudgedBundle(ctx, tx, c, claimed, prior, hold, result, now)
-	case result.Verdict == domain.VersionDifferent && bundled:
-		return splitJudgedBundle(ctx, tx, c, claimed, hold, result, now)
 	case result.Verdict == domain.VersionSame:
 		return bundleJudgedDismissal(ctx, tx, c, claimed, result, now)
-	case result.Verdict == domain.VersionDifferent:
-		return nil, recordJudgementActivity(ctx, tx, c, claimed.entryID, claimed.keys, result, appliedVerdict{}, now)
 	default:
-		// Undecided, failed and no connection record their reason on the row, which the entry reads.
+		// Undecided and failed record their reason on the row, which the entry reads.
 		return applyFirstJudgement(ctx, tx, c, claimed, result, now)
 	}
 }
@@ -191,26 +187,6 @@ func confirmJudgedBundle(
 	}
 	applied := appliedVerdict{bundled: true, members: members, undoKeys: undoKeys}
 	return recordJudgementActivity(ctx, tx, c, claimed.entryID, claimed.keys, result, applied, now)
-}
-
-// The split writes no video_version_unbundles row: the dismissal keeps the pair apart, and that row would keep the
-// next force rescan from judging the pair.
-func splitJudgedBundle(
-	ctx context.Context, tx *sql.Tx, c *changes, claimed claimedCandidate, hold judgedHold,
-	result domain.VersionJudgeResult, now time.Time,
-) ([]domain.Event, error) {
-	if err := dismissPair(ctx, tx, claimed.keys[0], claimed.keys[1]); err != nil {
-		return nil, err
-	}
-	// Decide before the split's candidate rebuild closes open entries that lost their candidate.
-	if err := recordJudgementActivity(ctx, tx, c, claimed.entryID, claimed.keys, result, appliedVerdict{}, now); err != nil {
-		return nil, err
-	}
-	split, err := splitBundle(ctx, tx, c, hold.bundle, hold.leaving, hold.representative, false)
-	if err != nil {
-		return nil, err
-	}
-	return split.events(), nil
 }
 
 // A conflict or a missing video leaves the pair unbundled, so the dismissal returns as it was.

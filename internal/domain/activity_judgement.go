@@ -7,7 +7,7 @@ import (
 
 // Each duplicate candidate pair retains one version_judgement entry whose state follows its judgement.
 
-// VersionJudgementActivityState treats empty or unknown judgements as waiting and maps unresolved, failed, and disconnected judgements to attention.
+// VersionJudgementActivityState treats empty or unknown judgements as waiting and maps unresolved and failed judgements to attention.
 func VersionJudgementActivityState(judgement VersionJudgement) ActivityState {
 	switch judgement {
 	case VersionJudgementRunning:
@@ -16,19 +16,9 @@ func VersionJudgementActivityState(judgement VersionJudgement) ActivityState {
 		return ActivityState{Status: ActivityAttention, Reason: ActivityUndecided}
 	case VersionJudgementFailed:
 		return ActivityState{Status: ActivityAttention, Reason: ActivityFailed}
-	case VersionJudgementNoConnection:
-		return ActivityState{Status: ActivityAttention, Reason: ActivityNoConnection}
 	default:
 		return ActivityState{Status: ActivityRunning, Reason: ActivityWaiting}
 	}
-}
-
-// ResultDecider defaults to ActivityByRule.
-func (r VersionJudgeResult) ResultDecider() ActivityDecider {
-	if r.Decider == "" {
-		return ActivityByRule
-	}
-	return r.Decider
 }
 
 // VersionBundleUndoKeys records joined members and their former representative so undo can detach that original bundle.

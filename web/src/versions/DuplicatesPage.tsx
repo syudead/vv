@@ -339,7 +339,6 @@ export default function DuplicatesPage() {
 const rejudgeable: ReadonlySet<VersionCandidateJudgement["state"]> = new Set([
   "undecided",
   "failed",
-  "no_connection",
 ]);
 
 function PairRow({

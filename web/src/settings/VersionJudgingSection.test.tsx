@@ -1,6 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OwnerAudience } from "../testing/audience";
@@ -28,13 +27,10 @@ function judgingSwitch(): HTMLElement {
 }
 
 function renderSection() {
-  // Render inside a router because the description links to Connections.
   return render(
-    <MemoryRouter>
-      <OwnerAudience>
-        <VersionJudgingSection />
-      </OwnerAudience>
-    </MemoryRouter>,
+    <OwnerAudience>
+      <VersionJudgingSection />
+    </OwnerAudience>,
   );
 }
 
@@ -60,18 +56,7 @@ describe("VersionJudgingSection", () => {
     stored = false;
     fetchMock.mockReset();
     fetchMock.mockImplementation(route);
-    // Stub connection reads separately; SettingsPage.versionJudging.test.tsx covers the connection note.
-    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
-      String(input) === "/api/settings/ollama"
-        ? Promise.resolve(
-            json({
-              endpoint: "http://127.0.0.1:11434",
-              model: "clef-flash",
-              saved: true,
-            }),
-          )
-        : fetchMock(input, init),
-    );
+    vi.stubGlobal("fetch", fetchMock);
   });
   afterEach(() => {
     vi.unstubAllGlobals();

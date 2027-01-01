@@ -62,8 +62,6 @@ import { usePreviewCoordination } from "../videoList/usePreviewCoordination";
 import { useZoomAnchor } from "../videoList/useZoomAnchor";
 import VideoCard, { VideoRow } from "../videoList/VideoCard";
 import SaveSmartFolderButton from "../smartFolders/SaveSmartFolderButton";
-import { useAssistantScreen } from "../assistant/AssistantProvider";
-import { selectionScreen } from "../assistant/screenContext";
 import type { LibraryFilter } from "../smartFolders/smartRule";
 import CardTagRow from "./CardTagRow";
 import EmptyLibrary, { AllFoldersOff } from "./EmptyLibrary";
@@ -253,7 +251,6 @@ export default function LibraryPage() {
     marqueeBox,
   } = useListSelection({ boxes: drawsBoxes(owner, view, loading) });
   const selectedIds = selection.ids;
-  useAssistantScreen(selectionScreen(selection));
   // The library keeps selected ids it no longer lists, so narrow to the failed videos still listed.
   const retainSelection = useCallback(
     (kept: ReadonlySet<number>) => {

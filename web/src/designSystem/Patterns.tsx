@@ -22,7 +22,6 @@ import { RecordListExample } from "./blocks/record-list-example";
 import { RecordPageExample } from "./blocks/record-page-example";
 import { SettingsPageExample } from "./blocks/settings-page-example";
 import { ShelfExample } from "./blocks/shelf-example";
-import { SidePanelExample } from "./blocks/side-panel-example";
 import { StepsPageExample } from "./blocks/steps-page-example";
 
 const listStates: ListState[] = [
@@ -191,13 +190,6 @@ export default function Patterns() {
         items={["detail-page", "page-section", "fact-list", "detail-page-example"]}
       >
         <DetailPageExample />
-      </Pattern>
-      <Pattern
-        id="side-panel"
-        name={p.names.sidePanel}
-        items={["side-panel", "side-panel-example"]}
-      >
-        <SidePanelExample />
       </Pattern>
       <Pattern
         id="centered-form"

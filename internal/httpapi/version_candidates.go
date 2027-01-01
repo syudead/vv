@@ -170,9 +170,6 @@ func toAPIPropertySignals(signals []domain.VersionPropertySignal) *[]gen.Version
 		if signal.Strong {
 			item.Strong = &signal.Strong
 		}
-		if signal.Counts {
-			item.Counts = &signal.Counts
-		}
 		out = append(out, item)
 	}
 	return &out

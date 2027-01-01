@@ -170,8 +170,8 @@ func requireKinds(response string, ids []idField) error {
 	return nil
 }
 
-// idFields walks the schema's objects and arrays for id-like integers (id, ids, *Id, *Ids), as tools/assistanttools
-// does for a request body. A kind comes from x-vv-entity on the property, on an id array's items, or on an
+// idFields walks the schema's objects and arrays for id-like integers (id, ids, *Id, *Ids). A
+// kind comes from x-vv-entity on the property, on an id array's items, or on an
 // enclosing object, which names the kind of that object's own id.
 func (d openAPIDoc) idFields(schema any, pointer, inherited string, seen []string) ([]idField, error) {
 	ref, _ := mapping(schema)["$ref"].(string)

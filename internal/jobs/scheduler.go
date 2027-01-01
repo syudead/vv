@@ -424,8 +424,7 @@ func (s *Scheduler) slotAttrs(job domain.Job, disk string, demand domain.JobReso
 	return []any{
 		slog.Int64("job", job.ID), slog.String("stage", string(job.Kind)), slog.String("disk", disk),
 		slog.Int("read", demand.Read), slog.Int("cpu", demand.CPU),
-		slog.Int("classifier", demand.Classifier),
-		slog.Int("readInUse", used.Read), slog.Int("cpuInUse", used.CPU), slog.Int("classifierInUse", used.Classifier),
+		slog.Int("readInUse", used.Read), slog.Int("cpuInUse", used.CPU),
 		slog.Int("kindRunning", running),
 	}
 }

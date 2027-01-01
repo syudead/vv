@@ -111,7 +111,7 @@ func subscribeEvents(bus *eventbus.Bus, s eventSubscribers) eventSubscriptions {
 func changesExternalVideos(event domain.Event) bool {
 	switch event.(type) {
 	case domain.JobsQueued, domain.ProcessingChanged, domain.ScanActivityChanged, domain.BackgroundChanged,
-		domain.AssistantChanged, domain.PeerChanged, domain.PeerStateChanged, domain.OnboardingChanged:
+		domain.PeerChanged, domain.PeerStateChanged, domain.OnboardingChanged:
 		return false
 	default:
 		return true

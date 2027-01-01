@@ -33,8 +33,6 @@ func expectEntryState(t *testing.T, entry domain.ActivityEntry, state domain.Act
 	}
 }
 
-func probabilityOf(value float64) *float64 { return &value }
-
 func judgePair(t *testing.T, db *DB, result domain.VersionJudgeResult) domain.ActivityEntry {
 	t.Helper()
 	job := claimJudgement(t, db)
@@ -42,6 +40,33 @@ func judgePair(t *testing.T, db *DB, result domain.VersionJudgeResult) domain.Ac
 		t.Errorf("取り出した組の記録 = %s/%s, want running/processing", entry.Status, entry.Reason)
 	}
 	applyJudgement(t, db, job.Keys, result)
+	return onlyPairEntry(t, db)
+}
+
+// dismissJudged turns the pair's applied undecided judgement into the "different" one that earlier versions recorded,
+// whose undo and re-judging still apply.
+func dismissJudged(t *testing.T, db *DB, keys [2]string) int64 {
+	t.Helper()
+	var id int64
+	if err := db.sql.QueryRow(`delete from video_version_candidates where key_a = ? and key_b = ?
+		returning activity_id`, keys[0], keys[1]).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.sql.Exec(`insert into video_version_dismissals (key_a, key_b, created_at) values (?, ?, 1)`,
+		keys[0], keys[1]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.sql.Exec(`update activity_entries set status = 'done', reason = null, outcome = 'different',
+		decider = 'ai', probability = 0.05, decided_mark = (select max(id) from activity_entries) where id = ?`, id); err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func judgedDifferent(t *testing.T, db *DB) domain.ActivityEntry {
+	t.Helper()
+	judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionUndecided})
+	dismissJudged(t, db, [2]string{"key-a", "key-b"})
 	return onlyPairEntry(t, db)
 }
 
@@ -79,43 +104,16 @@ func unbundledPairs(t *testing.T, db *DB) []string {
 	return pairs
 }
 
-func TestJudgementEntryTurnsFromNoConnectionIntoResult(t *testing.T) {
-	db, _ := judgementFixture(t)
-	first := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionNoConnection, Decider: domain.ActivityByRule})
-	expectEntryState(t, first, domain.ActivityState{Status: domain.ActivityAttention, Reason: domain.ActivityNoConnection},
-		domain.ActivityByRule)
-	if first.Subject.Label != "a" || first.Subject.LabelB != "b" {
-		t.Errorf("表示名 = %q, %q, want a, b", first.Subject.Label, first.Subject.LabelB)
-	}
-
-	if _, err := db.Versions().ResetNoConnectionJudgements(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	waiting := onlyPairEntry(t, db)
-	expectEntryState(t, waiting, activityWaiting, domain.ActivityByRule)
-
-	done := judgePair(t, db, domain.VersionJudgeResult{
-		Verdict: domain.VersionSame, Probability: probabilityOf(0.9), Decider: domain.ActivityByAI,
-	})
-	if done.ID != first.ID {
-		t.Errorf("結果の記録 = %d, want 同じ記録 %d", done.ID, first.ID)
-	}
-	expectEntryState(t, done, domain.ActivityState{Status: domain.ActivityDone, Outcome: domain.ActivitySame}, domain.ActivityByAI)
-	if done.Probability == nil || *done.Probability != 0.9 {
-		t.Errorf("確率 = %v, want 0.9", done.Probability)
-	}
-	if !done.UndoOffered() {
-		t.Error("自動で束ねた組が取り消しを出さない")
-	}
-}
-
 func TestJudgementEntryOfFrameRuleBundleIsRule(t *testing.T) {
 	db, _ := judgementFixture(t)
-	entry := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionSame, Decider: domain.ActivityByRule})
+	entry := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionSame})
 	expectEntryState(t, entry, domain.ActivityState{Status: domain.ActivityDone, Outcome: domain.ActivitySame},
 		domain.ActivityByRule)
-	if entry.Probability != nil {
-		t.Errorf("確率 = %v, want なし", *entry.Probability)
+	if entry.Subject.Label != "a" || entry.Subject.LabelB != "b" {
+		t.Errorf("表示名 = %q, %q, want a, b", entry.Subject.Label, entry.Subject.LabelB)
+	}
+	if !entry.UndoOffered() {
+		t.Error("自動で束ねた組が取り消しを出さない")
 	}
 }
 
@@ -137,11 +135,9 @@ func TestJudgementEntryRetryReturnsSameEntryToRunning(t *testing.T) {
 	}
 	retried := onlyPairEntry(t, db)
 	expectEntryState(t, retried, activityWaiting, domain.ActivityByRule)
-	done := judgePair(t, db, domain.VersionJudgeResult{
-		Verdict: domain.VersionDifferent, Probability: probabilityOf(0.1), Decider: domain.ActivityByAI,
-	})
-	if done.ID != failed.ID || done.Outcome != domain.ActivityDifferent {
-		t.Errorf("やり直した結果 = 記録 %d %s, want 記録 %d different", done.ID, done.Outcome, failed.ID)
+	done := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionSame})
+	if done.ID != failed.ID || done.Outcome != domain.ActivitySame {
+		t.Errorf("やり直した結果 = 記録 %d %s, want 記録 %d same", done.ID, done.Outcome, failed.ID)
 	}
 	if err := db.Versions().RetryJudgement(context.Background(), done.ID); !errors.Is(err, domain.ErrActivityNotRetryable) {
 		t.Errorf("done の記録のやり直し = %v, want ErrActivityNotRetryable", err)
@@ -151,7 +147,7 @@ func TestJudgementEntryRetryReturnsSameEntryToRunning(t *testing.T) {
 func TestUndoAutomaticBundleSplitsTheJoinedVideo(t *testing.T) {
 	db, ids := judgementFixture(t)
 	a, b := ids["a"], ids["b"]
-	entry := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionSame, Decider: domain.ActivityByRule})
+	entry := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionSame})
 	folder := createSmartFolder(t, db, "版", 0)
 	recorder := &eventRecorder{}
 	db.PublishTo(recorder)
@@ -185,9 +181,7 @@ func TestUndoAutomaticBundleSplitsTheJoinedVideo(t *testing.T) {
 func TestUndoAutomaticDismissalReturnsThePairToCandidates(t *testing.T) {
 	db, ids := judgementFixture(t)
 	a, b := ids["a"], ids["b"]
-	entry := judgePair(t, db, domain.VersionJudgeResult{
-		Verdict: domain.VersionDifferent, Probability: probabilityOf(0.05), Decider: domain.ActivityByAI,
-	})
+	entry := judgedDifferent(t, db)
 	if listed, _ := candidatePairs(t, db); len(listed) != 0 {
 		t.Fatalf("却下したあとの候補 = %v, want なし", listed)
 	}
@@ -208,9 +202,7 @@ func TestUndoAutomaticDismissalReturnsThePairToCandidates(t *testing.T) {
 func TestUndoAutomaticDismissalKeepsTheOwnersLaterDismissal(t *testing.T) {
 	db, ids := judgementFixture(t)
 	a, b := ids["a"], ids["b"]
-	entry := judgePair(t, db, domain.VersionJudgeResult{
-		Verdict: domain.VersionDifferent, Probability: probabilityOf(0.05), Decider: domain.ActivityByAI,
-	})
+	entry := judgedDifferent(t, db)
 	if err := db.Versions().Dismiss(context.Background(), [2]int64{a, b}); err != nil {
 		t.Fatal(err)
 	}
@@ -233,7 +225,7 @@ func TestUndoAutomaticDismissalKeepsTheOwnersLaterDismissal(t *testing.T) {
 func TestUndoAfterOwnerUnbundledIsAlreadyReverted(t *testing.T) {
 	db, ids := judgementFixture(t)
 	a, b := ids["a"], ids["b"]
-	entry := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionSame, Decider: domain.ActivityByRule})
+	entry := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionSame})
 	if _, err := db.Versions().Unbundle(context.Background(), b); err != nil {
 		t.Fatal(err)
 	}
@@ -253,10 +245,8 @@ func TestOwnerDecisionClosesTheOpenPairEntry(t *testing.T) {
 		t.Run(map[bool]string{false: "bundle", true: "dismiss"}[dismiss], func(t *testing.T) {
 			db, ids := judgementFixture(t)
 			a, b := ids["a"], ids["b"]
-			undecided := judgePair(t, db, domain.VersionJudgeResult{
-				Verdict: domain.VersionUndecided, Probability: probabilityOf(0.5), Decider: domain.ActivityByAI,
-			})
-			expectEntryState(t, undecided, activityUndecided, domain.ActivityByAI)
+			undecided := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionUndecided})
+			expectEntryState(t, undecided, activityUndecided, domain.ActivityByRule)
 			if dismiss {
 				if err := db.Versions().Dismiss(context.Background(), [2]int64{a, b}); err != nil {
 					t.Fatal(err)
@@ -276,7 +266,7 @@ func TestOwnerDecisionClosesTheOpenPairEntry(t *testing.T) {
 
 func TestRebuildingCandidatesKeepsThePairEntry(t *testing.T) {
 	db, ids := judgementFixture(t)
-	undecided := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionUndecided, Decider: domain.ActivityByRule})
+	undecided := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionUndecided})
 
 	applyFingerprint(t, db, ids["a"], testFingerprint(1, 0))
 	rebuilt := onlyPairEntry(t, db)
@@ -299,9 +289,7 @@ func TestRebuildingCandidatesKeepsThePairEntry(t *testing.T) {
 
 func TestRebuildingCandidatesClosesTheDroppedPairEntry(t *testing.T) {
 	db, ids := judgementFixture(t)
-	undecided := judgePair(t, db, domain.VersionJudgeResult{
-		Verdict: domain.VersionUndecided, Decider: domain.ActivityByAI, Probability: probabilityOf(0.5),
-	})
+	undecided := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionUndecided})
 
 	applyFingerprint(t, db, ids["a"], testFingerprint(3, 0))
 	var candidates int
@@ -317,7 +305,7 @@ func TestRebuildingCandidatesClosesTheDroppedPairEntry(t *testing.T) {
 		t.Errorf("閉じた記録 = %d, want %d", closed.ID, undecided.ID)
 	}
 	expectEntryState(t, closed, domain.ActivityState{Status: domain.ActivityDone, Outcome: domain.ActivitySuperseded},
-		domain.ActivityByAI)
+		domain.ActivityByRule)
 }
 
 func TestJudgingSettingOpensWaitingEntriesAndGoneClosesThem(t *testing.T) {
@@ -426,7 +414,7 @@ func TestUndoAutomaticBundleOfTwoBundlesRestoresBoth(t *testing.T) {
 	bundle(t, db, b, b, d)
 	bundle(t, db, a, a, c)
 	attachNamedTag(t, db, "kept", b)
-	entry := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionSame, Decider: domain.ActivityByRule})
+	entry := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionSame})
 	if versions, err := db.Versions().Versions(context.Background(), domain.AudienceOwner, a); err != nil || len(versions.Items) != 4 {
 		t.Fatalf("自動で束ねたまとまり = %+v, %v, want 4 本", versions, err)
 	}
@@ -503,7 +491,7 @@ func TestSuccessionKeepsTheOpenPairEntryUntilDecided(t *testing.T) {
 func TestUndoAfterOwnerRebundledIsAlreadyReverted(t *testing.T) {
 	db, ids := judgementFixture(t)
 	a, b := ids["a"], ids["b"]
-	entry := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionSame, Decider: domain.ActivityByRule})
+	entry := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionSame})
 	if _, err := db.Versions().Unbundle(context.Background(), b); err != nil {
 		t.Fatal(err)
 	}
@@ -520,9 +508,11 @@ func TestUndoAfterOwnerRebundledIsAlreadyReverted(t *testing.T) {
 func TestOrganizeBundleUndoReopensThePairEntry(t *testing.T) {
 	db, ids := judgementFixture(t)
 	ctx := context.Background()
-	undecided := judgePair(t, db, domain.VersionJudgeResult{
-		Verdict: domain.VersionUndecided, Probability: probabilityOf(0.5), Decider: domain.ActivityByAI,
-	})
+	undecided := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionUndecided})
+	// A candidate left undecided by an earlier version's classifier keeps its answer.
+	if _, err := db.sql.Exec(`update video_version_candidates set probability = 0.5`); err != nil {
+		t.Fatal(err)
+	}
 	image, err := db.Organize().Bundle(ctx, []int64{ids["b"]}, ids["a"])
 	if err != nil {
 		t.Fatal(err)
@@ -561,7 +551,7 @@ func TestUndoAutomaticBundleAfterTheOwnerBundledWhileItWaited(t *testing.T) {
 	if _, err := db.Versions().Unbundle(context.Background(), c); err != nil {
 		t.Fatal(err)
 	}
-	applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{Verdict: domain.VersionSame, Decider: domain.ActivityByRule})
+	applyJudgement(t, db, job.Keys, domain.VersionJudgeResult{Verdict: domain.VersionSame})
 	entry := onlyPairEntry(t, db)
 	if entry.Outcome != domain.ActivitySame {
 		t.Fatalf("判定の記録 = %+v, want done/same", entry)
@@ -589,7 +579,7 @@ func succeedA(t *testing.T, db *DB) int64 {
 
 func TestUndoAutomaticBundleAfterTheJoinedKeyWasRekeyedBySuccession(t *testing.T) {
 	db, _ := judgementFixture(t)
-	entry := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionSame, Decider: domain.ActivityByRule})
+	entry := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionSame})
 	joined, err := domain.DecodeVersionBundleUndoKeys(entry.UndoKeys)
 	if err != nil || !slices.Equal(joined.Members, []string{"key-a"}) {
 		t.Fatalf("加わった側 = %+v, %v, want key-a", joined, err)
@@ -615,7 +605,7 @@ func TestUndoAutomaticBundleAfterTheJoinedKeyWasRekeyedBySuccession(t *testing.T
 func TestUndoAutomaticBundleAfterTheOwnerAddedAMember(t *testing.T) {
 	db, ids := judgementFixture(t)
 	a, b, c := ids["a"], ids["b"], ids["c"]
-	entry := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionSame, Decider: domain.ActivityByRule})
+	entry := judgePair(t, db, domain.VersionJudgeResult{Verdict: domain.VersionSame})
 	joined, err := domain.DecodeVersionBundleUndoKeys(entry.UndoKeys)
 	if err != nil || !slices.Equal(joined.Members, []string{"key-a"}) {
 		t.Fatalf("加わった側 = %+v, %v, want key-a", joined, err)

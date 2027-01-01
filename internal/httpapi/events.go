@@ -42,7 +42,6 @@ type eventSubscriber struct {
 	groups       map[int64]struct{}
 	smartFolders map[int64]struct{}
 	onboarding   bool
-	assistant    bool
 	background   bool
 	peer         bool
 	mediaFolders mediaFoldersPending
@@ -83,7 +82,6 @@ type pendingEvents struct {
 	groups       []int64
 	smartFolders []int64
 	onboarding   bool
-	assistant    bool
 	background   bool
 	peer         bool
 	mediaFolders mediaFoldersPending
@@ -95,7 +93,7 @@ func (s *eventSubscriber) take() pendingEvents {
 	pending := pendingEvents{
 		scan: s.scan, candidates: s.candidates, activity: s.activity, tags: s.tags, videos: sortedIDs(s.videos),
 		groups: sortedIDs(s.groups), smartFolders: sortedIDs(s.smartFolders), onboarding: s.onboarding,
-		assistant: s.assistant, background: s.background, peer: s.peer, mediaFolders: s.mediaFolders,
+		background: s.background, peer: s.peer, mediaFolders: s.mediaFolders,
 	}
 	s.peer = false
 	s.mediaFolders = mediaFoldersPending{}
@@ -104,7 +102,6 @@ func (s *eventSubscriber) take() pendingEvents {
 	s.activity = false
 	s.tags = false
 	s.onboarding = false
-	s.assistant = false
 	s.background = false
 	clear(s.videos)
 	clear(s.groups)
@@ -212,11 +209,6 @@ func (e *Events) OnboardingChanged() {
 	e.publish(func(s *eventSubscriber) { s.onboarding = true })
 }
 
-// Assistant notifications have no payload; the panel rereads the proposals it shows.
-func (e *Events) AssistantChanged() {
-	e.publish(func(s *eventSubscriber) { s.assistant = true })
-}
-
 // BackgroundChanged has no payload; the owner's screens read the background work status again. It is not part of
 // Handle: cmd/mdm sends it through a throttle, since running work and counts change many times a second.
 func (e *Events) BackgroundChanged() {
@@ -278,8 +270,6 @@ func (e *Events) Handle(event domain.Event) {
 	case domain.OnboardingChanged:
 		// ホームの変化は onboarding の知らせにする。所有者にもゲストにも送る（docs/design-docs/onboarding.md）。
 		e.OnboardingChanged()
-	case domain.AssistantChanged:
-		e.AssistantChanged()
 	case domain.PeerStateChanged:
 		e.PeerStateChanged()
 	case domain.PeerChanged:
@@ -357,7 +347,6 @@ func (s *server) writePendingEvents(ctx context.Context, w http.ResponseWriter, 
 		pending.candidates = false
 		pending.activity = false
 		pending.tags = false
-		pending.assistant = false
 		pending.background = false
 		pending.videos = nil
 	}
@@ -395,8 +384,7 @@ func (s *server) writePendingEvents(ctx context.Context, w http.ResponseWriter, 
 			return err
 		}
 	}
-	if err := writeSignals(w, signal{pending.assistant, "assistant"},
-		signal{pending.mediaFolders.forViewer(peer), "mediaFolders"},
+	if err := writeSignals(w, signal{pending.mediaFolders.forViewer(peer), "mediaFolders"},
 		// The switch is this node's own; the paired node's stream does not forward it.
 		signal{pending.background && !peer, "background"}); err != nil {
 		return err

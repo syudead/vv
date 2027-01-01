@@ -394,14 +394,6 @@ export function generateVideoTabsFixtures(root) {
   generateHueClips(root, VIDEO_TABS_VIDEOS, 12);
 }
 
-/** Four clips for assistant.e2e.ts, which marks two of them in progress. */
-export const ASSISTANT_VIDEOS = ["助手確認A", "助手確認B", "助手確認C", "助手確認D"];
-
-export function generateAssistantFixtures(root) {
-  // No other fixture uses this frame rate, so no content key matches another suite's video.
-  generateHueClips(root, ASSISTANT_VIDEOS, 9);
-}
-
 /** Two clips for background-pause.e2e.ts, which scans them while background work is paused. */
 export const BACKGROUND_PAUSE_VIDEOS = ["一時停止確認A", "一時停止確認B"];
 

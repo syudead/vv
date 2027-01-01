@@ -178,14 +178,13 @@ func settleJudgeJob(ctx context.Context, tx *sql.Tx, c *changes, keys [2]string,
 	return markJudgeJobsQueued(c, res)
 }
 
-// returnToWaiting puts the candidates in state from that condition selects back to waiting, with their entries and
+// returnToWaiting puts the running candidates that condition selects back to waiting, with their entries and
 // jobs, and returns how many it moved.
 func returnToWaiting(
-	ctx context.Context, tx *sql.Tx, c *changes, from domain.VersionJudgement, condition string, args ...any,
+	ctx context.Context, tx *sql.Tx, c *changes, condition string, args ...any,
 ) (int, error) {
 	rows, err := tx.QueryContext(ctx, `update video_version_candidates as c set judgement = null
-		where c.judgement = ? and (`+condition+`) returning coalesce(activity_id, 0)`,
-		append([]any{string(from)}, args...)...)
+		where c.judgement = 'running' and (`+condition+`) returning coalesce(activity_id, 0)`, args...)
 	if err != nil {
 		return 0, fmt.Errorf("cannot return the version judgements to waiting: %w", err)
 	}
@@ -193,7 +192,7 @@ func returnToWaiting(
 	if err != nil {
 		return 0, fmt.Errorf("cannot return the version judgements to waiting: %w", err)
 	}
-	if err := returnPairActivitiesToWaiting(ctx, tx, c, ids, domain.VersionJudgementActivityState(from), time.Now()); err != nil {
+	if err := returnPairActivitiesToWaiting(ctx, tx, c, ids, time.Now()); err != nil {
 		return 0, err
 	}
 	return count, queueJudgeJobs(ctx, tx, c, condition, args...)
@@ -220,7 +219,7 @@ func (db *DB) failJudgeJob(ctx context.Context, job domain.Job, cause error) err
 	}
 	c := &changes{}
 	c.jobsQueued(domain.JobVersionJudge)
-	if _, err := returnToWaiting(ctx, tx, c, domain.VersionJudgementRunning, `c.key_a = ? and c.key_b = ?`,
+	if _, err := returnToWaiting(ctx, tx, c, `c.key_a = ? and c.key_b = ?`,
 		keys[0], keys[1]); err != nil {
 		return err
 	}

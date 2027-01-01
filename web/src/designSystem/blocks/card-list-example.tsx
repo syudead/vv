@@ -165,9 +165,7 @@ export function CardListExample() {
       ),
       title: a.subject.pair(third?.title ?? "", fourth?.title ?? ""),
       kind: a.kind.version_judgement,
-      detail: (
-        <span className="min-w-0 truncate text-warning">{a.result.noConnection}</span>
-      ),
+      detail: <span className="min-w-0 truncate text-warning">{a.result.undecided}</span>,
       time: a.time.hours(2),
       timeShort: a.time.shortHours(2),
       open: false,

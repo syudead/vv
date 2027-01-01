@@ -91,11 +91,6 @@ export type TranscodingSettings = components["schemas"]["TranscodingSettings"];
 export type NetworkSettings = components["schemas"]["NetworkSettings"];
 export type AutoImportSettings = components["schemas"]["AutoImportSettings"];
 export type VersionJudgingSettings = components["schemas"]["VersionJudgingSettings"];
-export type CheckResult = components["schemas"]["CheckResult"];
-export type OllamaSettings = components["schemas"]["OllamaSettings"];
-export type UpdateOllamaSettings = components["schemas"]["UpdateOllamaSettingsRequest"];
-export type OllamaModelList = components["schemas"]["OllamaModelList"];
-export type OllamaModel = components["schemas"]["OllamaModel"];
 export type FolderWatch = components["schemas"]["FolderWatch"];
 export type VideoEncoderChoice = components["schemas"]["VideoEncoderChoice"];
 export type VideoEncoder = components["schemas"]["VideoEncoder"];
@@ -679,7 +674,7 @@ export async function dismissVersionCandidate(
   }
 }
 
-/** Send an undecided, failed or no_connection pair back to duplicate judging. */
+/** Send an undecided or failed pair back to duplicate judging. */
 export async function rejudgeVersionCandidate(
   videoIds: readonly [number, number],
   signal?: AbortSignal,
@@ -695,7 +690,7 @@ export async function rejudgeVersionCandidate(
   }
 }
 
-/** The side-by-side image the classifier saw for one evidence frame of a version_judgement entry. */
+/** The side-by-side image of one evidence frame of a version_judgement entry. */
 export function judgementFrameUrl(activityId: number, index: number): string {
   return `/api/activity/${String(activityId)}/judgement-frames/${String(index)}`;
 }
@@ -874,43 +869,6 @@ export function updateVersionJudgingSettings(
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ enabled }),
-    signal,
-  });
-}
-
-export function getOllamaSettings(signal?: AbortSignal): Promise<OllamaSettings> {
-  return request<OllamaSettings>("/api/settings/ollama", { signal });
-}
-
-/** Send only the request fields; the server rejects response-only fields. */
-export function updateOllamaSettings(
-  settings: UpdateOllamaSettings,
-  signal?: AbortSignal,
-): Promise<OllamaSettings> {
-  const body: UpdateOllamaSettings = {
-    endpoint: settings.endpoint,
-    model: settings.model,
-    ...(settings.generationModel === undefined
-      ? {}
-      : { generationModel: settings.generationModel }),
-  };
-  return request<OllamaSettings>("/api/settings/ollama", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal,
-  });
-}
-
-/** Model names at the saved endpoint, in Ollama's order; 409 ollama_unreachable when it can't be listed. */
-export function listOllamaModels(signal?: AbortSignal): Promise<OllamaModelList> {
-  return request<OllamaModelList>("/api/settings/ollama/models", { signal });
-}
-
-/** Check the saved endpoint/model without running classification. */
-export function checkOllama(signal?: AbortSignal): Promise<CheckResult> {
-  return request<CheckResult>("/api/settings/ollama/check", {
-    method: "POST",
     signal,
   });
 }

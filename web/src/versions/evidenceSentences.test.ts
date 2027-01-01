@@ -8,11 +8,11 @@ function evidence(extra: Partial<VersionJudgeEvidence>): VersionJudgeEvidence {
 }
 
 describe("evidenceSentences", () => {
-  it("ルールで同じと決めた組は AI に聞いていないと書く", () => {
+  it("ルールで同じと決めた組は、違ったコマの数を書く", () => {
     expect(
       evidenceSentences(evidence({ rule: "frames_match", differing: 1 }), undefined),
     ).toEqual([
-      "1 of 40 frames compared by time differ, no two in a row and within the 5% allowed, so the rule judged them the same video without asking the AI.",
+      "1 of 40 frames compared by time differ, no two in a row and within the 5% allowed, so they were judged the same video.",
     ]);
   });
 
@@ -30,7 +30,7 @@ describe("evidenceSentences", () => {
     ]);
   });
 
-  it("散らばった違いで AI の答えがまだ無いときは、見せるコマだと書く", () => {
+  it("散らばった違いだけの組は、コマを示して持ち主に任せると書く", () => {
     expect(
       evidenceSentences(
         evidence({ frames: [{ aMs: 0, bMs: 0, distance: 20 }] }),
@@ -38,9 +38,25 @@ describe("evidenceSentences", () => {
       ),
     ).toEqual([
       "6 of 40 frames compared by time differ here and there, more than the 5% allowed.",
-      "The AI was shown 1 pair of those frames, below, and asked whether both sides show the same picture.",
-      "The AI hasn't answered yet, so these frames are what it will be shown.",
+      "1 pair of those frames is below.",
+      "The frames alone can't tell whether these are different videos, so the pair is left to you.",
     ]);
+  });
+
+  it("コマが違っても動画の情報で同じと決めた組は、任せるとは書かない", () => {
+    expect(evidenceSentences(evidence({ byProperties: true }), undefined)).toEqual([
+      "6 of 40 frames compared by time differ here and there, more than the 5% allowed.",
+      "The video information below settled this: titled chapters at the same times or an equal recording time decide on their own.",
+    ]);
+  });
+
+  it("前の版で AI が答えた組は、その答えを残す", () => {
+    expect(
+      evidenceSentences(
+        evidence({ frames: [{ aMs: 0, bMs: 0, distance: 20 }] }),
+        0.55,
+      )[2],
+    ).toContain("It answered 55%.");
   });
 
   it("同じと判定しても、違うと記録した組とぶつかったときはその理由を足す", () => {

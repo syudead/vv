@@ -20,7 +20,12 @@ type versionJudgeWaker interface {
 	Wake()
 }
 
-// VersionJudgeReview lets the owner send a pair back to the classifier and see the frames it was shown; see
+// VersionFrameSource cuts side-by-side images of frame pairs from two seek previews.
+type VersionFrameSource interface {
+	SeekFramePairs(keyA, keyB string, pairs []domain.FramePair) ([][]byte, error)
+}
+
+// VersionJudgeReview lets the owner have a pair judged again and see the frames that differ; see
 // docs/design-docs/duplicate-judging.md.
 type VersionJudgeReview struct {
 	store  VersionJudgeReviewStore
@@ -50,7 +55,7 @@ func (r *VersionJudgeReview) Rejudge(ctx context.Context, videoIDs [2]int64) err
 	return nil
 }
 
-// JudgementFrame returns the index-th image the classifier was shown, A on the left; a missing entry, frame or seek
+// JudgementFrame returns the index-th image of the frames that differ, A on the left; a missing entry, frame or seek
 // preview returns ErrNotFound.
 func (r *VersionJudgeReview) JudgementFrame(ctx context.Context, entryID int64, index int) ([]byte, error) {
 	keys, evidence, err := r.store.JudgementEvidence(ctx, entryID)

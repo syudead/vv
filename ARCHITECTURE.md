@@ -69,8 +69,8 @@ flowchart LR
 | Layer | Packages | Owns | Must not import |
 | --- | --- | --- | --- |
 | Domain | `internal/domain` | Value types and pure rules, including the business rules the store enforces | `net/http`, `database/sql`, `os`, `os/exec`, the SQLite driver, any other `internal/*` package |
-| Application | `internal/app` | The use cases (scans, auto-import, ingest, catalog, media folders, encoder choice, authentication, duplicate judging, the assistant) | `net/http`, `database/sql`, `os/exec`, the SQLite driver, any adapter |
-| Adapters | `internal/httpapi`, `store`, `media`, `artifacts`, `mediafs`, `opener`, `scanner`, `watcher`, `jobs`, `password`, `ollama`, `peer`, `webhook` | Talking to the outside world | Each other and `internal/app` |
+| Application | `internal/app` | The use cases (scans, auto-import, ingest, catalog, media folders, encoder choice, authentication, duplicate judging) | `net/http`, `database/sql`, `os/exec`, the SQLite driver, any adapter |
+| Adapters | `internal/httpapi`, `store`, `media`, `artifacts`, `mediafs`, `opener`, `scanner`, `watcher`, `jobs`, `password`, `peer`, `webhook` | Talking to the outside world | Each other and `internal/app` |
 | Beside the adapters | `internal/eventbus`, `internal/desktop` | In-process event delivery; the desktop app's OS side | Imported by `cmd/mdm` only |
 
 `internal/app` reaches storage, `ffmpeg` and generated files only through
@@ -204,7 +204,7 @@ filesystem.
 ## Queue workers
 
 Ingest, duplicate-judging and backfill jobs run under one
-scheduler that grants each job its kind's CPU and classifier slots
+scheduler that grants each job its kind's CPU slots
 and read slots of its disk, taking disks in turn, so several jobs and disks run
 at once, and skips the kinds of a feature that is off
 ([job-scheduling.md](docs/design-docs/job-scheduling.md)). Every other
@@ -242,9 +242,7 @@ and stops when its context ends.
 | `internal/httpapi` | Screen API, `/api/events`, authentication boundary, gzip for JSON and screen files when the client accepts it | [authentication.md](docs/design-docs/authentication.md), [i18n.md](docs/design-docs/i18n.md) |
 | External API and MCP (`internal/httpapi`) | `/api/v1` and `/mcp` behind bearer tokens | [external-api.md](docs/how-to/external-api.md) |
 | Sidecar subtitles (`internal/httpapi`, `internal/media`) | Finding sidecar files per request and converting them to WebVTT | [sidecar-subtitles.md](docs/design-docs/sidecar-subtitles.md) |
-| `internal/app` (`Classifier`, `ClassifierWire`, `ToolChat`, `OllamaConnection`), `internal/ollama` | The AI layer: task-agnostic classifier, classifier wire and tool-calling chat ports, and the Ollama provider behind them with its connection settings | [ai-layer.md](docs/design-docs/ai-layer.md) |
-| `internal/app` (`Assistant`), `internal/store` (`AssistantStore`), `internal/httpapi` (`ActionRunner`) | The in-app assistant: each request a server-side turn that loops over the tool-calling chat port, calling the screen API's operations as read tools and turning write calls into the steps of one proposal; names resolved by the server, a grounding check on the answer, proposals that a worker runs step by step through the screen API's handlers after the owner approves them, and review runs judged through the classifier port | [assistant.md](docs/design-docs/assistant.md) |
-| `internal/app` (`VersionJudge`), `internal/store` (`version_judge` jobs, `VersionStore.ApplyJudgement`) | Judging possible duplicates from their per-frame fingerprints and, for a differing run, the classifier port; bundling or dismissing the pair as the owner's actions do | [duplicate-judging.md](docs/design-docs/duplicate-judging.md) |
+| `internal/app` (`VersionJudge`), `internal/store` (`version_judge` jobs, `VersionStore.ApplyJudgement`) | Judging possible duplicates from their per-frame fingerprints and the properties read from the files; bundling the pair as the owner's action does | [duplicate-judging.md](docs/design-docs/duplicate-judging.md) |
 | `internal/store` (`ActivityStore`), `internal/app` (`Activity`) | The activity log: one entry per run and subject written in the transaction of its change, listed newest first to the owner, with retry and undo dispatched by kind | [activity.md](docs/design-docs/activity.md) |
 | `internal/app` (`Pairing`), `internal/store` (`PeerStore`), `internal/peer`, `internal/httpapi` (`peer*.go`) | One-directional pairing: the pairing code, the outgoing link this VVMDM reads with its connection state and the read VVMDM's events, the incoming grant and credential of the VVMDM that reads this one, and the merged lists and forwarded requests that show the read library with this one | [peer-library.md](docs/design-docs/peer-library.md) |
 | `internal/app` (`VocabularyChanges`), `internal/httpapi` (`peer_vocabulary_writes.go`) | Writing a rename, promote, unnaming or deletion of a tag, person or organization on every link by name in slot order and then here, with the checks before any write and the tag-name lock; the HTTP layer adapts the links to its port and maps its errors | [peer-library.md](docs/design-docs/peer-library.md#vocabulary-by-name) |
@@ -278,7 +276,6 @@ The SPA under `web/src` is split by responsibility rather than by widget.
 | `app/` | Routes |
 | `shell/` | Top bar, sidebar, scan state, the frame around a screen |
 | `library/`, `folders/`, `settings/`, `tags/`, `player/`, `versions/` | Their product flows |
-| `assistant/` | The assistant's panel, mounted above the routes, its thread store and the review list page |
 | `credits/` | The people and organizations admin screens: one page that takes the kind, built from the list pieces in `recordList/` |
 | `videoList/` | List pieces the library and folder screens share |
 | `recordList/` | List pieces the tag, people and organizations screens share: server paging, local row updates, URL criteria, virtual rows, the toolbar and the list notices |

@@ -11,7 +11,6 @@ The diagram shows where a write's names are checked and stored.
 flowchart LR
   screen[Screen API] --> rule[NormalizeCredit or PatchCredit]
   external[External API v1 and MCP] --> rule
-  assistant[Assistant plan rows] --> screen
   merge[Merge] --> rows
   rule --> rows[(people_names, organization_names)]
   peer[Paired node] -->|display name or unnaming, by name| rows
@@ -93,7 +92,7 @@ takes `names`, and an update takes `names` (the whole list) or `name` (the
 display name's spelling, keeping its language and the other entries), not both
 ([`openapi.yaml`](../../api/openapi.yaml), [`external-v1.yaml`](../../api/external-v1.yaml)).
 
-The organizations row rename, the paired node's by-name rename and the assistant's `newName` know only the
+The organizations row rename and the paired node's by-name rename know only the
 new spelling, so a whole list they read earlier would drop names changed in
 between.
 
@@ -102,11 +101,6 @@ between.
 | `name` and `names` | `400 invalid_request` |
 | `name` equal to another entry | `work_info_duplicate` at `name`; the entry is not moved, since a rename is also the peer's by-name write |
 | `aliases`, or `name` on create | `400 invalid_request`, an unknown property |
-
-The assistant's `createPerson` and `createOrganization` take `names`, a string
-list whose first entry is the display name; the update rows take `names` to
-replace the list and `newName` to send `name`, and a row with both sends only
-`names` with its first entry respelled.
 
 ## A merge appends the sources' names
 

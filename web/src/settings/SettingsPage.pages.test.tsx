@@ -32,7 +32,6 @@ const pages: [string, string, string[]][] = [
     "Library",
     ["Media folders", "Auto-import", "Duplicate judging", "Setup"],
   ],
-  ["/settings/connections", "Connections", ["Ollama"]],
   ["/settings/conversion", "Video conversion", ["Encoder"]],
   ["/settings/network", "Network", ["Local network"]],
   ["/settings/pairing", "Pairing", ["Read another VVMDM", "VVMDMs that read this one"]],
@@ -59,15 +58,17 @@ describe("SettingsPage: pages", () => {
   });
 
   it("reads only the resources of the page it shows", async () => {
-    renderSettings("/settings/connections");
+    renderSettings("/settings/conversion");
 
-    await waitFor(() => expect(sectionHeadings()).toEqual(["Ollama"]));
-    expect(server.requested).toEqual(["/api/settings/ollama"]);
+    await waitFor(() => expect(sectionHeadings()).toEqual(["Encoder"]));
+    expect(server.requested).toEqual(["/api/settings/transcoding"]);
   });
 
   it("marks the current page in the list, and Scan on /settings", async () => {
-    const view = renderSettings("/settings/connections");
-    const current = await within(pageList()).findByRole("link", { name: "Connections" });
+    const view = renderSettings("/settings/conversion");
+    const current = await within(pageList()).findByRole("link", {
+      name: "Video conversion",
+    });
     expect(current.getAttribute("aria-current")).toBe("page");
     const links = within(pageList()).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual(
