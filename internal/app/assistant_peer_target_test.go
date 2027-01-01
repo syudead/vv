@@ -86,6 +86,9 @@ func TestListedTargetsIncludeThePeersVideos(t *testing.T) {
 			if !slices.Equal(got, []string{"key-7", domain.AssistantRemoteVideoKey(peerClip)}) {
 				t.Fatalf("targets = %v; want both nodes' videos", got)
 			}
+			if slices.ContainsFunc(f.runner.reads, func(read domain.AssistantRead) bool { return !read.WholeList }) {
+				t.Errorf("reads = %+v; want each to refuse a partial list", f.runner.reads)
+			}
 			if f.readCount("getVideo") != 0 {
 				t.Error("a listed video was read again one by one")
 			}

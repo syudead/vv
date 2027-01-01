@@ -547,7 +547,7 @@ type linkRule struct {
 func (s *server) linkSmartFolderSides(
 	r *http.Request, read *smartFolderRead, match linkRule, own domain.MergeSide[gen.SmartFolderItem],
 ) []domain.MergeSide[gen.SmartFolderItem] {
-	parts, cursor := readLinkParts(s, remoteSmartFolderPrefix, read.cursor,
+	parts, cursor := readLinkParts(r.Context(), s, remoteSmartFolderPrefix, read.cursor,
 		func(slot int64, side domain.SideCursor) (listPart[gen.SmartFolderItem], error) {
 			switch {
 			case slot == read.slot:

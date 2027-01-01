@@ -88,7 +88,7 @@ func (s *server) listMergedWatchHistory(
 			Items: s.watchHistoryEntries(ctx, page.Items), Cursors: watchHistoryCursors(page.Items), Next: page.NextCursor,
 		}
 	}
-	parts, cursor := readLinkParts(s, watchHistoryPath, cursor,
+	parts, cursor := readLinkParts(r.Context(), s, watchHistoryPath, cursor,
 		func(slot int64, side domain.SideCursor) (listPart[gen.WatchHistoryEntry], error) {
 			if side.Done {
 				return listPart[gen.WatchHistoryEntry]{}, nil

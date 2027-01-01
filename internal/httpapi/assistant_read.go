@@ -13,6 +13,7 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 
 	"github.com/syudead/vv/internal/domain"
+	"github.com/syudead/vv/internal/httpapi/gen"
 )
 
 // Read runs a read tool: the arguments must match the operation's schema, and an operation that is not a read
@@ -34,9 +35,16 @@ func (r *ActionRunner) Read(ctx context.Context, read domain.AssistantRead) (dom
 	if op.Body {
 		body, _ = args[assistantBodyArgument].(map[string]any)
 	}
-	result, err := r.send(ctx, op.Method, target, body)
+	var failure linkFailure
+	result, err := r.send(context.WithValue(ctx, linkFailureKey{}, &failure), op.Method, target, body)
 	if err != nil {
 		return domain.AssistantReadResult{}, err
+	}
+	if read.WholeList && failure.happened {
+		return domain.AssistantReadResult{}, &domain.AssistantCallError{
+			Status: http.StatusServiceUnavailable, Code: string(gen.ErrorCodeServiceUnavailable),
+			Reason: string(gen.ErrorReasonPeerUnreachable), Message: "The other VVMDM did not answer the whole list.",
+		}
 	}
 	if op.Response == responseImage {
 		return imageReference(op, args, result.ContentType)

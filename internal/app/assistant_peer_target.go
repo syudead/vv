@@ -98,7 +98,7 @@ func (d *planDraft) withPeerFolderVideos(ctx context.Context, folders, ids []int
 func (d *planDraft) readListing(ctx context.Context, operation string, args map[string]any) (peerListing, bool, error) {
 	args["limit"] = statsPage
 	encoded, _ := json.Marshal(args) // Plain values always encode.
-	result, err := d.t.runner.Read(ctx, domain.AssistantRead{Operation: operation, Arguments: encoded})
+	result, err := d.t.runner.Read(ctx, domain.AssistantRead{Operation: operation, Arguments: encoded, WholeList: true})
 	if ctx.Err() != nil {
 		return peerListing{}, false, ctx.Err()
 	}
