@@ -20,14 +20,17 @@ type vocabularyMerge struct {
 	target   int64
 	sources  []int64
 	notFound []int64
+	// sent holds the names of the links' own sources the change carries.
+	sent map[int64]string
 }
 
 // planMerge reports found false when target names nothing on any node. A local id without a name, such as a
 // provisional person, merges here by id only, since no link can be told about it; the local merge reports a
-// local id that does not exist.
+// local id that does not exist. A name another entry of the same node shares names no single entry of a link, so
+// such a source is merged by id only and a shared destination name sends nothing.
 func (s *server) planMerge(r *http.Request, kind domain.VocabularyKind, target int64, sources []int64) (vocabularyMerge, bool, error) {
 	unique := uniqueInt64s(sources)
-	names, err := s.vocabularyNames(r, kind, append([]int64{target}, unique...))
+	names, shared, err := s.vocabulary.Names(r.Context(), s.links(), kind, append([]int64{target}, unique...))
 	if err != nil {
 		return vocabularyMerge{}, false, err
 	}
@@ -37,7 +40,7 @@ func (s *server) planMerge(r *http.Request, kind domain.VocabularyKind, target i
 	}
 	plan := vocabularyMerge{
 		change:  domain.VocabularyChange{Kind: kind, Action: domain.VocabularyMerge, Into: into},
-		sources: []int64{}, notFound: []int64{},
+		sources: []int64{}, notFound: []int64{}, sent: map[int64]string{},
 	}
 	if !domain.IsRemoteID(target) {
 		plan.target = target
@@ -45,13 +48,16 @@ func (s *server) planMerge(r *http.Request, kind domain.VocabularyKind, target i
 	sent := map[string]bool{}
 	for _, id := range unique {
 		name, named := names[id]
+		sendable := named && into != "" && !shared[into] && !shared[name]
 		if !domain.IsRemoteID(id) {
 			plan.sources = append(plan.sources, id)
-		} else if !named || into == "" {
+		} else if !sendable {
 			plan.notFound = append(plan.notFound, id)
 			continue
+		} else {
+			plan.sent[id] = name
 		}
-		if named && into != "" && !sent[name] {
+		if sendable && !sent[name] {
 			sent[name] = true
 			plan.change.Sources = append(plan.change.Sources, name)
 		}
@@ -84,8 +90,14 @@ func (s *server) mergeOnBothNodes(w http.ResponseWriter, r *http.Request, target
 		return
 	}
 	if len(plan.change.Sources) > 0 {
-		if _, ok := s.sendVocabulary(w, r, plan.change); !ok {
+		outcome, ok := s.sendVocabulary(w, r, plan.change)
+		if !ok {
 			return
+		}
+		for _, id := range uniqueInt64s(sources) {
+			if name, sent := plan.sent[id]; sent && slices.Contains(outcome.SkippedBySlot[domain.RemoteSlot(id)], name) {
+				plan.notFound = append(plan.notFound, id)
+			}
 		}
 	}
 	if plan.target == 0 && len(plan.sources) > 0 {

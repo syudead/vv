@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 
 	"github.com/syudead/vv/internal/domain"
 	"github.com/syudead/vv/internal/httpapi/gen"
@@ -152,6 +153,10 @@ func (l linkVocabulary) Apply(ctx context.Context, link domain.PeerLink, change 
 	return domain.VocabularyOutcome{Changed: result.Changed, Skipped: result.Skipped}, err
 }
 
+func (l linkVocabulary) Delete(ctx context.Context, link domain.PeerLink, kind domain.VocabularyKind, id int64) error {
+	return l.s.peerCallContext(ctx, link.Slot, http.MethodDelete, vocabularyListPaths[kind]+"/"+strconv.FormatInt(id, 10), url.Values{}, nil, nil)
+}
+
 // peerVocabularyItem is an entry of the peer's whole list of a kind, in the peer's id space, as peerEntries reads it;
 // only a tag has synonyms, and only a person or organization an image.
 type peerVocabularyItem struct {
@@ -282,7 +287,8 @@ func (s *server) sendVocabularyExcept(
 
 // vocabularyNames are the canonical names of ids on this node and the links.
 func (s *server) vocabularyNames(r *http.Request, kind domain.VocabularyKind, ids []int64) (map[int64]string, error) {
-	return s.vocabulary.Names(r.Context(), s.links(), kind, ids)
+	names, _, err := s.vocabulary.Names(r.Context(), s.links(), kind, ids)
+	return names, err
 }
 
 // deleteOnPeer deletes every link's entry of id's name and reports whether the local deletion follows; a link's own

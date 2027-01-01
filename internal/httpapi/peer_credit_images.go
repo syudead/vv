@@ -22,13 +22,20 @@ import (
 const linkImageTimeout = 15 * time.Second
 
 // shareCreditImage gives every connected link's entry of credit's name the image credit has now, or removes the
-// link's when credit has none. It runs after the local change, which stays when the caller leaves.
+// link's when credit has none. A name another entry here shares reaches no link, since it may name another person
+// there. It runs after the local change, which stays when the caller leaves.
 func (s *server) shareCreditImage(ctx context.Context, kind domain.CreditKind, credit domain.Credit) {
 	slots := s.connectedSlots(ctx)
 	if credit.Name == "" || len(slots) == 0 {
 		return
 	}
 	ctx = context.WithoutCancel(ctx)
+	if shared, err := s.sharesCreditName(ctx, kind, credit.ID); err != nil || shared {
+		if err != nil {
+			s.logger.Warn("could not read the names for the read VVMDMs", slog.Any("error", err))
+		}
+		return
+	}
 	image, err := s.creditImageBytes(ctx, kind, credit.ID)
 	if err != nil {
 		s.logger.Warn("could not read the image for the read VVMDMs", slog.Any("error", err))
@@ -44,6 +51,12 @@ func (s *server) shareCreditImage(ctx context.Context, kind domain.CreditKind, c
 	}
 }
 
+// sharesCreditName reports whether another entry on the node of one of ids has the same name as it.
+func (s *server) sharesCreditName(ctx context.Context, kind domain.CreditKind, ids ...int64) (bool, error) {
+	_, shared, err := s.vocabulary.Names(ctx, s.links(), domain.VocabularyKindOf(kind), ids)
+	return len(shared) > 0, err
+}
+
 func (s *server) setLinkImageByName(ctx context.Context, slot int64, kind domain.CreditKind, name string, image []byte) error {
 	items, err := s.peerEntries(ctx, slot, domain.VocabularyKindOf(kind))
 	if err != nil {
@@ -51,7 +64,7 @@ func (s *server) setLinkImageByName(ctx context.Context, slot int64, kind domain
 	}
 	names := linkNameIndexOf(items)
 	id, found := names.byName[name]
-	if !found || (image == nil && !names.images[id]) {
+	if !found || names.shared[name] || (image == nil && !names.images[id]) {
 		return nil
 	}
 	return s.setLinkImage(ctx, slot, kind, id, image)
@@ -125,7 +138,7 @@ func (s *server) fillLinkImage(ctx context.Context, slot int64, kind domain.Cred
 	if err != nil || names.images[target] {
 		return
 	}
-	s.fillImage(ctx, kind, source, func(image []byte) error {
+	s.fillImage(ctx, kind, source, domain.RemoteID(slot, target), func(image []byte) error {
 		return s.setLinkImage(ctx, slot, kind, target, image)
 	})
 }
@@ -139,14 +152,20 @@ func (s *server) fillLocalImage(ctx context.Context, kind domain.CreditKind, sou
 	if err != nil || credit.ImageRevision != 0 {
 		return
 	}
-	s.fillImage(ctx, kind, source, func(image []byte) error {
+	s.fillImage(ctx, kind, source, target, func(image []byte) error {
 		_, err := s.personImages.UploadCreditImage(ctx, kind, target, image)
 		return err
 	})
 }
 
-func (s *server) fillImage(ctx context.Context, kind domain.CreditKind, source int64, set func(image []byte) error) {
-	image, err := s.creditImageBytes(ctx, kind, source)
+// fillImage copies nothing when the name of source or target is shared on its node, as the two may be different
+// people.
+func (s *server) fillImage(ctx context.Context, kind domain.CreditKind, source, target int64, set func(image []byte) error) {
+	var image []byte
+	shared, err := s.sharesCreditName(ctx, kind, source, target)
+	if err == nil && !shared {
+		image, err = s.creditImageBytes(ctx, kind, source)
+	}
 	if err == nil && image != nil {
 		err = set(image)
 	}

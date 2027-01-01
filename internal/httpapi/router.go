@@ -151,7 +151,9 @@ type VocabularyChanges interface {
 	// DeleteOnLinks reports whether the local deletion follows the links'.
 	DeleteOnLinks(ctx context.Context, links domain.VocabularyLinks, kind domain.VocabularyKind, id int64) (bool, error)
 	Propagates(ctx context.Context, links domain.VocabularyLinks) (bool, error)
-	Names(ctx context.Context, links domain.VocabularyLinks, kind domain.VocabularyKind, ids []int64) (map[int64]string, error)
+	// Names are ids' canonical names; shared are those naming several people or organizations of the id's node.
+	Names(ctx context.Context, links domain.VocabularyLinks, kind domain.VocabularyKind, ids []int64) (
+		names map[int64]string, shared map[string]bool, err error)
 	Send(ctx context.Context, links domain.VocabularyLinks, change domain.VocabularyChange, skip int64) (domain.VocabularyOutcome, error)
 }
 

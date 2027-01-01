@@ -92,6 +92,8 @@ func (c VocabularyChange) Valid() bool {
 type VocabularyOutcome struct {
 	Changed bool
 	Skipped []string
+	// SkippedBySlot is Skipped of each link the change was sent to, by its slot.
+	SkippedBySlot map[int64][]string
 }
 
 // ErrCreditNameTaken is a rename of a person or organization to a name another entry of its kind holds, which the

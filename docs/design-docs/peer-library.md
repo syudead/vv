@@ -373,6 +373,19 @@ id's own link. A merge whose destination and sources are all in one link's
 offset form names no entry of the reader, so it goes to that link's merge by
 id after the other links merged the same names. The read node never writes the reader: the same change made there changes that
 node alone.
+
+People and organizations may share a name on one node, and a name then does
+not tell which of them the other node means. A change whose name another entry
+of its node also has, outside the merge that carries it, is made on that node
+alone, and a link that holds the name more than once applies no change by that
+name. A link's own entry with a shared name, or none, is deleted there by id,
+and a merge lists the remote sources that no link merged in `notFoundIds`.
+
+| Rejected | Why |
+| --- | --- |
+| Applying the change to the lowest id of the name, as the lists join them | It renames, deletes or repaints another person on the link, and a deletion has no inverse |
+| Refusing the change with `409` | Renaming one of two people is how the owner tells them apart |
+
 Synonyms, kinds of a tag, tentative state, rejected names, profiles and links
 stay per node; images [follow the name](#images-follow-the-name).
 
@@ -413,6 +426,9 @@ reader and credited on a link's video shows the same face on both
 | An image of this node's entry is set, reframed or removed, on the screens or through the external API | Each connected link's entry of the same name gets the same image, or loses its own |
 | An entry is credited on a video of another node, whichever node holds the entry | The other node's entry takes the image when it has none, also when crediting just created it; an image it has stays |
 | An image of a remote id is set or removed | Forwarded to the id's own link alone |
+
+An image goes to no entry when its name is [shared](#vocabulary-by-name) on
+either node, since it may belong to another person.
 
 An image never fails the change that carries it. A link that is not connected
 or refuses the image keeps what it has, the failure is logged, and the next

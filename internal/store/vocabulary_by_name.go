@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 
 	"github.com/syudead/vv/internal/domain"
@@ -31,6 +32,19 @@ func (s *CreditStore) Names(ctx context.Context, kind domain.CreditKind, ids []i
 	}
 	return canonicalNames(ctx, s.read, t.q(`select {id}, name from {names}
 		 where position = 0 and {id} in (select value from json_each(?))`), ids)
+}
+
+// SharedNames are the display names of ids that an entry of kind outside ids also displays.
+func (s *CreditStore) SharedNames(ctx context.Context, kind domain.CreditKind, ids []int64) ([]string, error) {
+	t, err := creditTablesFor(kind)
+	if err != nil {
+		return nil, err
+	}
+	names, err := canonicalNames(ctx, s.read, t.q(`select n.{id}, n.name from {names} n
+		 where n.position = 0 and n.{id} in (select value from json_each(?1)) and exists (
+		   select 1 from {names} other where other.name = n.name and other.position = 0
+		   and other.{id} not in (select value from json_each(?1)))`), ids)
+	return slices.Collect(maps.Values(names)), err
 }
 
 func canonicalNames(ctx context.Context, db *sql.DB, query string, ids []int64) (map[int64]string, error) {
@@ -241,7 +255,7 @@ func idsByName(names []string, resolve func(string) (int64, bool, error)) (ids [
 }
 
 // ApplyByName applies change to the entry of kind with each display name in one transaction; a name several
-// entries hold names the lowest id, as the join of the paired lists does. A new name another entry holds is a
+// entries hold does not tell which one the other node means, so it changes nothing. A new name another entry holds is a
 // *domain.CreditNameConflict.
 func (s *CreditStore) ApplyByName(ctx context.Context, kind domain.CreditKind, change domain.VocabularyChange) (
 	domain.VocabularyOutcome, error,
@@ -285,6 +299,22 @@ func creditIDByName(ctx context.Context, tx *sql.Tx, t creditTables, name string
 	return id, true, nil
 }
 
+// soleCreditIDByName is the id of kind whose display name is name, not found when several entries hold it.
+func soleCreditIDByName(ctx context.Context, tx *sql.Tx, t creditTables, name string) (int64, bool, error) {
+	id, found, err := creditIDByName(ctx, tx, t, name)
+	if err != nil || !found {
+		return 0, false, err
+	}
+	var shared bool
+	err = tx.QueryRowContext(ctx, t.q(`select exists (select 1 from {names} n join {names} other
+		 on other.name = n.name and other.position = 0 and other.{id} <> n.{id}
+		 where n.position = 0 and n.{id} = ?)`), id).Scan(&shared)
+	if err != nil {
+		return 0, false, fmt.Errorf("cannot look up the %s by name: %w", t.kind, err)
+	}
+	return id, !shared, nil
+}
+
 func renameCreditByName(ctx context.Context, tx *sql.Tx, c *changes, t creditTables, name, newName string) (
 	domain.VocabularyOutcome, []domain.Event, error,
 ) {
@@ -292,7 +322,7 @@ func renameCreditByName(ctx context.Context, tx *sql.Tx, c *changes, t creditTab
 	if err != nil {
 		return domain.VocabularyOutcome{}, nil, err
 	}
-	id, found, err := creditIDByName(ctx, tx, t, name)
+	id, found, err := soleCreditIDByName(ctx, tx, t, name)
 	if err != nil {
 		return domain.VocabularyOutcome{}, nil, err
 	}
@@ -313,7 +343,7 @@ func renameCreditByName(ctx context.Context, tx *sql.Tx, c *changes, t creditTab
 func unnameCreditByName(ctx context.Context, tx *sql.Tx, c *changes, t creditTables, name string) (
 	domain.VocabularyOutcome, []domain.Event, error,
 ) {
-	id, found, err := creditIDByName(ctx, tx, t, name)
+	id, found, err := soleCreditIDByName(ctx, tx, t, name)
 	if err != nil || !found {
 		return domain.VocabularyOutcome{}, nil, err
 	}
@@ -331,14 +361,15 @@ func patchCreditByName(ctx context.Context, tx *sql.Tx, c *changes, t creditTabl
 }
 
 func deleteCreditByName(ctx context.Context, tx *sql.Tx, c *changes, t creditTables, name string) (domain.VocabularyOutcome, error) {
-	id, found, err := creditIDByName(ctx, tx, t, name)
+	id, found, err := soleCreditIDByName(ctx, tx, t, name)
 	if err != nil || !found {
 		return domain.VocabularyOutcome{}, err
 	}
 	return domain.VocabularyOutcome{Changed: true}, deleteCreditInTx(ctx, tx, c, t, id)
 }
 
-// mergeCreditsByName creates into, or takes the entry holding it, only when one of sources exists.
+// mergeCreditsByName creates into, or takes the entry holding it, only when one of sources exists; it skips every
+// source when several entries hold into.
 func mergeCreditsByName(ctx context.Context, tx *sql.Tx, c *changes, t creditTables, into string, sources []string) (
 	domain.VocabularyOutcome, []domain.Event, error,
 ) {
@@ -346,13 +377,16 @@ func mergeCreditsByName(ctx context.Context, tx *sql.Tx, c *changes, t creditTab
 	if err != nil {
 		return domain.VocabularyOutcome{}, nil, err
 	}
-	ids, skipped, err := idsByName(sources, func(name string) (int64, bool, error) { return creditIDByName(ctx, tx, t, name) })
+	ids, skipped, err := idsByName(sources, func(name string) (int64, bool, error) { return soleCreditIDByName(ctx, tx, t, name) })
 	if err != nil || len(ids) == 0 {
 		return domain.VocabularyOutcome{Skipped: skipped}, nil, err
 	}
 	target, found, err := creditIDByName(ctx, tx, t, normalized)
 	if err != nil {
 		return domain.VocabularyOutcome{}, nil, err
+	}
+	if _, sole, err := soleCreditIDByName(ctx, tx, t, normalized); err != nil || found && !sole {
+		return domain.VocabularyOutcome{Skipped: sources}, nil, err
 	}
 	if !found {
 		input := domain.CreditInput{Names: []domain.CreditName{{Name: normalized}}}

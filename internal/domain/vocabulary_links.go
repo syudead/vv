@@ -15,6 +15,8 @@ type VocabularyLinks interface {
 	Entries(ctx context.Context, slot int64, kind VocabularyKind) ([]LinkVocabularyEntry, error)
 	// Apply applies change by name on link and answers what the link reported.
 	Apply(ctx context.Context, link PeerLink, change VocabularyChange) (VocabularyOutcome, error)
+	// Delete deletes the entry of kind with the link's own id on link.
+	Delete(ctx context.Context, link PeerLink, kind VocabularyKind, id int64) error
 }
 
 // LinkVocabularyEntry is an entry of a link's whole list of a kind; only a tag has synonyms, and a provisional
