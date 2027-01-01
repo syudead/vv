@@ -812,7 +812,7 @@ paths:
     post:
       operationId: setPersonImage
       summary: "Set or remove the image of one person"
-      description: "Store the image scaled down to at most 800 px on its long side; null removes it. The same formats and limits as POST /video-images apply."
+      description: "Store the image scaled down to at most 800 px on its long side; null removes it. The same formats and limits as POST /video-images apply. Each connected VVMDM this one reads changes the image of its entity of the same name too."
       requestBody:
         required: true
         content:
@@ -1033,7 +1033,7 @@ paths:
     post:
       operationId: setOrganizationImage
       summary: "Set or remove the image of one organization"
-      description: "Store the image scaled down to at most 800 px on its long side; null removes it. The same formats and limits as POST /video-images apply."
+      description: "Store the image scaled down to at most 800 px on its long side; null removes it. The same formats and limits as POST /video-images apply. Each connected VVMDM this one reads changes the image of its entity of the same name too."
       requestBody:
         required: true
         content:

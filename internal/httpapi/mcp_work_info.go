@@ -136,7 +136,8 @@ func (t *mcpTools) registerCreditTools(server *mcp.Server, kind mcpCreditTools, 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: kind.image,
 		Description: "Set the image of the " + kind.one + " named by id from a file's Base64 text, a PNG, JPEG or still " +
-			"WebP, or remove it with null (POST /api/v1" + kind.path + "/image).",
+			"WebP, or remove it with null (POST /api/v1" + kind.path + "/image). Each connected VVMDM this one reads " +
+			"changes its " + kind.one + " of the same name too.",
 		InputSchema: inputSchemaFor[extgen.CreditImageRequest](kind.image),
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: destructive, IdempotentHint: true},
 	}, t.post(kind.path+"/image"))

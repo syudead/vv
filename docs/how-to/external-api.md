@@ -242,7 +242,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
 | `contentKey` or `path` in a write, or in a lookup without `peer` | Names this VVMDM's own video, never the other's |
 | Videos of two VVMDMs in one request | `400` (`mixed_nodes`), nothing changed; send one request per VVMDM |
 | Tags | Go by name, as for this VVMDM's videos, and are created on the other VVMDM |
-| People and organizations in work information | Send the ids this VVMDM lists; each goes by name and is created on the other VVMDM when missing, and stays there if the request then fails. A person without a name returns `400` (`provisional_person_remote`) |
+| People and organizations in work information | Send the ids this VVMDM lists; each goes by name and is created on the other VVMDM when missing, and stays there if the request then fails. An image goes along when the other VVMDM has none for that name. A person without a name returns `400` (`provisional_person_remote`) |
 | Ids of tags, people and organizations in an answer | This VVMDM's id of the same name; otherwise an id that works only for videos of that VVMDM |
 | `peer` that is not in `GET /api/v1/peers` | `404` (`peer_not_found`) |
 | The other VVMDM does not answer | `503` (`peer_unreachable`); a write may have been applied, so look the video up or resend it |
@@ -729,7 +729,9 @@ update.
 - `POST …/image` with `{ id, image }` sets the entity's image, scaled down to
   at most 800 px on its long side, or removes it with `image: null`. The formats
   and limits are those of [the cover image](#set-the-cover-image). `hasImage`
-  tells whether there is one.
+  tells whether there is one. Each connected VVMDM this one reads changes the
+  image of its entity of the same name too, also after a reframe; one that is
+  not connected keeps the image it has.
 - `GET …/image?id=12` returns the stored image as a JPEG with an `ETag`; send it
   back as `If-None-Match` to get `304` while the image is unchanged. Without an
   image it returns `404` (`image_not_found`).
