@@ -20,6 +20,8 @@ type planDraft struct {
 	// their videos.
 	groupIDs  []int64
 	folderIDs []int64
+	// peerTitles are the titles of the peers' videos a listing named, so they are not read again one by one.
+	peerTitles map[int64]string
 }
 
 func (d *planDraft) body(field string, value any) {
@@ -173,13 +175,15 @@ func (d *planDraft) videoTarget(ctx context.Context, target *domain.AssistantTar
 	if slices.ContainsFunc(ids, domain.IsRemoteID) && !d.row.RemoteVideos() {
 		return d.t.refuse("%s", remoteVideoRefusal(d.row.ID)), nil
 	}
-	videos, failure, err := d.t.a.videosByIDs(ctx, d.t.runner, ids)
+	listed, unread := d.listedVideos(ids)
+	videos, failure, err := d.t.a.videosByIDs(ctx, d.t.runner, unread)
 	if err != nil {
 		return false, fmt.Errorf("cannot read the target videos: %w", err)
 	}
 	if failure != "" {
 		return d.t.refuse("%s", failure), nil
 	}
+	videos = append(videos, listed...)
 	order := make(map[int64]int, len(ids))
 	for i, id := range ids {
 		order[id] = i
@@ -279,8 +283,7 @@ func (d *planDraft) filterIDs(ctx context.Context, filter *domain.AssistantFilte
 	if !ok || err != nil {
 		return nil, false, err
 	}
-	ids, err := d.t.queryIDs(ctx, criteria.Rule.Query(), capped)
-	return ids, err == nil, err
+	return d.ruleIDs(ctx, criteria.Rule, capped)
 }
 
 // selectionIDs are the list's selected videos and smart folders, or the open video; an operation that takes
@@ -297,7 +300,10 @@ func (d *planDraft) selectionIDs(ctx context.Context) ([]int64, bool, error) {
 		ids, err = d.collectionSelection(ctx, ids)
 	} else if len(c.SelectedSmartFolderIDs) > 0 {
 		var members []int64
-		members, err = d.smartFolderIDs(ctx, c.SelectedSmartFolderIDs)
+		var ok bool
+		if members, ok, err = d.smartFolderIDs(ctx, c.SelectedSmartFolderIDs); err == nil && !ok {
+			return nil, false, nil
+		}
 		ids = append(ids, members...)
 	}
 	if err != nil {
@@ -329,15 +335,15 @@ func (d *planDraft) collectionSelection(ctx context.Context, ids []int64) ([]int
 	return slices.DeleteFunc(ids, func(id int64) bool { return slices.Contains(members, id) }), nil
 }
 
-func (d *planDraft) smartFolderIDs(ctx context.Context, folders []int64) ([]int64, error) {
+func (d *planDraft) smartFolderIDs(ctx context.Context, folders []int64) ([]int64, bool, error) {
 	if d.t.a.smartFolders == nil {
-		return nil, fmt.Errorf("the assistant cannot expand smart folders: it is not configured")
+		return nil, false, fmt.Errorf("the assistant cannot expand smart folders: it is not configured")
 	}
 	ids, err := d.t.a.smartFolders.SmartFolderVideoIDs(ctx, folders)
 	if err != nil {
-		return nil, fmt.Errorf("cannot read the smart folder videos: %w", err)
+		return nil, false, fmt.Errorf("cannot read the smart folder videos: %w", err)
 	}
-	return ids, nil
+	return d.withPeerFolderVideos(ctx, folders, ids)
 }
 
 // currentIDs are the videos of the screen: its filter, its smart folder, the entity it shows, or the open video.
@@ -351,57 +357,63 @@ func (d *planDraft) currentIDs(ctx context.Context) ([]int64, bool, error) {
 			d.folderIDs = []int64{c.RouteID}
 			return nil, true, nil
 		}
-		ids, err := d.smartFolderIDs(ctx, []int64{c.RouteID})
-		return ids, err == nil, err
+		return d.smartFolderIDs(ctx, []int64{c.RouteID})
 	case domain.AssistantRouteGroup:
 		if d.row.Target == domain.AssistantTargetVideosOrGroups {
 			d.groupIDs = []int64{c.RouteID}
 			return nil, true, nil
 		}
 	case domain.AssistantRoutePerson, domain.AssistantRouteOrganization, domain.AssistantRouteTag:
-		ids, err := d.t.queryIDs(ctx, routeQuery(c), true)
-		return ids, err == nil, err
+		return d.ruleIDs(ctx, routeRule(c), true)
 	case domain.AssistantRouteLibrary:
-		q := domain.VideoQuery{}
+		var rule domain.SmartRule
 		if c.Filter != nil {
-			q = c.Filter.Query()
+			rule = *c.Filter
 		}
-		ids, err := d.t.queryIDs(ctx, q, true)
-		return ids, err == nil, err
+		return d.ruleIDs(ctx, rule, true)
 	}
 	d.t.clarify("target", nil)
 	return nil, false, nil
 }
 
-func routeQuery(c domain.AssistantTurnContext) domain.VideoQuery {
+func routeRule(c domain.AssistantTurnContext) domain.SmartRule {
 	switch c.Route {
 	case domain.AssistantRoutePerson:
-		return domain.VideoQuery{Person: c.RouteID}
+		return domain.SmartRule{Person: c.RouteID}
 	case domain.AssistantRouteOrganization:
-		return domain.VideoQuery{Organization: c.RouteID}
+		return domain.SmartRule{Organization: c.RouteID}
 	default:
-		return domain.VideoQuery{TagIDs: []int64{c.RouteID}}
+		return domain.SmartRule{Tags: []int64{c.RouteID}}
 	}
 }
 
-// queryIDs pages through the library listing; capped, it stops at a total past the selection limit, which the
-// caller refuses, while a listing that only narrows a selection is read whole.
-func (t *assistantTurn) queryIDs(ctx context.Context, q domain.VideoQuery, capped bool) ([]int64, error) {
+// ruleIDs are this node's videos the rule matches, then the peers' for a row that takes them.
+func (d *planDraft) ruleIDs(ctx context.Context, rule domain.SmartRule, capped bool) ([]int64, bool, error) {
+	ids, total, err := d.t.queryIDs(ctx, rule.Query(), capped)
+	if err != nil {
+		return nil, false, err
+	}
+	return d.withPeerRuleVideos(ctx, rule, capped, ids, total)
+}
+
+// queryIDs pages through this node's library listing and its total; capped, it stops at a total past the selection
+// limit, which the caller refuses, while a listing that only narrows a selection is read whole.
+func (t *assistantTurn) queryIDs(ctx context.Context, q domain.VideoQuery, capped bool) ([]int64, int, error) {
 	q.Limit, q.Cursor = domain.MaxLimit, ""
 	var ids []int64
 	for {
 		page, err := t.a.videos.ListVideos(ctx, domain.AudienceOwner, q)
 		if err != nil {
-			return nil, fmt.Errorf("cannot read the target videos: %w", err)
+			return nil, 0, fmt.Errorf("cannot read the target videos: %w", err)
 		}
 		if capped && page.Total > domain.AssistantSelectionMax {
-			return nil, domain.ErrAssistantTooManyVideos
+			return nil, 0, domain.ErrAssistantTooManyVideos
 		}
 		for _, v := range page.Items {
 			ids = append(ids, v.ID)
 		}
 		if page.NextCursor == "" || len(page.Items) == 0 {
-			return ids, nil
+			return ids, page.Total, nil
 		}
 		q.Cursor = page.NextCursor
 	}
