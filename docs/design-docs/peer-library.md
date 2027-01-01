@@ -373,8 +373,8 @@ id's own link. A merge whose destination and sources are all in one link's
 offset form names no entry of the reader, so it goes to that link's merge by
 id after the other links merged the same names. The read node never writes the reader: the same change made there changes that
 node alone.
-Synonyms, kinds of a tag, tentative state, rejected names, images and links
-stay per node.
+Synonyms, kinds of a tag, tentative state, rejected names, profiles and links
+stay per node; images [follow the name](#images-follow-the-name).
 
 The `VocabularyChanges` use case in `internal/app` owns this order, the checks
 before any write and the tag-name lock
@@ -389,7 +389,7 @@ skips the lock. Merges plan their names in the HTTP layer and send them
 through the same use case.
 
 The external API (`/api/v1` and `/mcp`) writes this node's vocabulary only,
-batch deletion included
+except [images](#images-follow-the-name), batch deletion included
 ([external-api.md](../how-to/external-api.md)): its vocabulary lists show this
 node's entries alone, so a deletion by name would remove entries on a node
 they do not show.
@@ -401,6 +401,27 @@ they do not show.
 | Writing the connected links and skipping the rest | A link that is down would keep the old name, and the screens would show two entries |
 | Undoing the earlier links after a refusal | A deletion or merge has no inverse write |
 | The external API's rename, merge or batch deletion reaching the links | Its caller addresses this node's ids and reads this node's lists only, and the how-to promises a change of this VVMDM only |
+
+### Images follow the name
+
+A face or logo reaches every node that holds the name, so a person made on the
+reader and credited on a link's video shows the same face on both
+([`peer_credit_images.go`](../../internal/httpapi/peer_credit_images.go)).
+
+| Change on the reader | On the links |
+| --- | --- |
+| An image of this node's entry is set, reframed or removed, on the screens or through the external API | Each connected link's entry of the same name gets the same image, or loses its own |
+| An entry is credited on a video of another node, whichever node holds the entry | The other node's entry takes the image when it has none, also when crediting just created it; an image it has stays |
+| An image of a remote id is set or removed | Forwarded to the id's own link alone |
+
+An image never fails the change that carries it. A link that is not connected
+or refuses the image keeps what it has, the failure is logged, and the next
+credit on one of its videos fills a missing image.
+
+| Rejected | Why |
+| --- | --- |
+| Refusing an image while a link is down, as a rename does | A missing image leaves the names joined, and a later credit fills it |
+| Copying the image only when crediting creates the entry | An image set after the credit would stay on one node |
 
 ## Collections
 
@@ -435,8 +456,9 @@ the links' tags, people and organizations by name in slot order, as the
 vocabulary lists do, so one name is one row. A local smart folder
 also reaches every connected link with its rule by name. Tags, people and
 organizations go to each link by name, another link's included, and are
-created there when missing; a provisional person with a remote target answers
-`400` with reason `provisional_person_remote`. Databases have no shared
+created there when missing, with their [image](#images-follow-the-name); a
+provisional person with a remote target answers `400` with reason
+`provisional_person_remote`. Databases have no shared
 transaction, so the local part and the other links' parts stay applied when a
 link fails.
 

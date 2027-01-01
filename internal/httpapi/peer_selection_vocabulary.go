@@ -32,6 +32,8 @@ type editVocabulary struct {
 	id func(kind domain.VocabularyKind, name string) (int64, error)
 	// create makes a person or organization named name on this node.
 	create func(kind domain.CreditKind, name string) (int64, error)
+	// fillImage gives this node's target the image of the other node's source when target has none.
+	fillImage func(kind domain.CreditKind, source, target int64)
 }
 
 // translateEdit is edit in v's node's ids: a tag to add goes by name when the node lacks its id, a person or
@@ -76,7 +78,8 @@ func translateEdit(edit domain.VideoEdit, v editVocabulary) (domain.VideoEdit, e
 }
 
 // rememberCreated makes v's id return what v's create made earlier, so a person or organization named in
-// several credits of one edit is created once: the name lookups hold the node's entities before the edit.
+// several credits of one edit is created once: the name lookups hold the node's entities before the edit. For the
+// same reason it fills an entity's image once.
 func rememberCreated(v editVocabulary) editVocabulary {
 	created := map[domain.VocabularyKind]map[string]int64{}
 	id, create := v.id, v.create
@@ -96,6 +99,17 @@ func rememberCreated(v editVocabulary) editVocabulary {
 			created[vocabulary][name] = made
 		}
 		return made, err
+	}
+	type entity struct {
+		kind domain.CreditKind
+		id   int64
+	}
+	filled, fillImage := map[entity]bool{}, v.fillImage
+	v.fillImage = func(kind domain.CreditKind, source, target int64) {
+		if key := (entity{kind, target}); !filled[key] {
+			filled[key] = true
+			fillImage(kind, source, target)
+		}
 	}
 	return v
 }
@@ -122,7 +136,7 @@ func translateCreditEdit(v editVocabulary, index int, credit domain.CreditEdit) 
 }
 
 // translateID is id in v's node's ids, or zero for an entity to remove that the node lacks; a person or
-// organization to add is created there.
+// organization to add is created there, and takes the image of id when it has none.
 func translateID(v editVocabulary, kind domain.VocabularyKind, id int64, field string, add bool) (int64, error) {
 	if own, ok := v.own(id); ok {
 		return own, nil
@@ -131,7 +145,11 @@ func translateID(v editVocabulary, kind domain.VocabularyKind, id int64, field s
 	if err != nil {
 		return 0, err
 	}
-	return idByName(v, kind, name, add)
+	mapped, err := idByName(v, kind, name, add)
+	if creditKind, credit := kind.CreditKind(); credit && add && err == nil {
+		v.fillImage(creditKind, id, mapped)
+	}
+	return mapped, err
 }
 
 // idByName is v's node's id of name, created there with add when the node lacks it, else zero.
@@ -191,8 +209,8 @@ func (s *server) linkEditVocabulary(r *http.Request, slot int64, entries linkEnt
 			return found.Name, err == nil, err
 		},
 		id: func(kind domain.VocabularyKind, name string) (int64, error) {
-			byName, _, err := entries(slot, kind)
-			return byName[name], err
+			names, err := entries(slot, kind)
+			return names.byName[name], err
 		},
 		create: func(kind domain.CreditKind, name string) (int64, error) {
 			var created struct {
@@ -203,6 +221,9 @@ func (s *server) linkEditVocabulary(r *http.Request, slot int64, entries linkEnt
 				return 0, fmt.Errorf("%w: %w", errPeerPart, err)
 			}
 			return created.ID, nil
+		},
+		fillImage: func(kind domain.CreditKind, source, target int64) {
+			s.fillLinkImage(ctx, slot, kind, source, target, entries)
 		},
 	}
 }
@@ -235,17 +256,40 @@ func (s *server) localEditVocabulary(r *http.Request, entries linkEntries) editV
 			created, err := s.credits.Create(ctx, kind, domain.CreditInput{Names: []domain.CreditName{{Name: name}}})
 			return created.ID, err
 		},
+		fillImage: func(kind domain.CreditKind, source, target int64) {
+			s.fillLocalImage(ctx, kind, source, target)
+		},
 	}
 }
 
-// linkEntries gives each kind's entries of the link in slot by name (the lowest id) and by id; a slot without a link
-// has none.
-type linkEntries func(slot int64, kind domain.VocabularyKind) (map[string]int64, map[int64]string, error)
+// linkNameIndex are a link's entries of one kind by name (the lowest id) and by id, and the ids with an image.
+type linkNameIndex struct {
+	byName map[string]int64
+	byID   map[int64]string
+	images map[int64]bool
+}
+
+func linkNameIndexOf(items []domain.LinkVocabularyEntry) linkNameIndex {
+	names := linkNameIndex{byName: map[string]int64{}, byID: map[int64]string{}, images: map[int64]bool{}}
+	for _, item := range items {
+		names.byID[item.ID] = item.Name
+		if item.HasImage {
+			names.images[item.ID] = true
+		}
+		if found, ok := names.byName[item.Name]; item.Name != "" && (!ok || item.ID < found) {
+			names.byName[item.Name] = item.ID
+		}
+	}
+	return names
+}
+
+// linkEntries gives each kind's entries of the link in slot; a slot without a link has none.
+type linkEntries func(slot int64, kind domain.VocabularyKind) (linkNameIndex, error)
 
 // name is the name of the remote id of the link in slot.
 func (entries linkEntries) name(slot int64, kind domain.VocabularyKind, id int64) (string, bool, error) {
-	_, byID, err := entries(slot, kind)
-	name, found := byID[domain.FromRemoteID(id)]
+	names, err := entries(slot, kind)
+	name, found := names.byID[domain.FromRemoteID(id)]
 	return name, found, err
 }
 
@@ -255,25 +299,17 @@ func (s *server) linkEntryCache(r *http.Request) linkEntries {
 		slot int64
 		kind domain.VocabularyKind
 	}
-	byName := map[key]map[string]int64{}
-	byID := map[key]map[int64]string{}
-	return func(slot int64, kind domain.VocabularyKind) (map[string]int64, map[int64]string, error) {
+	cache := map[key]linkNameIndex{}
+	return func(slot int64, kind domain.VocabularyKind) (linkNameIndex, error) {
 		k := key{slot, kind}
-		if names, ok := byName[k]; ok {
-			return names, byID[k], nil
+		if names, ok := cache[k]; ok {
+			return names, nil
 		}
 		items, err := s.peerRequestEntries(r, slot, kind)
 		if err != nil && !errors.Is(err, domain.ErrNotFound) {
-			return nil, nil, fmt.Errorf("%w: %w", errPeerPart, err)
+			return linkNameIndex{}, fmt.Errorf("%w: %w", errPeerPart, err)
 		}
-		names, ids := map[string]int64{}, map[int64]string{}
-		for _, item := range items {
-			ids[item.ID] = item.Name
-			if found, ok := names[item.Name]; item.Name != "" && (!ok || item.ID < found) {
-				names[item.Name] = item.ID
-			}
-		}
-		byName[k], byID[k] = names, ids
-		return names, ids, nil
+		cache[k] = linkNameIndexOf(items)
+		return cache[k], nil
 	}
 }

@@ -23,11 +23,17 @@ import (
 
 func pngBase64(t *testing.T) string {
 	t.Helper()
+	return base64.StdEncoding.EncodeToString(pngOf(t, 4))
+}
+
+// pngOf is a PNG width pixels wide and 3 high.
+func pngOf(t *testing.T, width int) []byte {
+	t.Helper()
 	var picture bytes.Buffer
-	if err := png.Encode(&picture, image.NewGray(image.Rect(0, 0, 4, 3))); err != nil {
+	if err := png.Encode(&picture, image.NewGray(image.Rect(0, 0, width, 3))); err != nil {
 		t.Fatal(err)
 	}
-	return base64.StdEncoding.EncodeToString(picture.Bytes())
+	return picture.Bytes()
 }
 
 func newExternalImagesFixture(t *testing.T, upload thumbnailUploadFunc) externalOverridesFixture {

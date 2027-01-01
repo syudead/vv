@@ -153,11 +153,12 @@ func (l linkVocabulary) Apply(ctx context.Context, link domain.PeerLink, change 
 }
 
 // peerVocabularyItem is an entry of the peer's whole list of a kind, in the peer's id space, as peerEntries reads it;
-// only a tag has synonyms.
+// only a tag has synonyms, and only a person or organization an image.
 type peerVocabularyItem struct {
-	ID       int64    `json:"id"`
-	Name     string   `json:"name"`
-	Synonyms []string `json:"synonyms"`
+	ID            int64    `json:"id"`
+	Name          string   `json:"name"`
+	Synonyms      []string `json:"synonyms"`
+	ImageRevision int64    `json:"imageRevision"`
 }
 
 // peerRequestEntries is peerEntries for the viewer of r.
@@ -174,7 +175,9 @@ func (s *server) peerEntries(ctx context.Context, slot int64, kind domain.Vocabu
 	}
 	entries := make([]domain.LinkVocabularyEntry, len(answer.Items))
 	for i, item := range answer.Items {
-		entries[i] = domain.LinkVocabularyEntry{ID: item.ID, Name: item.Name, Synonyms: item.Synonyms}
+		entries[i] = domain.LinkVocabularyEntry{
+			ID: item.ID, Name: item.Name, Synonyms: item.Synonyms, HasImage: item.ImageRevision != 0,
+		}
 	}
 	return entries, nil
 }

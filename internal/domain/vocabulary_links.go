@@ -18,11 +18,12 @@ type VocabularyLinks interface {
 }
 
 // LinkVocabularyEntry is an entry of a link's whole list of a kind; only a tag has synonyms, and a provisional
-// person has no name.
+// person has no name. HasImage is set for a person or organization with an image.
 type LinkVocabularyEntry struct {
 	ID       int64
 	Name     string
 	Synonyms []string
+	HasImage bool
 }
 
 // VocabularyLinkError is a link that is not connected, could not be read, or refused or failed to apply a
