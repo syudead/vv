@@ -29,6 +29,8 @@ type Credits interface {
 	Delete(ctx context.Context, kind domain.CreditKind, id int64) error
 	// Names are the canonical names of the existing entries among ids; a provisional person has none.
 	Names(ctx context.Context, kind domain.CreditKind, ids []int64) (map[int64]string, error)
+	// SharedNames are the canonical names of ids that an entry outside ids also has.
+	SharedNames(ctx context.Context, kind domain.CreditKind, ids []int64) ([]string, error)
 	// ApplyByName applies a change of the paired node by canonical name, refusing a taken new name with
 	// *domain.CreditNameConflict.
 	ApplyByName(ctx context.Context, kind domain.CreditKind, change domain.VocabularyChange) (domain.VocabularyOutcome, error)

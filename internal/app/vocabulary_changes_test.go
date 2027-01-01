@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/syudead/vv/internal/domain"
@@ -51,6 +52,11 @@ func (f *fakeVocabularyLinks) Apply(_ context.Context, link domain.PeerLink, cha
 	return domain.VocabularyOutcome{Changed: true}, nil
 }
 
+func (f *fakeVocabularyLinks) Delete(_ context.Context, link domain.PeerLink, _ domain.VocabularyKind, id int64) error {
+	f.log.add("delete %d id %d", link.Slot, id)
+	return f.refuse[link.Slot]
+}
+
 // fakeVocabularyTags holds tag 3, 猫, with the names in holders held by the tags given.
 type fakeVocabularyTags struct {
 	log     *vocabularyLog
@@ -82,6 +88,7 @@ func (f *fakeVocabularyTags) PromoteSynonym(_ context.Context, id int64, name st
 type fakeVocabularyCredits struct {
 	log     *vocabularyLog
 	current domain.Credit
+	shared  []string
 }
 
 func (f *fakeVocabularyCredits) Get(context.Context, domain.CreditKind, int64) (domain.Credit, error) {
@@ -90,6 +97,10 @@ func (f *fakeVocabularyCredits) Get(context.Context, domain.CreditKind, int64) (
 
 func (f *fakeVocabularyCredits) Names(context.Context, domain.CreditKind, []int64) (map[int64]string, error) {
 	return map[int64]string{5: f.current.Name}, nil
+}
+
+func (f *fakeVocabularyCredits) SharedNames(context.Context, domain.CreditKind, []int64) ([]string, error) {
+	return f.shared, nil
 }
 
 func (f *fakeVocabularyCredits) Update(_ context.Context, _ domain.CreditKind, id int64, _ domain.CreditPatch) (domain.Credit, error) {
@@ -288,6 +299,24 @@ func TestRenameRemoteCreditRenamesTheOtherLinksOnly(t *testing.T) {
 	}
 	if want := []string{"entries 2", "entries 2", "entries 1", "entries 2", "rename 1 A->B"}; !slices.Equal(log.calls, want) {
 		t.Errorf("calls = %q, want %q", log.calls, want)
+	}
+}
+
+// A name that several entries of the id's own link hold names no single entry of another link, which keeps its own.
+func TestRenameRemoteCreditOfASharedNameChangesNoOtherLink(t *testing.T) {
+	log := &vocabularyLog{}
+	links := &fakeVocabularyLinks{log: log, states: twoLinks(), entries: map[int64][]domain.LinkVocabularyEntry{
+		1: {{ID: 1, Name: "A"}}, 2: {{ID: 7, Name: "A"}, {ID: 8, Name: "A"}},
+	}}
+	v := NewVocabularyChanges(VocabularyChangesOptions{Credits: &fakeVocabularyCredits{log: log}})
+
+	for _, name := range []string{"B", ""} {
+		if err := v.RenameRemoteCredit(context.Background(), links, domain.CreditPerson, domain.RemoteID(2, 8), name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if slices.ContainsFunc(log.calls, func(call string) bool { return !strings.HasPrefix(call, "entries") }) {
+		t.Errorf("calls = %q, want reads only", log.calls)
 	}
 }
 

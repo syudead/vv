@@ -41,6 +41,8 @@ type VocabularyCredits interface {
 	Get(ctx context.Context, kind domain.CreditKind, id int64) (domain.Credit, error)
 	// Names are the canonical names of the existing entries among ids; a provisional person has none.
 	Names(ctx context.Context, kind domain.CreditKind, ids []int64) (map[int64]string, error)
+	// SharedNames are the canonical names of ids that an entry outside ids also has as its canonical name.
+	SharedNames(ctx context.Context, kind domain.CreditKind, ids []int64) ([]string, error)
 	Update(ctx context.Context, kind domain.CreditKind, id int64, patch domain.CreditPatch) (domain.Credit, error)
 }
 
@@ -173,7 +175,8 @@ func (v *VocabularyChanges) RenameRemoteTag(ctx context.Context, links domain.Vo
 // UpdateCredit applies patch to id's entry here after, when it changes the display name, every link's entry of
 // the current name is renamed, or unnamed for a person the patch leaves without names. The patch is checked
 // first, so a list the rule refuses changes no node; a provisional person has no name a link could hold, so only
-// the new name is checked on every node.
+// the new name is checked on every node. A name another entry here shares names no single entry of a link, so the
+// links keep theirs.
 func (v *VocabularyChanges) UpdateCredit(
 	ctx context.Context, links domain.VocabularyLinks, kind domain.CreditKind, id int64, patch domain.CreditPatch,
 ) (domain.Credit, error) {
@@ -219,6 +222,13 @@ func (v *VocabularyChanges) creditNameOnLinks(
 		if current.Name == "" {
 			return nil
 		}
+	}
+	shared, err := v.credits.SharedNames(ctx, kind, []int64{id})
+	if err != nil {
+		return &domain.VocabularyStepError{Step: domain.VocabularyReadCreditNames, Err: err}
+	}
+	if len(shared) > 0 {
+		return nil
 	}
 	_, err = sendToLinks(ctx, links, states, change, 0)
 	return err
@@ -275,14 +285,15 @@ func (v *VocabularyChanges) remoteNameKept(
 	if err != nil {
 		return false, &domain.VocabularyStepError{Step: domain.VocabularyReadLinks, Err: err}
 	}
-	names, err := v.names(ctx, links, states, kind, []int64{id})
+	names, _, err := v.names(ctx, links, states, kind, []int64{id})
 	return names[id] == name, err
 }
 
 // renameOnOtherLinks renames, by name, the entry of the remote id on every other link before the rename is
 // forwarded to the id's own link, so one name stays one entry on every node. With one link it does nothing, and
 // the forward answers as before. An entry without a name, a provisional person, has nothing to rename elsewhere,
-// so only the new name is checked there; an empty newName unnames a person. An id of 0 names no entry.
+// so only the new name is checked there, as for a name another entry of the id's link shares; an empty newName
+// unnames a person. An id of 0 names no entry.
 func (v *VocabularyChanges) renameOnOtherLinks(
 	ctx context.Context, links domain.VocabularyLinks, kind domain.VocabularyKind, id int64, newName string,
 ) error {
@@ -293,7 +304,7 @@ func (v *VocabularyChanges) renameOnOtherLinks(
 	case !allConnected(states):
 		return notConnected(states)
 	}
-	names, err := v.names(ctx, links, states, kind, []int64{id})
+	names, shared, err := v.names(ctx, links, states, kind, []int64{id})
 	if err != nil {
 		return err
 	}
@@ -313,12 +324,17 @@ func (v *VocabularyChanges) renameOnOtherLinks(
 			return err
 		}
 	}
+	if shared[current] {
+		return nil
+	}
 	_, err = sendToLinks(ctx, links, states, change, skip)
 	return err
 }
 
 // DeleteOnLinks deletes every link's entry of id's name and reports whether the local deletion follows: a link's
-// own entry has none here. An id that names nothing is left to the local deletion's answer.
+// own entry has none here. An id that names nothing is left to the local deletion's answer. A person or
+// organization whose name does not tell it from another entry of its node, a shared name or none, is deleted there
+// by id alone.
 func (v *VocabularyChanges) DeleteOnLinks(
 	ctx context.Context, links domain.VocabularyLinks, kind domain.VocabularyKind, id int64,
 ) (deleteHere bool, err error) {
@@ -326,18 +342,34 @@ func (v *VocabularyChanges) DeleteOnLinks(
 	if err != nil || len(states) == 0 {
 		return err == nil, err
 	}
-	names, err := v.names(ctx, links, states, kind, []int64{id})
+	names, shared, err := v.names(ctx, links, states, kind, []int64{id})
 	if err != nil {
 		return false, err
 	}
 	name, found := names[id]
-	if !found {
-		return true, nil
+	if !found || shared[name] {
+		return v.deleteByID(ctx, links, states, kind, id)
 	}
 	if _, err := sendToLinks(ctx, links, states, domain.VocabularyChange{Kind: kind, Action: domain.VocabularyDelete, Name: name}, 0); err != nil {
 		return false, err
 	}
 	return !domain.IsRemoteID(id), nil
+}
+
+// deleteByID deletes the remote id's person or organization on its own link and leaves any other id to the local
+// deletion.
+func (v *VocabularyChanges) deleteByID(
+	ctx context.Context, links domain.VocabularyLinks, states []domain.PeerLinkState, kind domain.VocabularyKind, id int64,
+) (deleteHere bool, err error) {
+	i := slices.IndexFunc(states, func(link domain.PeerLinkState) bool { return link.Link.Slot == domain.RemoteSlot(id) })
+	if _, credit := kind.CreditKind(); !credit || !domain.IsRemoteID(id) || i < 0 {
+		return true, nil
+	}
+	if err := links.Delete(ctx, states[i].Link, kind, domain.FromRemoteID(id)); err != nil {
+		change := domain.VocabularyChange{Kind: kind, Action: domain.VocabularyDelete}
+		return false, &domain.VocabularyLinkError{Link: states[i].Link.Name, Change: &change, Err: err}
+	}
+	return false, nil
 }
 
 // Propagates reports whether a change by name also goes to the links; while a link is not connected nothing is
@@ -348,13 +380,14 @@ func (v *VocabularyChanges) Propagates(ctx context.Context, links domain.Vocabul
 }
 
 // Names are the canonical names of ids: this node's from its store and each link's from that link's whole list;
-// an id of a slot without a link has no name here.
+// an id of a slot without a link has no name here. shared holds the names of people or organizations that an
+// entry outside ids on the same node also has, which therefore name no single entry of another node.
 func (v *VocabularyChanges) Names(
 	ctx context.Context, links domain.VocabularyLinks, kind domain.VocabularyKind, ids []int64,
-) (map[int64]string, error) {
+) (names map[int64]string, shared map[string]bool, err error) {
 	states, err := links.Links(ctx)
 	if err != nil {
-		return nil, &domain.VocabularyStepError{Step: domain.VocabularyReadLinks, Err: err}
+		return nil, nil, &domain.VocabularyStepError{Step: domain.VocabularyReadLinks, Err: err}
 	}
 	return v.names(ctx, links, states, kind, ids)
 }
@@ -373,18 +406,16 @@ func (v *VocabularyChanges) Send(
 
 func (v *VocabularyChanges) names(
 	ctx context.Context, links domain.VocabularyLinks, states []domain.PeerLinkState, kind domain.VocabularyKind, ids []int64,
-) (map[int64]string, error) {
+) (names map[int64]string, shared map[string]bool, err error) {
 	local, remote := domain.SlotIDs(ids)
-	names := map[int64]string{}
+	names, shared = map[int64]string{}, map[string]bool{}
 	if len(local) > 0 {
-		var err error
-		if creditKind, ok := kind.CreditKind(); ok {
-			names, err = v.credits.Names(ctx, creditKind, local)
-		} else {
-			names, err = v.tags.TagNames(ctx, local)
+		var sharedHere []string
+		if names, sharedHere, err = v.namesHere(ctx, kind, local); err != nil {
+			return nil, nil, fmt.Errorf("load the names: %w", err)
 		}
-		if err != nil {
-			return nil, fmt.Errorf("load the names: %w", err)
+		for _, name := range sharedHere {
+			shared[name] = true
 		}
 	}
 	for _, slot := range slices.Sorted(maps.Keys(remote)) {
@@ -393,15 +424,43 @@ func (v *VocabularyChanges) names(
 			continue
 		}
 		if err != nil {
-			return nil, &domain.VocabularyLinkError{Link: linkName(states, slot), Err: err}
+			return nil, nil, &domain.VocabularyLinkError{Link: linkName(states, slot), Err: err}
 		}
+		others := map[string]bool{}
 		for _, entry := range entries {
-			if entry.Name != "" && slices.Contains(remote[slot], entry.ID) {
+			if entry.Name == "" {
+				continue
+			}
+			if slices.Contains(remote[slot], entry.ID) {
 				names[domain.RemoteID(slot, entry.ID)] = entry.Name
+			} else {
+				others[entry.Name] = true
+			}
+		}
+		for _, id := range remote[slot] {
+			if name := names[domain.RemoteID(slot, id)]; others[name] {
+				shared[name] = true
 			}
 		}
 	}
-	return names, nil
+	return names, shared, nil
+}
+
+// namesHere are this node's canonical names of ids and, for people and organizations, those shared with an entry
+// outside ids; a tag name is unique on a node.
+func (v *VocabularyChanges) namesHere(
+	ctx context.Context, kind domain.VocabularyKind, ids []int64,
+) (names map[int64]string, shared []string, err error) {
+	creditKind, ok := kind.CreditKind()
+	if !ok {
+		names, err = v.tags.TagNames(ctx, ids)
+		return names, nil, err
+	}
+	if names, err = v.credits.Names(ctx, creditKind, ids); err != nil {
+		return nil, nil, err
+	}
+	shared, err = v.credits.SharedNames(ctx, creditKind, ids)
+	return names, shared, err
 }
 
 // connectedLinks are the links a change by name writes, in slot order, once every one is connected.

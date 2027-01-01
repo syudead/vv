@@ -267,16 +267,22 @@ type linkNameIndex struct {
 	byName map[string]int64
 	byID   map[int64]string
 	images map[int64]bool
+	// shared holds the names several entries have.
+	shared map[string]bool
 }
 
 func linkNameIndexOf(items []domain.LinkVocabularyEntry) linkNameIndex {
-	names := linkNameIndex{byName: map[string]int64{}, byID: map[int64]string{}, images: map[int64]bool{}}
+	names := linkNameIndex{byName: map[string]int64{}, byID: map[int64]string{}, images: map[int64]bool{}, shared: map[string]bool{}}
 	for _, item := range items {
 		names.byID[item.ID] = item.Name
 		if item.HasImage {
 			names.images[item.ID] = true
 		}
-		if found, ok := names.byName[item.Name]; item.Name != "" && (!ok || item.ID < found) {
+		found, ok := names.byName[item.Name]
+		if ok {
+			names.shared[item.Name] = true
+		}
+		if item.Name != "" && (!ok || item.ID < found) {
 			names.byName[item.Name] = item.ID
 		}
 	}
