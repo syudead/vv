@@ -56,7 +56,7 @@ func uploadBodyVersion(t *testing.T, image []byte, version *string, extra ...str
 // thumbnailUploadFunc supplies application results without image decoding or storage.
 type thumbnailUploadFunc func(context.Context, int64, string, []byte) (domain.Video, error)
 
-func (f thumbnailUploadFunc) UploadThumbnailImage(ctx context.Context, id int64, key string, image []byte) (domain.Video, error) {
+func (f thumbnailUploadFunc) UploadThumbnailImage(ctx context.Context, id int64, key string, image []byte, _ domain.ThumbnailFit) (domain.Video, error) {
 	return f(ctx, id, key, image)
 }
 

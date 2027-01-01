@@ -28,6 +28,16 @@ func ThumbnailImageAspect(video Video) float64 {
 	return 0
 }
 
+// ThumbnailFit places an image whose shape is not the thumbnail frame's.
+type ThumbnailFit string
+
+const (
+	// ThumbnailFill crops the centred image to the frame.
+	ThumbnailFill ThumbnailFit = "fill"
+	// ThumbnailWhole shows all of the image and fills the rest of the frame with a dark blurred copy.
+	ThumbnailWhole ThumbnailFit = "whole"
+)
+
 type ThumbnailImageOrigin string
 
 const (

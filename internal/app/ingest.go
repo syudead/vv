@@ -93,6 +93,9 @@ type Generator interface {
 	Preview(ctx context.Context, path, output string, durationMs int64) error
 	// Build fingerprints from ordered JPEG sheets without ffmpeg.
 	SpriteFingerprint(sprite domain.SeekSprite, sheets [][]byte) (domain.Fingerprint, error)
+	// ComposeWholeImage places all of the image in a frame of the positive aspect, for the fits below to encode;
+	// unreadable images return ErrThumbnailImageInvalid.
+	ComposeWholeImage(ctx context.Context, image []byte, aspect float64) ([]byte, error)
 	// Zero aspect means unknown; unreadable images return ErrThumbnailImageInvalid.
 	FitThumbnailImage(ctx context.Context, image []byte, aspect float64) ([]byte, error)
 	// Use the same crop with at most 2048px longest side; unreadable images return
@@ -428,6 +431,7 @@ func (i *Ingest) replaceThumbnailWithFrame(
 // existing data, while recording failure restores the stashed file so the last committed edit wins.
 func (i *Ingest) ApplyThumbnailImage(
 	ctx context.Context, videoID int64, contentKey string, image []byte, origin domain.ThumbnailImageOrigin,
+	fit domain.ThumbnailFit,
 ) (domain.Video, error) {
 	if contentKey == "" {
 		return domain.Video{}, domain.ErrContentChanged
@@ -444,7 +448,7 @@ func (i *Ingest) ApplyThumbnailImage(
 		if video.ContentKey != contentKey {
 			return false, domain.ErrContentChanged
 		}
-		applied, err := i.fitThumbnailImage(ctx, image, video, origin)
+		applied, err := i.fitThumbnailImage(ctx, image, video, origin, fit)
 		if err != nil {
 			return false, err
 		}
@@ -472,9 +476,10 @@ func (i *Ingest) ApplyThumbnailImage(
 	return saved, nil
 }
 
-// Uploaded images hold the upload gate across both fitting passes; generated images bypass it.
+// Uploaded images hold the upload gate across all fitting passes; generated images bypass it.
 func (i *Ingest) fitThumbnailImage(
 	ctx context.Context, image []byte, video domain.Video, origin domain.ThumbnailImageOrigin,
+	fit domain.ThumbnailFit,
 ) (domain.AppliedThumbnailImage, error) {
 	if origin == domain.ThumbnailImageUploaded {
 		release, err := i.uploads.acquire(ctx)
@@ -484,6 +489,14 @@ func (i *Ingest) fitThumbnailImage(
 		defer release()
 	}
 	aspect := domain.ThumbnailImageAspect(video)
+	// An unknown aspect keeps the image's own shape, which already shows all of it.
+	if fit == domain.ThumbnailWhole && aspect > 0 {
+		composed, err := i.generator.ComposeWholeImage(ctx, image, aspect)
+		if err != nil {
+			return domain.AppliedThumbnailImage{}, err
+		}
+		image = composed
+	}
 	fitted, err := i.generator.FitThumbnailImage(ctx, image, aspect)
 	if err != nil {
 		return domain.AppliedThumbnailImage{}, err

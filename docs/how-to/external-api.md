@@ -617,11 +617,11 @@ item only regenerates it at the same position.
 ## Set the cover image
 
 `POST /api/v1/video-images` puts an image in place of a video's thumbnail,
-fitted to the thumbnail's shape.
+fitted to the thumbnail's shape as `fit` says.
 
 ```sh
 jq -n --rawfile image <(base64 -w0 cover.jpg) \
-  '{ video: { contentKey: "…" }, image: $image }' |
+  '{ video: { contentKey: "…" }, image: $image, fit: "whole" }' |
   curl -X POST -H "Authorization: Bearer $TOKEN" \
     -H "Content-Type: application/json" -d @- "$BASE/api/v1/video-images"
 ```
@@ -630,6 +630,9 @@ jq -n --rawfile image <(base64 -w0 cover.jpg) \
   120 megapixels, whose Base64 fits in the 32 MiB body (a file of about
   24 MiB). Anything else returns `400` with `image_invalid`, or
   `image_too_large` and the pixel count as `limit`.
+- `fit` is optional. `fill`, the default, crops the centred image to the
+  frame. `whole` shows all of the image, as the screen's `Whole image` does,
+  and fills the rest of the frame with a dark blurred copy of it.
 - One request sets one video; an unknown video returns `404`
   (`video_not_found`).
 - `hasImage` in the list tells whether a video has such an image. Remove it by

@@ -15,7 +15,7 @@ import (
 
 // Validate uploaded images in memory before Ingest applies them.
 
-// Serialize all upload decoding and both fitting passes: a 120-megapixel PNG expands to 480 MB.
+// Serialize all upload decoding and fitting passes: a 120-megapixel PNG expands to 480 MB.
 type uploadGate chan struct{}
 
 func newUploadGate() uploadGate {
@@ -34,7 +34,7 @@ func (g uploadGate) acquire(ctx context.Context) (release func(), err error) {
 
 // UploadThumbnailImage validates under the upload gate, then releases it before waiting for the generation lock; fitting reacquires the gate only while decoding. Size/pixel limits return ThumbnailUploadTooLargeError, invalid PNG/JPEG/static WebP returns ErrThumbnailUploadInvalid without writes, and application uses uploaded origin with ApplyThumbnailImage errors.
 func (i *Ingest) UploadThumbnailImage(
-	ctx context.Context, videoID int64, contentKey string, image []byte,
+	ctx context.Context, videoID int64, contentKey string, image []byte, fit domain.ThumbnailFit,
 ) (domain.Video, error) {
 	release, err := i.uploads.acquire(ctx)
 	if err != nil {
@@ -45,7 +45,7 @@ func (i *Ingest) UploadThumbnailImage(
 	if err != nil {
 		return domain.Video{}, err
 	}
-	return i.ApplyThumbnailImage(ctx, videoID, contentKey, image, domain.ThumbnailImageUploaded)
+	return i.ApplyThumbnailImage(ctx, videoID, contentKey, image, domain.ThumbnailImageUploaded, fit)
 }
 
 func checkThumbnailUpload(data []byte) error {

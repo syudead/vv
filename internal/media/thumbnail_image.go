@@ -36,7 +36,7 @@ func FitThumbnailImage(ctx context.Context, data []byte, aspect float64) ([]byte
 	if aspect > 0 {
 		filter = fitThumbnailFilter(fitThumbnailSize(aspect))
 	}
-	return runFitThumbnail(ctx, data, filter, "4")
+	return runFitThumbnail(ctx, data, fitThumbnailArgs(filter, "4"))
 }
 
 // FitThumbnailSource center-crops to the display aspect and limits the longest side to 2048px
@@ -48,7 +48,57 @@ func FitThumbnailSource(ctx context.Context, data []byte, aspect float64) ([]byt
 	}
 	bounds := img.Bounds()
 	width, height := fitThumbnailSourceSize(bounds.Dx(), bounds.Dy(), aspect)
-	return runFitThumbnail(ctx, data, fitThumbnailFilter(width, height), "2")
+	return runFitThumbnail(ctx, data, fitThumbnailArgs(fitThumbnailFilter(width, height), "2"))
+}
+
+// ComposeWholeImage draws all of the image, centred over a dark blurred copy, on a PNG of the
+// positive display aspect with its longest side 2048px, as the upload preview does by default; invalid
+// input returns domain.ErrThumbnailImageInvalid.
+func ComposeWholeImage(ctx context.Context, data []byte, aspect float64) ([]byte, error) {
+	_, data, err := decodeThumbnailImage(data)
+	if err != nil {
+		return nil, err
+	}
+	return runFitThumbnail(ctx, data, composeWholeArgs(wholeCanvasSize(aspect)))
+}
+
+func wholeCanvasSize(aspect float64) (width, height int) {
+	side := func(value float64) int { return max(int(math.Round(value)), 1) }
+	if aspect >= 1 {
+		return thumbnailSourceLongSide, side(thumbnailSourceLongSide / aspect)
+	}
+	return side(thumbnailSourceLongSide * aspect), thumbnailSourceLongSide
+}
+
+func composeWholeArgs(width, height int) []string {
+	return []string{
+		"-v", "error",
+		"-i", "pipe:0",
+		"-filter_complex", composeWholeFilter(width, height),
+		"-frames:v", "1",
+		"-c:v", "png",
+		"-f", "image2pipe",
+		"pipe:1",
+	}
+}
+
+// composeWholeFilter matches drawComposition in web/src/player/thumbnailUpload/composeImage.ts: a side
+// within 1px of the frame snaps to it, and the backdrop is 1.25 times the covering size, blurred by 3% of
+// the long side at half opacity. The backdrop is cut from the placed image, so its cost is bounded by the frame.
+func composeWholeFilter(width, height int) string {
+	w, h := strconv.Itoa(width), strconv.Itoa(height)
+	scale := "min(" + w + "/iw," + h + "/ih)"
+	side := func(input, frame string) string {
+		placed := input + "*" + scale
+		return "'if(gte(" + placed + "," + frame + "-1)," + frame + ",max(1,round(" + placed + ")))'"
+	}
+	sigma := strconv.Itoa(int(math.Round(thumbnailSourceLongSide * 0.03)))
+	return "color=c=black:s=" + w + "x" + h + ",format=gbrp[base];" +
+		"[0:v]scale=" + side("iw", w) + ":" + side("ih", h) + ",setsar=1,format=gbrap,split[image][copy];" +
+		"[copy]crop='max(1,min(iw,ih*" + w + "/" + h + ")/1.25)':'max(1,min(ih,iw*" + h + "/" + w + ")/1.25)'," +
+		"scale=" + w + ":" + h + ",setsar=1,gblur=sigma=" + sigma + ",colorchannelmixer=aa=0.5[backdrop];" +
+		"[base][backdrop]overlay=format=gbrp[under];" +
+		"[under][image]overlay=(W-w)/2:(H-h)/2:format=gbrp,format=rgb24"
 }
 
 // Convert WebP to PNG for ffmpeg; unreadable input returns domain.ErrThumbnailImageInvalid.
@@ -67,11 +117,11 @@ func decodeThumbnailImage(data []byte) (image.Image, []byte, error) {
 	return img, data, nil
 }
 
-func runFitThumbnail(ctx context.Context, data []byte, filter, quality string) ([]byte, error) {
+func runFitThumbnail(ctx context.Context, data []byte, args []string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, thumbnailTimeout)
 	defer cancel()
 
-	cmd := command(ctx, PriorityNormal, thumbnailCommand, fitThumbnailArgs(filter, quality)...)
+	cmd := command(ctx, PriorityNormal, thumbnailCommand, args...)
 	cmd.Stdin = bytes.NewReader(data)
 	output, err := cmd.Output()
 	if err != nil {
@@ -136,6 +186,10 @@ func fitThumbnailSourceSize(width, height int, aspect float64) (int, int) {
 // Floor to at least one pixel, tolerating floating-point error just below an integer.
 func sideAtMost(value float64) int {
 	return max(int(math.Floor(value+1e-9)), 1)
+}
+
+func (a *Assets) ComposeWholeImage(ctx context.Context, data []byte, aspect float64) ([]byte, error) {
+	return ComposeWholeImage(ctx, data, aspect)
 }
 
 func (a *Assets) FitThumbnailImage(ctx context.Context, data []byte, aspect float64) ([]byte, error) {

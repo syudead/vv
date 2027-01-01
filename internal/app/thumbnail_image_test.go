@@ -25,7 +25,7 @@ func TestApplyThumbnailImageFitsPublishesThenRecords(t *testing.T) {
 	store.order = generator
 	ingest, _ := newTestIngest(store, generator)
 
-	saved, err := ingest.ApplyThumbnailImage(context.Background(), video.ID, "a", []byte("edited"), domain.ThumbnailImageGenerated)
+	saved, err := ingest.ApplyThumbnailImage(context.Background(), video.ID, "a", []byte("edited"), domain.ThumbnailImageGenerated, domain.ThumbnailFill)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func TestApplyThumbnailImageRecordsOrigin(t *testing.T) {
 	generator := &fakeGenerator{thumbnailDir: t.TempDir()}
 	ingest, _ := newTestIngest(store, generator)
 
-	saved, err := ingest.ApplyThumbnailImage(context.Background(), video.ID, "a", []byte("photo"), domain.ThumbnailImageUploaded)
+	saved, err := ingest.ApplyThumbnailImage(context.Background(), video.ID, "a", []byte("photo"), domain.ThumbnailImageUploaded, domain.ThumbnailFill)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestApplyThumbnailImageUnknownSize(t *testing.T) {
 	generator := &fakeGenerator{thumbnailDir: t.TempDir()}
 	ingest, _ := newTestIngest(store, generator)
 
-	if _, err := ingest.ApplyThumbnailImage(context.Background(), video.ID, "a", []byte("edited"), domain.ThumbnailImageGenerated); err != nil {
+	if _, err := ingest.ApplyThumbnailImage(context.Background(), video.ID, "a", []byte("edited"), domain.ThumbnailImageGenerated, domain.ThumbnailFill); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(generator.aspects, []float64{0}) {
@@ -88,6 +88,31 @@ func TestApplyThumbnailImageUnknownSize(t *testing.T) {
 }
 
 // A virtual video has no geometry; its upload is fitted to the 16:9 card frame and kept under its user key.
+func TestApplyThumbnailImageWholeFitsTheComposition(t *testing.T) {
+	sized, unknown := sizedVideo(1, "a", 1920, 1080), domain.Video{ID: 2, ContentKey: "b"}
+	store := newFakeIngestStore(sized, unknown)
+	generator := &fakeGenerator{thumbnailDir: t.TempDir()}
+	ingest, _ := newTestIngest(store, generator)
+	for _, tc := range []struct {
+		video         domain.Video
+		image, source string
+	}{
+		{sized, "fitted:whole:photo", "source:whole:photo"},
+		// Without a known frame the fit already keeps the image's own shape.
+		{unknown, "fitted:photo", "source:photo"},
+	} {
+		if _, err := ingest.ApplyThumbnailImage(context.Background(), tc.video.ID, tc.video.ContentKey, []byte("photo"), domain.ThumbnailImageUploaded, domain.ThumbnailWhole); err != nil {
+			t.Fatal(err)
+		}
+		if row := store.rows[tc.video.ContentKey]; string(row.Image) != tc.image || string(row.Source) != tc.source {
+			t.Errorf("%s: row = %q / %q, want %q / %q", tc.video.ContentKey, row.Image, row.Source, tc.image, tc.source)
+		}
+	}
+	if want := []float64{1920.0 / 1080.0, 1920.0 / 1080.0, 0}; !slices.Equal(generator.aspects, want) {
+		t.Errorf("aspects = %v, want %v", generator.aspects, want)
+	}
+}
+
 func TestUploadThumbnailImageFitsVirtualVideoTo16By9(t *testing.T) {
 	video := domain.Video{ID: 3, ContentKey: "virtual:3", UserKey: "virtual:3"}
 	store := newFakeIngestStore(video)
@@ -95,7 +120,7 @@ func TestUploadThumbnailImageFitsVirtualVideoTo16By9(t *testing.T) {
 	ingest, _ := newTestIngest(store, generator)
 	image := uploadPNG(t)
 
-	if _, err := ingest.UploadThumbnailImage(context.Background(), video.ID, "virtual:3", image); err != nil {
+	if _, err := ingest.UploadThumbnailImage(context.Background(), video.ID, "virtual:3", image, domain.ThumbnailFill); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(generator.aspects, []float64{16.0 / 9.0}) {
@@ -127,7 +152,7 @@ func TestApplyThumbnailImageContentChanged(t *testing.T) {
 			generator := &fakeGenerator{recordPublish: true, thumbnailDir: t.TempDir()}
 			ingest, _ := newTestIngest(store, generator)
 
-			_, err := ingest.ApplyThumbnailImage(context.Background(), tc.videoID, tc.key, []byte("edited"), domain.ThumbnailImageGenerated)
+			_, err := ingest.ApplyThumbnailImage(context.Background(), tc.videoID, tc.key, []byte("edited"), domain.ThumbnailImageGenerated, domain.ThumbnailFill)
 			if !errors.Is(err, domain.ErrContentChanged) {
 				t.Fatalf("err = %v, want ErrContentChanged", err)
 			}
@@ -147,7 +172,7 @@ func TestApplyThumbnailImageInvalid(t *testing.T) {
 	generator := &fakeGenerator{recordPublish: true, fitErr: domain.ErrThumbnailImageInvalid}
 	ingest, _ := newTestIngest(store, generator)
 
-	_, err := ingest.ApplyThumbnailImage(context.Background(), video.ID, "a", []byte("broken"), domain.ThumbnailImageGenerated)
+	_, err := ingest.ApplyThumbnailImage(context.Background(), video.ID, "a", []byte("broken"), domain.ThumbnailImageGenerated, domain.ThumbnailFill)
 	if !errors.Is(err, domain.ErrThumbnailImageInvalid) {
 		t.Fatalf("err = %v", err)
 	}
@@ -164,7 +189,7 @@ func TestApplyThumbnailImageFailures(t *testing.T) {
 		generator := &fakeGenerator{thumbnailDir: t.TempDir(), publishErr: errors.New("disk full")}
 		ingest, _ := newTestIngest(store, generator)
 
-		_, err := ingest.ApplyThumbnailImage(context.Background(), video.ID, "a", []byte("edited"), domain.ThumbnailImageGenerated)
+		_, err := ingest.ApplyThumbnailImage(context.Background(), video.ID, "a", []byte("edited"), domain.ThumbnailImageGenerated, domain.ThumbnailFill)
 		if !errors.Is(err, generator.publishErr) {
 			t.Fatalf("err = %v", err)
 		}
@@ -185,7 +210,7 @@ func TestApplyThumbnailImageFailures(t *testing.T) {
 		generator := &fakeGenerator{thumbnailDir: t.TempDir()}
 		ingest, _ := newTestIngest(store, generator)
 
-		_, err := ingest.ApplyThumbnailImage(context.Background(), video.ID, "a", []byte("edited"), domain.ThumbnailImageGenerated)
+		_, err := ingest.ApplyThumbnailImage(context.Background(), video.ID, "a", []byte("edited"), domain.ThumbnailImageGenerated, domain.ThumbnailFill)
 		if !errors.Is(err, store.applyImageErr) {
 			t.Fatalf("err = %v", err)
 		}
@@ -315,7 +340,7 @@ func TestApplyThumbnailImageHoldsGenerationLock(t *testing.T) {
 	}
 	generator.gate = check
 	ingest.store = &thumbnailLockStore{IngestStore: store, check: check}
-	if _, err := ingest.ApplyThumbnailImage(context.Background(), video.ID, "a", []byte("edited"), domain.ThumbnailImageGenerated); err != nil {
+	if _, err := ingest.ApplyThumbnailImage(context.Background(), video.ID, "a", []byte("edited"), domain.ThumbnailImageGenerated, domain.ThumbnailFill); err != nil {
 		t.Fatal(err)
 	}
 	if want := []string{"fit:edited", "record-image"}; !slices.Equal(phases, want) {

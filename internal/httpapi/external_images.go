@@ -47,6 +47,14 @@ func (e *externalServer) SetVideoImage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	fit := domain.ThumbnailFill
+	if body.Fit != nil {
+		if !body.Fit.Valid() {
+			e.invalidRequest(w, nil, "fit must be fill or whole.")
+			return
+		}
+		fit = domain.ThumbnailFit(*body.Fit)
+	}
 	found, err := e.s.externalVideos.LookupExternalVideo(r.Context(), ref)
 	if err != nil {
 		e.writeImageError(w, extgen.VideoNotFound, "The video is not in the library.", err)
@@ -54,7 +62,7 @@ func (e *externalServer) SetVideoImage(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), thumbnailUploadTimeout)
 	defer cancel()
-	saved, err := e.s.thumbnailUploads.UploadThumbnailImage(ctx, found.Video.ID, found.Video.ContentKey, image)
+	saved, err := e.s.thumbnailUploads.UploadThumbnailImage(ctx, found.Video.ID, found.Video.ContentKey, image, fit)
 	if err != nil {
 		e.writeImageError(w, extgen.VideoNotFound, "The video is not in the library.", err)
 		return

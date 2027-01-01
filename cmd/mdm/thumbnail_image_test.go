@@ -48,6 +48,10 @@ func writeFrames(output, poster, at string) error {
 	return os.WriteFile(output, []byte("frame:"+at), 0o600)
 }
 
+func (frameGenerator) ComposeWholeImage(_ context.Context, image []byte, _ float64) ([]byte, error) {
+	return image, nil
+}
+
 func (frameGenerator) FitThumbnailImage(_ context.Context, image []byte, _ float64) ([]byte, error) {
 	return append([]byte("fitted:"), image...), nil
 }
@@ -223,7 +227,7 @@ func TestAppliedThumbnailImageSurvivesRescan(t *testing.T) {
 	f := newThumbnailImageFixture(t)
 	before := thumbnailURLString(f.video())
 
-	saved, err := f.ingest.ApplyThumbnailImage(f.ctx, f.videoID, thumbnailImageKey, []byte("edited"), domain.ThumbnailImageGenerated)
+	saved, err := f.ingest.ApplyThumbnailImage(f.ctx, f.videoID, thumbnailImageKey, []byte("edited"), domain.ThumbnailImageGenerated, domain.ThumbnailFill)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -267,7 +271,7 @@ func TestAppliedThumbnailImageSurvivesRescan(t *testing.T) {
 // frame when no position is set.
 func TestThumbnailPositionAndRevertReplaceAppliedImage(t *testing.T) {
 	f := newThumbnailImageFixture(t)
-	if _, err := f.ingest.ApplyThumbnailImage(f.ctx, f.videoID, thumbnailImageKey, []byte("edited"), domain.ThumbnailImageGenerated); err != nil {
+	if _, err := f.ingest.ApplyThumbnailImage(f.ctx, f.videoID, thumbnailImageKey, []byte("edited"), domain.ThumbnailImageGenerated, domain.ThumbnailFill); err != nil {
 		t.Fatal(err)
 	}
 
@@ -279,7 +283,7 @@ func TestThumbnailPositionAndRevertReplaceAppliedImage(t *testing.T) {
 		t.Fatalf("位置の設定のあとの代表サムネイル = %q", got)
 	}
 
-	if _, err := f.ingest.ApplyThumbnailImage(f.ctx, f.videoID, thumbnailImageKey, []byte("again"), domain.ThumbnailImageGenerated); err != nil {
+	if _, err := f.ingest.ApplyThumbnailImage(f.ctx, f.videoID, thumbnailImageKey, []byte("again"), domain.ThumbnailImageGenerated, domain.ThumbnailFill); err != nil {
 		t.Fatal(err)
 	}
 	reverted := f.decodeVideo(f.serve(http.MethodDelete, f.videoPath("/thumbnail-image"), ""))
@@ -291,7 +295,7 @@ func TestThumbnailPositionAndRevertReplaceAppliedImage(t *testing.T) {
 	}
 
 	f.decodeVideo(f.serve(http.MethodPut, f.videoPath("/thumbnail-position"), `{"positionMs":null}`))
-	if _, err := f.ingest.ApplyThumbnailImage(f.ctx, f.videoID, thumbnailImageKey, []byte("third"), domain.ThumbnailImageGenerated); err != nil {
+	if _, err := f.ingest.ApplyThumbnailImage(f.ctx, f.videoID, thumbnailImageKey, []byte("third"), domain.ThumbnailImageGenerated, domain.ThumbnailFill); err != nil {
 		t.Fatal(err)
 	}
 	f.decodeVideo(f.serve(http.MethodDelete, f.videoPath("/thumbnail-image"), ""))
@@ -314,7 +318,7 @@ func TestLargeThumbnailFollowsTheThumbnail(t *testing.T) {
 	if got := large(); got != "poster:auto" {
 		t.Fatalf("取り込み直後 = %q", got)
 	}
-	if _, err := f.ingest.ApplyThumbnailImage(f.ctx, f.videoID, thumbnailImageKey, []byte("edited"), domain.ThumbnailImageUploaded); err != nil {
+	if _, err := f.ingest.ApplyThumbnailImage(f.ctx, f.videoID, thumbnailImageKey, []byte("edited"), domain.ThumbnailImageUploaded, domain.ThumbnailFill); err != nil {
 		t.Fatal(err)
 	}
 	if got := large(); got != "source:edited" {
@@ -330,7 +334,7 @@ func TestApplyThumbnailImageToGoneContentWritesNothing(t *testing.T) {
 	f := newThumbnailImageFixture(t)
 	before := thumbnailURLString(f.video())
 
-	_, err := f.ingest.ApplyThumbnailImage(f.ctx, f.videoID, "ffffffffff:9", []byte("edited"), domain.ThumbnailImageGenerated)
+	_, err := f.ingest.ApplyThumbnailImage(f.ctx, f.videoID, "ffffffffff:9", []byte("edited"), domain.ThumbnailImageGenerated, domain.ThumbnailFill)
 	if !errors.Is(err, domain.ErrContentChanged) {
 		t.Fatalf("err = %v, want ErrContentChanged", err)
 	}

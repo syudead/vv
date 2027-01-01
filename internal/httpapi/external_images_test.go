@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -36,7 +37,14 @@ func pngOf(t *testing.T, width int) []byte {
 	return picture.Bytes()
 }
 
-func newExternalImagesFixture(t *testing.T, upload thumbnailUploadFunc) externalOverridesFixture {
+// fittedUploadFunc is a thumbnailUploadFunc that also receives the fit.
+type fittedUploadFunc func(context.Context, int64, string, []byte, domain.ThumbnailFit) (domain.Video, error)
+
+func (f fittedUploadFunc) UploadThumbnailImage(ctx context.Context, id int64, key string, image []byte, fit domain.ThumbnailFit) (domain.Video, error) {
+	return f(ctx, id, key, image, fit)
+}
+
+func newExternalImagesFixture(t *testing.T, upload fittedUploadFunc) externalOverridesFixture {
 	t.Helper()
 	f := newGuestFixtureWith(t, true, func(db *store.DB, opts *Options) {
 		opts.ThumbnailUploads = upload
@@ -50,9 +58,10 @@ func TestExternalVideoImagePassesTheDecodedImage(t *testing.T) {
 	var gotID int64
 	var gotKey string
 	var gotImage []byte
+	var gotFit domain.ThumbnailFit
 	uploadErr := error(nil)
-	f := newExternalImagesFixture(t, func(_ context.Context, id int64, key string, image []byte) (domain.Video, error) {
-		gotID, gotKey, gotImage = id, key, image
+	f := newExternalImagesFixture(t, func(_ context.Context, id int64, key string, image []byte, fit domain.ThumbnailFit) (domain.Video, error) {
+		gotID, gotKey, gotImage, gotFit = id, key, image, fit
 		return domain.Video{ID: id, ContentKey: key}, uploadErr
 	})
 	video := f.lookup(t, "a")
@@ -61,8 +70,14 @@ func TestExternalVideoImagePassesTheDecodedImage(t *testing.T) {
 	if rec.Code != http.StatusOK || decode[extgen.VideoImageResponse](t, rec).Video.Id != video.Id {
 		t.Fatalf("status = %d: %s", rec.Code, rec.Body)
 	}
-	if gotID != video.Id || gotKey != video.ContentKey || string(gotImage) != "image" {
-		t.Errorf("upload got (%d, %q, %q)", gotID, gotKey, gotImage)
+	if gotID != video.Id || gotKey != video.ContentKey || string(gotImage) != "image" || gotFit != domain.ThumbnailFill {
+		t.Errorf("upload got (%d, %q, %q, %q)", gotID, gotKey, gotImage, gotFit)
+	}
+	for _, fit := range []domain.ThumbnailFit{domain.ThumbnailWhole, domain.ThumbnailFill} {
+		body["fit"] = fit
+		if rec := f.post(t, "/api/v1/video-images", body); rec.Code != http.StatusOK || gotFit != fit {
+			t.Errorf("fit %q: status = %d, upload got %q", fit, rec.Code, gotFit)
+		}
 	}
 
 	for _, test := range []struct {
@@ -110,7 +125,7 @@ func TestActivityNamesChangesMadeThroughTheAPI(t *testing.T) {
 }
 
 func TestExternalVideoImageRefusesBadBodies(t *testing.T) {
-	f := newExternalImagesFixture(t, func(context.Context, int64, string, []byte) (domain.Video, error) {
+	f := newExternalImagesFixture(t, func(context.Context, int64, string, []byte, domain.ThumbnailFit) (domain.Video, error) {
 		t.Error("the upload was called")
 		return domain.Video{}, nil
 	})
@@ -123,6 +138,7 @@ func TestExternalVideoImageRefusesBadBodies(t *testing.T) {
 	}{
 		{"two references", map[string]any{"video": map[string]any{"id": 1, "path": "/a"}, "image": "aW1hZ2U="}, invalid},
 		{"no image", map[string]any{"video": known, "image": nil}, invalid},
+		{"unknown fit", map[string]any{"video": known, "image": "aW1hZ2U=", "fit": "cover"}, invalid},
 		{"not Base64", map[string]any{"video": known, "image": "data:image/png"}, wantExternalError{http.StatusBadRequest, extgen.ErrorCodeInvalidRequest, extgen.ImageInvalid, -1, 0}},
 		{"unknown video", map[string]any{"video": map[string]any{"id": 9999}, "image": "aW1hZ2U="}, wantExternalError{http.StatusNotFound, extgen.ErrorCodeNotFound, extgen.VideoNotFound, -1, 0}},
 	} {
@@ -258,5 +274,12 @@ func TestExternalOrganizationProfile(t *testing.T) {
 	profile := decode[extgen.Organization](t, rec).Profile
 	if rec.Code != http.StatusOK || valueOrZero(profile.FoundedDate) != "1990" || profile.Location != nil || valueOrZero(profile.Bio) != "text" {
 		t.Errorf("update: %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestVideoImageToolOffersBothFits(t *testing.T) {
+	fit := videoImageInputSchema().Properties["fit"]
+	if fit == nil || !slices.Equal(fit.Enum, []any{"fill", "whole"}) || string(fit.Default) != `"fill"` {
+		t.Errorf("fit schema = %+v", fit)
 	}
 }
