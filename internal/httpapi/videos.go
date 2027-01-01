@@ -14,7 +14,7 @@ import (
 )
 
 // Keep the search-length limit aligned with OpenAPI maxLength.
-const maxQueryLength = 100
+const maxQueryLength = domain.ListMaxQueryLength
 
 // Keep the tag-filter limit aligned with OpenAPI maxItems.
 const maxTagFilterCount = 16

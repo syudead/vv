@@ -14,6 +14,9 @@ import (
 
 const SmartRuleMaxQueryLength = 500
 
+// ListMaxQueryLength is the longest search a list request takes, in characters.
+const ListMaxQueryLength = 100
+
 const SmartRuleMaxTags = 16
 
 var (

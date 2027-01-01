@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"unicode/utf8"
 
 	"github.com/syudead/vv/internal/domain"
 )
@@ -44,11 +45,12 @@ type peerTitle struct {
 func (d *planDraft) readsPeerVideos() bool { return d.t.runner != nil && d.row.RemoteVideos() }
 
 // withPeerRuleVideos adds the peers' videos rule matches to ids, this node's. The merged list counts every node, so
-// its first page tells when no peer has one.
+// its first page tells when no peer has one. A search longer than a list takes matches none of the peers', as in a
+// smart folder.
 func (d *planDraft) withPeerRuleVideos(
 	ctx context.Context, rule domain.SmartRule, capped bool, ids []int64, local int,
 ) ([]int64, bool, error) {
-	if !d.readsPeerVideos() {
+	if !d.readsPeerVideos() || utf8.RuneCountInString(rule.Q) > domain.ListMaxQueryLength {
 		return ids, true, nil
 	}
 	args := ruleArgs(rule)

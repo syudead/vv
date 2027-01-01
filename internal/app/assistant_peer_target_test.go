@@ -195,3 +195,16 @@ func TestPeerTagScreenTargetsNoneOfThisNodesVideos(t *testing.T) {
 		})
 	}
 }
+
+// A filter takes a longer search than a list does, which the listing would refuse.
+func TestFilterLongerThanAListTakesKeepsThisNodesVideos(t *testing.T) {
+	q := strings.Repeat("あ", domain.ListMaxQueryLength+1)
+	f := newListedPeerFixture(t, calls(toolCall("updateVideoTags__add",
+		fmt.Sprintf(addLiveTag, `{"kind":"filter","filter":{"q":"`+q+`"}}`))), text("提案しました。"))
+
+	f.runIn(t, 0, "付けて", domain.AssistantTurnContext{Route: domain.AssistantRouteLibrary})
+
+	if len(f.store.plans) != 1 || !slices.Equal(f.store.plans[0].Targets.VideoKeys, []string{"key-7"}) || f.readCount("listVideos") != 0 {
+		t.Fatalf("plans = %+v; want this node's video without a listing", f.store.plans)
+	}
+}
