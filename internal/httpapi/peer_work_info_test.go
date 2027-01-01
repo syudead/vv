@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -100,6 +101,68 @@ func TestRemoteVideoCreditByNameIsCreatedOnlyOnThePeer(t *testing.T) {
 	rec = b.owner(http.MethodPut, fb.videoPath("a", "/work-info"), `{"people":[{"role":"performer","person":{"name":"新人"}}]}`)
 	if rec.Code != http.StatusBadRequest || decode[gen.Error](t, rec).Message != "people[0].person.name is only for a video of the paired VVMDM." {
 		t.Errorf("ローカルの名前指定: status = %d: %s, want 400", rec.Code, rec.Body)
+	}
+}
+
+// A local video takes a link's people and organizations as this node's of the same name, created here when
+// missing. 山田 is the lower id on a, so an id kept or only stripped of its offset names nobody or the wrong one.
+func TestLocalVideoSaveTakesALinksCreditsByName(t *testing.T) {
+	fa, fb, b, _ := mergedNodes(t)
+	save := func(operation, workInfo string) *httptest.ResponseRecorder {
+		body := workInfo
+		if operation == "/details" {
+			body = `{"displayName":"x","workInfo":` + workInfo + `}`
+		}
+		return b.owner(http.MethodPut, fb.videoPath("a", operation), body)
+	}
+	for _, operation := range []string{"/details", "/work-info"} {
+		person, studio := "山田"+operation, "スタジオ"+operation
+		personOnA, studioOnA := newCredit(t, fa, domain.CreditPerson, person), newCredit(t, fa, domain.CreditOrganization, studio)
+		storeImage(t, fa, domain.CreditPerson, personOnA, 7)
+		storeImage(t, fa, domain.CreditOrganization, studioOnA, 7)
+		existing := newCredit(t, fb, domain.CreditPerson, "佐藤"+operation)
+		existingOnA := newCredit(t, fa, domain.CreditPerson, "佐藤"+operation)
+
+		rec := save(operation, fmt.Sprintf(
+			`{"people":[{"role":"performer","person":{"id":%d}},{"role":"director","person":{"id":%d}},{"role":"streamer","person":{"id":%d}}],`+
+				`"organizations":[{"role":"maker","organization":{"id":%d}}]}`,
+			domain.RemoteID(1, personOnA), domain.RemoteID(1, personOnA), domain.RemoteID(1, existingOnA), domain.RemoteID(1, studioOnA)))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s: status = %d: %s", operation, rec.Code, rec.Body)
+		}
+		info := decode[gen.Video](t, rec).WorkInfo
+		if info == nil || len(info.People) != 3 || len(info.Organizations) != 1 {
+			t.Fatalf("%s: work info = %+v, want 3 people and 1 organization", operation, info)
+		}
+		created, studioOnB := creditNamed(t, fb, domain.CreditPerson, person), creditNamed(t, fb, domain.CreditOrganization, studio)
+		people := map[gen.WorkPersonRole]int64{}
+		for _, p := range info.People {
+			people[p.Role] = p.Person.Id
+		}
+		want := map[gen.WorkPersonRole]int64{"performer": created.ID, "director": created.ID, "streamer": existing}
+		if !maps.Equal(people, want) || info.Organizations[0].Organization.Id != studioOnB.ID {
+			t.Errorf("%s: people = %v, organization = %d, want %v and %d",
+				operation, people, info.Organizations[0].Organization.Id, want, studioOnB.ID)
+		}
+		if p, o := imageWidth(t, fb, domain.CreditPerson, person), imageWidth(t, fb, domain.CreditOrganization, studio); p != 7 || o != 7 {
+			t.Errorf("%s: image widths = %d and %d, want a's 7", operation, p, o)
+		}
+	}
+}
+
+// A link's person who cannot be named here fails the save at its field.
+func TestLocalVideoSaveRefusesALinksCreditItCannotName(t *testing.T) {
+	_, fb, b, stopA := mergedNodes(t)
+	body := fmt.Sprintf(`{"people":[{"role":"performer","person":{"id":%d}}]}`, domain.RemoteID(1, 999))
+	rec := b.owner(http.MethodPut, fb.videoPath("a", "/work-info"), body)
+	failure := decode[gen.Error](t, rec)
+	if rec.Code != http.StatusNotFound || failure.Field == nil || *failure.Field != "people[0].person.id" {
+		t.Errorf("missing person: status = %d: %s, want 404 at people[0].person.id", rec.Code, rec.Body)
+	}
+	stopA()
+	rec = b.owner(http.MethodPut, fb.videoPath("a", "/work-info"), body)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("stopped link: status = %d: %s, want 503", rec.Code, rec.Body)
 	}
 }
 
