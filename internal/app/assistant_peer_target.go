@@ -59,7 +59,7 @@ func (d *planDraft) withPeerRuleVideos(
 		if !ok || err != nil {
 			return nil, false, err
 		}
-		if capped && page.Total > domain.AssistantSelectionMax {
+		if capped && page.Total > d.t.a.selectionMax {
 			return nil, false, domain.ErrAssistantTooManyVideos
 		}
 		ids = d.addListed(ids, page)

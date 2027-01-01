@@ -156,11 +156,8 @@ func TestPeerSmartFolderTargetIncludesItsGroupsMembers(t *testing.T) {
 func TestFilterNarrowsASmartFolderPastTheLimit(t *testing.T) {
 	f := newListedPeerFixture(t, calls(toolCall("updateVideoTags__add",
 		fmt.Sprintf(addLiveTag, `{"kind":"current","filter":{"q":"clip"}}`))), text("提案しました。"))
-	members := make([]int64, domain.AssistantSelectionMax+1)
-	for i := range members {
-		members[i] = int64(i + 1)
-	}
-	f.a.smartFolders = fakeFolders{3: members}
+	f.a.selectionMax = 2
+	f.a.smartFolders = fakeFolders{3: {7, 8, 9}}
 
 	f.runIn(t, 0, "付けて", domain.AssistantTurnContext{Route: domain.AssistantRouteSmartFolder, RouteID: 3})
 

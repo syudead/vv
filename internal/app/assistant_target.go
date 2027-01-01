@@ -169,7 +169,7 @@ func (d *planDraft) videoTarget(ctx context.Context, target *domain.AssistantTar
 	if !ok || err != nil {
 		return false, err
 	}
-	if len(ids) > domain.AssistantSelectionMax {
+	if len(ids) > d.t.a.selectionMax {
 		return false, domain.ErrAssistantTooManyVideos
 	}
 	if slices.ContainsFunc(ids, domain.IsRemoteID) && !d.row.RemoteVideos() {
@@ -411,7 +411,7 @@ func (t *assistantTurn) queryIDs(ctx context.Context, q domain.VideoQuery, cappe
 		if err != nil {
 			return nil, 0, fmt.Errorf("cannot read the target videos: %w", err)
 		}
-		if capped && page.Total > domain.AssistantSelectionMax {
+		if capped && page.Total > t.a.selectionMax {
 			return nil, 0, domain.ErrAssistantTooManyVideos
 		}
 		for _, v := range page.Items {

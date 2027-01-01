@@ -129,7 +129,7 @@ func (l *turnLoop) nameStep(ctx context.Context, tool domain.AssistantTool, raw 
 	plan, ok, err := t.buildPlan(ctx, req)
 	switch {
 	case errors.Is(err, domain.ErrAssistantTooManyVideos):
-		return plan, fmt.Sprintf("the target holds more than %d videos", domain.AssistantSelectionMax), nil
+		return plan, fmt.Sprintf("the target holds more than %d videos", l.a.selectionMax), nil
 	case err != nil:
 		return plan, "", err
 	case !ok:

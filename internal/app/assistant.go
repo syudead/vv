@@ -74,6 +74,8 @@ type Assistant struct {
 	smartFolders AssistantSmartFolders
 	groups       AssistantGroups
 	reviews      AssistantReviewStore
+	// selectionMax is the most videos one target holds, domain.AssistantSelectionMax outside tests.
+	selectionMax int
 	classifier   Classifier
 	clef         ClassifierWire
 	model        AssistantModel
@@ -105,7 +107,7 @@ func NewAssistant(opts AssistantOptions) *Assistant {
 	return &Assistant{
 		store: opts.Store, turns: opts.Turns, chat: opts.Chat, vocabulary: opts.Vocabulary, videos: opts.Videos,
 		smartFolders: opts.SmartFolders, groups: opts.Groups, reviews: opts.Reviews, classifier: opts.Classifier,
-		clef: opts.Clef, model: opts.Model,
+		clef: opts.Clef, model: opts.Model, selectionMax: domain.AssistantSelectionMax,
 		logger: logger.With(slog.String("component", "assistant")), now: now,
 		// Coalesce wakeups in a one-element buffer.
 		wake: make(chan struct{}, 1), reviewWake: make(chan struct{}, 1), turnWake: make(chan struct{}, 1),
