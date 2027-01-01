@@ -69,7 +69,7 @@ func (d *planDraft) withPeerRuleVideos(
 }
 
 // withPeerFolderVideos adds the peers' videos of the smart folders to ids, and every video of a peer's folder,
-// which this node's store does not hold.
+// which this node's store does not hold. A filter may still narrow them, so the caller checks the limit.
 func (d *planDraft) withPeerFolderVideos(ctx context.Context, folders, ids []int64) ([]int64, bool, error) {
 	if !d.readsPeerVideos() {
 		return ids, true, nil
@@ -82,9 +82,6 @@ func (d *planDraft) withPeerFolderVideos(ctx context.Context, folders, ids []int
 				return nil, false, err
 			}
 			ids = d.addListed(ids, page)
-			if len(ids) > domain.AssistantSelectionMax {
-				return nil, false, domain.ErrAssistantTooManyVideos
-			}
 			if page.NextCursor == "" {
 				break
 			}

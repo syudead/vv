@@ -148,3 +148,20 @@ func TestPeerSmartFolderTargetIncludesItsGroupsMembers(t *testing.T) {
 		t.Errorf("first label = %q after %d reads; want the member's title and %d reads", got, f.readCount("getVideo"), assistantCardVideos)
 	}
 }
+
+// The limit applies to the videos a filter leaves, not to the folder it narrows.
+func TestFilterNarrowsASmartFolderPastTheLimit(t *testing.T) {
+	f := newListedPeerFixture(t, calls(toolCall("updateVideoTags__add",
+		fmt.Sprintf(addLiveTag, `{"kind":"current","filter":{"q":"clip"}}`))), text("提案しました。"))
+	members := make([]int64, domain.AssistantSelectionMax+1)
+	for i := range members {
+		members[i] = int64(i + 1)
+	}
+	f.a.smartFolders = fakeFolders{3: members}
+
+	f.runIn(t, 0, "付けて", domain.AssistantTurnContext{Route: domain.AssistantRouteSmartFolder, RouteID: 3})
+
+	if len(f.store.plans) != 1 || !slices.Equal(f.store.plans[0].Targets.VideoKeys, []string{"key-7", domain.AssistantRemoteVideoKey(peerClip)}) {
+		t.Fatalf("plans = %+v; want the two videos the filter leaves", f.store.plans)
+	}
+}
