@@ -109,6 +109,9 @@ var accessRoutes = map[string]access{
 	"POST /api/auth/setup":                        accessPublic,
 	"POST /api/auth/login":                        accessPublic,
 	"POST /api/auth/logout":                       accessPublic,
+	"GET /api/auth/passkey":                       accessPublic,
+	"POST /api/auth/passkey":                      accessPublic,
+	"POST /api/auth/passkey/options":              accessPublic,
 	"GET /api/videos":                             accessGuest,
 	"GET /api/videos/{id}":                        accessGuest,
 	"GET /api/videos/{id}/related":                accessGuest,
@@ -494,18 +497,24 @@ func (s *server) Login(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, "Could not sign in.", err)
 		return
 	}
-	// Login deleted the previous session; cancel its active requests too.
-	if current != "" {
-		s.sessions.revokeSession(current)
+	s.signedIn(w, r, session, current, "login", body.Next)
+}
+
+// signedIn answers a successful sign-in, which deleted the browser's previous session; cancel its active requests too.
+func (s *server) signedIn(
+	w http.ResponseWriter, r *http.Request, session IssuedSession, previous, event string, next *string,
+) {
+	if previous != "" {
+		s.sessions.revokeSession(previous)
 	}
-	s.logAuthEvent(r, "login")
+	s.logAuthEvent(r, event)
 	s.setSessionCookie(w, r, session)
-	next := ""
-	if body.Next != nil {
-		next = *body.Next
+	target := ""
+	if next != nil {
+		target = *next
 	}
 	w.Header().Set("Cache-Control", cacheNoStore)
-	writeJSON(w, http.StatusOK, gen.AuthRedirect{RedirectTo: domain.SafeRedirectTarget(next)}, s.logger)
+	writeJSON(w, http.StatusOK, gen.AuthRedirect{RedirectTo: domain.SafeRedirectTarget(target)}, s.logger)
 }
 
 // invalidCredentialValue writes the 400 for a rejected new username or password and reports whether it did.

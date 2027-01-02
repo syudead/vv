@@ -176,22 +176,28 @@ func (s *AuthStore) AddSession(
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	if _, err := tx.ExecContext(ctx, `delete from sessions where expires_at <= ?`, now.Unix()); err != nil {
-		return fmt.Errorf("cannot delete expired sessions: %w", err)
-	}
-	if replaceToken != "" {
-		if _, err := tx.ExecContext(ctx,
-			`delete from sessions where token_hash = ?`, sessionTokenHash(replaceToken)); err != nil {
-			return fmt.Errorf("cannot delete the old session: %w", err)
-		}
-	}
-	if err := insertSession(ctx, tx, sessionToken, accountVersion, now); err != nil {
+	session := domain.NewSession{Token: sessionToken, AccountVersion: accountVersion, ReplaceToken: replaceToken}
+	if err := replaceSession(ctx, tx, session, now); err != nil {
 		return err
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("cannot commit the session: %w", err)
 	}
 	return nil
+}
+
+// replaceSession drops expired sessions and the browser's previous one, then adds the new session.
+func replaceSession(ctx context.Context, tx *sql.Tx, session domain.NewSession, now time.Time) error {
+	if _, err := tx.ExecContext(ctx, `delete from sessions where expires_at <= ?`, now.Unix()); err != nil {
+		return fmt.Errorf("cannot delete expired sessions: %w", err)
+	}
+	if session.ReplaceToken != "" {
+		if _, err := tx.ExecContext(ctx,
+			`delete from sessions where token_hash = ?`, sessionTokenHash(session.ReplaceToken)); err != nil {
+			return fmt.Errorf("cannot delete the old session: %w", err)
+		}
+	}
+	return insertSession(ctx, tx, session.Token, session.AccountVersion, now)
 }
 
 // Session expiry is fixed at creation and never extended.

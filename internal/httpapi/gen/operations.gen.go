@@ -33,6 +33,9 @@ var ScreenOperations = []ScreenOperation{
 	{Method: "DELETE", Path: "/api/api-tokens/{id}"},
 	{Method: "POST", Path: "/api/auth/login", Response: "AuthRedirect", Request: "LoginRequest"},
 	{Method: "POST", Path: "/api/auth/logout"},
+	{Method: "GET", Path: "/api/auth/passkey", Response: "PasskeyLogin"},
+	{Method: "POST", Path: "/api/auth/passkey", Response: "AuthRedirect", Request: "PasskeyLoginRequest"},
+	{Method: "POST", Path: "/api/auth/passkey/options", Response: "PasskeyCeremony"},
 	{Method: "GET", Path: "/api/auth/session", Response: "AuthSession"},
 	{Method: "POST", Path: "/api/auth/setup", Response: "AuthRedirect", Request: "SetupRequest"},
 	{Method: "GET", Path: "/api/background", Response: "BackgroundWork"},
@@ -84,6 +87,10 @@ var ScreenOperations = []ScreenOperation{
 	{Method: "POST", Path: "/api/organize/move", Response: "OrganizeResult", Request: "OrganizeMove"},
 	{Method: "POST", Path: "/api/organize/reorder", Response: "OrganizeResult", Request: "OrganizeReorder", BodyIDs: []string{"groupId", "itemIds"}},
 	{Method: "POST", Path: "/api/organize/undo", Request: "OrganizeUndo"},
+	{Method: "GET", Path: "/api/passkeys", Response: "PasskeyList"},
+	{Method: "POST", Path: "/api/passkeys", Response: "Passkey", Request: "PasskeyRegistrationRequest"},
+	{Method: "POST", Path: "/api/passkeys/options", Response: "PasskeyCeremony", Request: "PasskeyOptionsRequest"},
+	{Method: "DELETE", Path: "/api/passkeys/{id}"},
 	{Method: "GET", Path: "/api/peer", Response: "PeerState"},
 	{Method: "POST", Path: "/api/peer/code", Response: "PairingCode"},
 	{Method: "DELETE", Path: "/api/peer/grant"},
@@ -430,6 +437,12 @@ var ScreenResponseIDs = map[string][]ScreenID{
 	},
 	"OrganizeResult": {
 		{Field: "/groupId", Kind: "group"},
+	},
+	"Passkey": {
+		{Field: "/id", Kind: "passkey"},
+	},
+	"PasskeyList": {
+		{Field: "/items/*/id", Kind: "passkey"},
 	},
 	"PeerLinkMediaFolders": {
 		{Field: "/folders/*/id", Kind: "linkFolderRoot"},

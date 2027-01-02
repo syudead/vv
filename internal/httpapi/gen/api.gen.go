@@ -4401,6 +4401,68 @@ type PairingRequest struct {
 	Node PeerNode `json:"node"`
 }
 
+// Passkey defines model for Passkey.
+type Passkey struct {
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Domain The only domain the passkey signs in at.
+	Domain string `json:"domain"`
+	Id     int64  `json:"id"`
+
+	// LastUsedAt Last sign-in; null if unused.
+	LastUsedAt *time.Time `json:"lastUsedAt"`
+	Name       string     `json:"name"`
+}
+
+// PasskeyCeremony defines model for PasskeyCeremony.
+type PasskeyCeremony struct {
+	// CeremonyId Names this ceremony once, for 5 minutes.
+	CeremonyId string `json:"ceremonyId"`
+
+	// Options WebAuthn options JSON for `PublicKeyCredential.parseCreationOptionsFromJSON` or `parseRequestOptionsFromJSON`.
+	Options map[string]any `json:"options"`
+}
+
+// PasskeyList defines model for PasskeyList.
+type PasskeyList struct {
+	// Items Creation time descending.
+	Items []Passkey `json:"items"`
+}
+
+// PasskeyLogin defines model for PasskeyLogin.
+type PasskeyLogin struct {
+	Available bool `json:"available"`
+}
+
+// PasskeyLoginRequest defines model for PasskeyLoginRequest.
+type PasskeyLoginRequest struct {
+	// CeremonyId The `ceremonyId` returned with the options.
+	CeremonyId string `json:"ceremonyId"`
+
+	// Credential `PublicKeyCredential.toJSON()` of the browser's response.
+	Credential map[string]any `json:"credential"`
+
+	// Next Candidate redirect after sign-in
+	Next *string `json:"next,omitempty"`
+}
+
+// PasskeyOptionsRequest defines model for PasskeyOptionsRequest.
+type PasskeyOptionsRequest struct {
+	CurrentPassword string `json:"currentPassword"`
+
+	// Name 1-100 characters after trimming, without control characters; duplicates allowed.
+	Name string `json:"name"`
+}
+
+// PasskeyRegistrationRequest defines model for PasskeyRegistrationRequest.
+type PasskeyRegistrationRequest struct {
+	// CeremonyId The `ceremonyId` returned with the options.
+	CeremonyId string `json:"ceremonyId"`
+
+	// Credential `PublicKeyCredential.toJSON()` of the browser's response.
+	Credential map[string]any `json:"credential"`
+}
+
 // PeerCertificateRequest defines model for PeerCertificateRequest.
 type PeerCertificateRequest struct {
 	// Fingerprint The fingerprint getPeer shows, base64 SHA-256 of the certificate's SPKI
@@ -6628,6 +6690,9 @@ type OrganizationNameFilter = string
 // OrganizationRoleFilter Organization role in a video.
 type OrganizationRoleFilter = WorkOrganizationRole
 
+// PasskeyId defines model for PasskeyId.
+type PasskeyId = int64
+
 // PeerLinkFolderId defines model for PeerLinkFolderId.
 type PeerLinkFolderId = int64
 
@@ -7324,6 +7389,9 @@ type CreateApiTokenJSONRequestBody = CreateAPITokenRequest
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = LoginRequest
 
+// FinishPasskeyLoginJSONRequestBody defines body for FinishPasskeyLogin for application/json ContentType.
+type FinishPasskeyLoginJSONRequestBody = PasskeyLoginRequest
+
 // SetupAccountJSONRequestBody defines body for SetupAccount for application/json ContentType.
 type SetupAccountJSONRequestBody = SetupRequest
 
@@ -7401,6 +7469,12 @@ type OrganizeReorderJSONRequestBody = OrganizeReorder
 
 // OrganizeUndoJSONRequestBody defines body for OrganizeUndo for application/json ContentType.
 type OrganizeUndoJSONRequestBody = OrganizeUndo
+
+// FinishPasskeyRegistrationJSONRequestBody defines body for FinishPasskeyRegistration for application/json ContentType.
+type FinishPasskeyRegistrationJSONRequestBody = PasskeyRegistrationRequest
+
+// BeginPasskeyRegistrationJSONRequestBody defines body for BeginPasskeyRegistration for application/json ContentType.
+type BeginPasskeyRegistrationJSONRequestBody = PasskeyOptionsRequest
 
 // UpdatePeerAddressJSONRequestBody defines body for UpdatePeerAddress for application/json ContentType.
 type UpdatePeerAddressJSONRequestBody = UpdatePeerAddressRequest
@@ -7602,6 +7676,15 @@ type ServerInterface interface {
 	// Logout Sign out
 	// (POST /api/auth/logout)
 	Logout(w http.ResponseWriter, r *http.Request)
+	// GetPasskeyLogin Return whether a passkey can sign in here
+	// (GET /api/auth/passkey)
+	GetPasskeyLogin(w http.ResponseWriter, r *http.Request)
+	// FinishPasskeyLogin Sign in with a passkey
+	// (POST /api/auth/passkey)
+	FinishPasskeyLogin(w http.ResponseWriter, r *http.Request)
+	// BeginPasskeyLogin Begin a passkey sign-in
+	// (POST /api/auth/passkey/options)
+	BeginPasskeyLogin(w http.ResponseWriter, r *http.Request)
 	// GetAuthSession Return the viewer state
 	// (GET /api/auth/session)
 	GetAuthSession(w http.ResponseWriter, r *http.Request, params GetAuthSessionParams)
@@ -7755,6 +7838,18 @@ type ServerInterface interface {
 	// OrganizeUndo Undo a drag operation
 	// (POST /api/organize/undo)
 	OrganizeUndo(w http.ResponseWriter, r *http.Request)
+	// ListPasskeys List the registered passkeys
+	// (GET /api/passkeys)
+	ListPasskeys(w http.ResponseWriter, r *http.Request)
+	// FinishPasskeyRegistration Register a passkey
+	// (POST /api/passkeys)
+	FinishPasskeyRegistration(w http.ResponseWriter, r *http.Request)
+	// BeginPasskeyRegistration Begin registering a passkey
+	// (POST /api/passkeys/options)
+	BeginPasskeyRegistration(w http.ResponseWriter, r *http.Request)
+	// DeletePasskey Delete a passkey
+	// (DELETE /api/passkeys/{id})
+	DeletePasskey(w http.ResponseWriter, r *http.Request, id PasskeyId)
 	// GetPeer Return the pairing state
 	// (GET /api/peer)
 	GetPeer(w http.ResponseWriter, r *http.Request)
@@ -8460,6 +8555,48 @@ func (siw *ServerInterfaceWrapper) Logout(w http.ResponseWriter, r *http.Request
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.Logout(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPasskeyLogin operation middleware
+func (siw *ServerInterfaceWrapper) GetPasskeyLogin(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPasskeyLogin(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FinishPasskeyLogin operation middleware
+func (siw *ServerInterfaceWrapper) FinishPasskeyLogin(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FinishPasskeyLogin(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BeginPasskeyLogin operation middleware
+func (siw *ServerInterfaceWrapper) BeginPasskeyLogin(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BeginPasskeyLogin(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10316,6 +10453,74 @@ func (siw *ServerInterfaceWrapper) OrganizeUndo(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.OrganizeUndo(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPasskeys operation middleware
+func (siw *ServerInterfaceWrapper) ListPasskeys(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPasskeys(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FinishPasskeyRegistration operation middleware
+func (siw *ServerInterfaceWrapper) FinishPasskeyRegistration(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FinishPasskeyRegistration(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BeginPasskeyRegistration operation middleware
+func (siw *ServerInterfaceWrapper) BeginPasskeyRegistration(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BeginPasskeyRegistration(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeletePasskey operation middleware
+func (siw *ServerInterfaceWrapper) DeletePasskey(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id PasskeyId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeletePasskey(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -14311,6 +14516,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/health", wrapper.GetHealth)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/auth/setup", wrapper.SetupAccount)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/auth/login", wrapper.Login)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/passkey", wrapper.GetPasskeyLogin)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/auth/passkey", wrapper.FinishPasskeyLogin)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/auth/passkey/options", wrapper.BeginPasskeyLogin)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/session", wrapper.GetAuthSession)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/auth/logout", wrapper.Logout)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/account", wrapper.GetAccount)
@@ -14366,6 +14574,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/settings/auto-import", wrapper.UpdateAutoImportSettings)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/settings/version-judging", wrapper.GetVersionJudgingSettings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/settings/version-judging", wrapper.UpdateVersionJudgingSettings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/passkeys", wrapper.ListPasskeys)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/passkeys", wrapper.FinishPasskeyRegistration)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/passkeys/options", wrapper.BeginPasskeyRegistration)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/passkeys/{id}", wrapper.DeletePasskey)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/api-tokens", wrapper.ListApiTokens)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/api-tokens", wrapper.CreateApiToken)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/api-tokens/{id}", wrapper.DeleteApiToken)

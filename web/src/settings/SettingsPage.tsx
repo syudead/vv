@@ -20,6 +20,7 @@ import SetupSection from "./SetupSection";
 import MediaFoldersSection from "./MediaFoldersSection";
 import NetworkSection from "./NetworkSection";
 import PairingSection from "./PairingSection";
+import PasskeysSection from "./PasskeysSection";
 import ScanStatusSection from "./ScanStatusSection";
 import {
   settingsPagePath,
@@ -44,6 +45,7 @@ const sectionComponents: Record<SettingsSectionId, ComponentType> = {
   network: NetworkSection,
   pairing: PairingSection,
   account: AccountSection,
+  passkeys: PasskeysSection,
   "api-tokens": APITokensSection,
   webhooks: WebhooksSection,
 };

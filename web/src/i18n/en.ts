@@ -3698,6 +3698,10 @@ export const en = {
       throttledFor: (wait: number) =>
         `Too many sign-in attempts. Try again in ${seconds(wait)}.`,
       failed: "Couldn't sign in. Try again.",
+      passkey: "Sign in with a passkey",
+      passkeyWaiting: "Waiting for your passkey…",
+      passkeyCancelled: "No passkey was used. Try again, or use your password.",
+      passkeyRejected: "That passkey wasn't accepted. Try again, or use your password.",
     },
     setup: {
       title: "Create an account",
@@ -3890,7 +3894,7 @@ export const en = {
     account: {
       heading: "Account",
       description:
-        "Changing the username or password signs out every other browser. This browser stays signed in, and API tokens keep working.",
+        "Changing the username or password signs out every other browser. This browser stays signed in, and API tokens and passkeys keep working.",
       username: "Username",
       password: "Password",
       passwordDescription: "Never shown. Change it if it might be known to someone else.",
@@ -3910,6 +3914,37 @@ export const en = {
       failed: (reason: string) => `Couldn't save the change: ${reason}`,
       usernameChanged: "Changed the username. Other browsers were signed out.",
       passwordChanged: "Changed the password. Other browsers were signed out.",
+    },
+    passkeys: {
+      heading: "Passkeys",
+      description:
+        "Sign in with your fingerprint, face or device PIN instead of typing the password. The password keeps working, so you can still sign in if you lose a passkey.",
+      list: "Passkeys",
+      loading: "Loading the passkeys",
+      loadFailed: (reason: string) => `Couldn't load the passkeys: ${reason}`,
+      empty: "No passkeys yet",
+      unsupported:
+        "To add a passkey, open VVMDM over HTTPS with a domain name, or on localhost, in a browser that supports passkeys.",
+      created: (when: string) => `Created ${when}`,
+      lastUsed: (when: string) => `Last used ${when}`,
+      neverUsed: "Never used",
+      add: "Add passkey",
+      adding: "Adding…",
+      addTitle: "Add a passkey",
+      addDescription:
+        "Your browser then asks where to save it. It works only at the address you're using now.",
+      name: "Name",
+      namePlaceholder: "Phone",
+      cancelled: "No passkey was created. Try again when you're ready.",
+      alreadyAdded: "This device already has a passkey for this VVMDM.",
+      addFailed: (reason: string) => `Couldn't add the passkey: ${reason}`,
+      added: "Added the passkey",
+      delete: "Delete",
+      deleteNamed: (name: string) => `Delete ${name}`,
+      deleteTitle: (name: string) => `Delete "${name}"?`,
+      deleteWarning:
+        "This passkey can't sign in anymore. Browsers it already signed in stay signed in; change the password to sign them out.",
+      deleted: "Deleted the passkey",
     },
     backgroundWork: {
       heading: "Background work",

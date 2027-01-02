@@ -9,6 +9,7 @@ import (
 	"github.com/syudead/vv/internal/app"
 	"github.com/syudead/vv/internal/domain"
 	"github.com/syudead/vv/internal/httpapi"
+	"github.com/syudead/vv/internal/passkey"
 	"github.com/syudead/vv/internal/password"
 	"github.com/syudead/vv/internal/store"
 )
@@ -51,9 +52,48 @@ func (a httpAuth) ChangeCredentials(
 	return httpapi.IssuedSession(session), err
 }
 
+func (a httpAuth) PasskeyLoginAvailable(ctx context.Context, site domain.PasskeySite) (bool, error) {
+	return a.auth.PasskeyLoginAvailable(ctx, site)
+}
+
+func (a httpAuth) BeginPasskeyLogin(ctx context.Context, site domain.PasskeySite) (httpapi.PasskeyCeremony, error) {
+	ceremony, err := a.auth.BeginPasskeyLogin(ctx, site)
+	return httpapi.PasskeyCeremony(ceremony), err
+}
+
+func (a httpAuth) FinishPasskeyLogin(
+	ctx context.Context, site domain.PasskeySite, ceremonyID string, response []byte, currentToken string,
+) (httpapi.IssuedSession, error) {
+	session, err := a.auth.FinishPasskeyLogin(ctx, site, ceremonyID, response, currentToken)
+	return httpapi.IssuedSession(session), err
+}
+
+func (a httpAuth) BeginPasskeyRegistration(
+	ctx context.Context, registration httpapi.PasskeyRegistration,
+) (httpapi.PasskeyCeremony, error) {
+	ceremony, err := a.auth.BeginPasskeyRegistration(ctx, app.PasskeyRegistration(registration))
+	return httpapi.PasskeyCeremony(ceremony), err
+}
+
+func (a httpAuth) FinishPasskeyRegistration(
+	ctx context.Context, site domain.PasskeySite, sessionToken, ceremonyID string, response []byte,
+) (domain.Passkey, error) {
+	return a.auth.FinishPasskeyRegistration(ctx, site, sessionToken, ceremonyID, response)
+}
+
+func (a httpAuth) ListPasskeys(ctx context.Context) ([]domain.Passkey, error) {
+	return a.auth.ListPasskeys(ctx)
+}
+
+func (a httpAuth) DeletePasskey(ctx context.Context, id int64) error {
+	return a.auth.DeletePasskey(ctx, id)
+}
+
 // Reuse app.Auth for API tokens because it already implements httpapi.APITokens.
-func newHTTPAuth(authStore *store.AuthStore) (httpapi.Authenticator, httpapi.APITokens) {
-	auth := app.NewAuth(app.AuthOptions{Store: authStore, Hasher: passwordHasher{}})
+func newHTTPAuth(authStore *store.AuthStore) (httpAuth, httpapi.APITokens) {
+	auth := app.NewAuth(app.AuthOptions{
+		Store: authStore, Hasher: passwordHasher{}, Passkeys: authStore, PasskeyVerifier: passkey.Verifier{},
+	})
 	return httpAuth{auth: auth}, auth
 }
 

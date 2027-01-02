@@ -64,6 +64,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/passkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return whether a passkey can sign in here
+         * @description True only when a passkey is registered for the domain this request was sent to.
+         */
+        get: operations["getPasskeyLogin"];
+        put?: never;
+        /**
+         * Sign in with a passkey
+         * @description Takes the browser's response to the options of `beginPasskeyLogin`. An unknown passkey, a failed verification, and a ceremony that expired after 5 minutes, was already used or began at another address all return `401 invalid_credentials`. Handles `next` as `login` does. Does not count toward the sign-in attempt limit.
+         */
+        post: operations["finishPasskeyLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/passkey/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin a passkey sign-in
+         * @description No request body. Returns 400 invalid_request at an address where browsers refuse passkeys: an IP address, a single-label name or plain HTTP other than localhost.
+         */
+        post: operations["beginPasskeyLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/session": {
         parameters: {
             query?: never;
@@ -975,6 +1019,70 @@ export interface paths {
         put: operations["updateVersionJudgingSettings"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the registered passkeys
+         * @description Newest first, for every domain. Never returns the credential ID or the public key.
+         */
+        get: operations["listPasskeys"];
+        put?: never;
+        /**
+         * Register a passkey
+         * @description Takes the browser's response to the options of `beginPasskeyRegistration`, in the same session. A response that does not verify, and a ceremony that expired after 5 minutes, was already used or began elsewhere return 400 invalid_request.
+         */
+        post: operations["finishPasskeyRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/passkeys/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin registering a passkey
+         * @description Accepts at most 8 KiB. Requires the current password, which shares the sign-in attempt limit. Returns 400 invalid_request for an invalid name and at an address where browsers refuse passkeys.
+         */
+        post: operations["beginPasskeyRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/passkeys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a passkey
+         * @description It can no longer sign in; sessions it started stay. Unknown IDs also return 204.
+         */
+        delete: operations["deletePasskey"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3401,6 +3509,58 @@ export interface components {
         InterestPickResult: {
             /** @description New smart folders; excludes interests whose matching root folder already existed. */
             folders: components["schemas"]["SmartFolderSummary"][];
+        };
+        PasskeyLogin: {
+            available: boolean;
+        };
+        PasskeyCeremony: {
+            /** @description Names this ceremony once, for 5 minutes. */
+            ceremonyId: string;
+            /** @description WebAuthn options JSON for `PublicKeyCredential.parseCreationOptionsFromJSON` or `parseRequestOptionsFromJSON`. */
+            options: {
+                [key: string]: unknown;
+            };
+        };
+        PasskeyLoginRequest: {
+            /** @description The `ceremonyId` returned with the options. */
+            ceremonyId: string;
+            /** @description `PublicKeyCredential.toJSON()` of the browser's response. */
+            credential: {
+                [key: string]: unknown;
+            };
+            /** @description Candidate redirect after sign-in */
+            next?: string;
+        };
+        PasskeyOptionsRequest: {
+            /** @description 1-100 characters after trimming, without control characters; duplicates allowed. */
+            name: string;
+            currentPassword: string;
+        };
+        PasskeyRegistrationRequest: {
+            /** @description The `ceremonyId` returned with the options. */
+            ceremonyId: string;
+            /** @description `PublicKeyCredential.toJSON()` of the browser's response. */
+            credential: {
+                [key: string]: unknown;
+            };
+        };
+        Passkey: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description The only domain the passkey signs in at. */
+            domain: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description Last sign-in; null if unused.
+             */
+            lastUsedAt: string | null;
+        };
+        PasskeyList: {
+            /** @description Creation time descending. */
+            items: components["schemas"]["Passkey"][];
         };
         /** @description One issued API token, without plaintext or hash. */
         APIToken: {
@@ -6434,6 +6594,8 @@ export interface components {
         OrganizationNameFilter: string;
         /** @description Media folder ID */
         MediaFolderId: number;
+        /** @description Passkey ID */
+        PasskeyId: number;
         /** @description API token ID */
         APITokenId: number;
         /** @description Webhook receiver ID */
@@ -6592,6 +6754,84 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    getPasskeyLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Passkey sign-in at this address */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyLogin"];
+                };
+            };
+        };
+    };
+    finishPasskeyLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasskeyLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    "Set-Cookie": components["headers"]["SessionSetCookie"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthRedirect"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            /** @description The passkey was not accepted (`invalid_credentials`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    beginPasskeyLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Options for navigator.credentials.get */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyCeremony"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            403: components["responses"]["Forbidden"];
         };
     };
     getAuthSession: {
@@ -8316,6 +8556,120 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["VersionJudgingSettings"];
                 };
+            };
+            400: components["responses"]["InvalidRequest"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listPasskeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Passkey list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyList"];
+                };
+            };
+        };
+    };
+    finishPasskeyRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasskeyRegistrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Registered passkey */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Passkey"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    beginPasskeyRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasskeyOptionsRequest"];
+            };
+        };
+        responses: {
+            /** @description Options for navigator.credentials.create */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyCeremony"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            /** @description Wrong current password (`invalid_credentials`) or a cross-origin request (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many attempts (`login_throttled`); the password was not checked */
+            429: {
+                headers: {
+                    /** @description Seconds until another attempt is allowed */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deletePasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Passkey ID */
+                id: components["parameters"]["PasskeyId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["InvalidRequest"];
             403: components["responses"]["Forbidden"];

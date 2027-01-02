@@ -61,6 +61,7 @@ their group; the table says what to check when one changes.
 | Dependency | Used by | Check on an update |
 | --- | --- | --- |
 | `golang.org/x/image` | `internal/app` and `internal/media`, for the WebP decoder that checks and fits an uploaded WebP ([thumbnails.md](../design-docs/thumbnails.md#uploaded-images)) | `go test ./internal/app ./internal/media`; only the `webp` package is imported |
+| `github.com/go-webauthn/webauthn` | `internal/passkey`, which verifies passkeys ([authentication.md](../design-docs/authentication.md#passkeys)) | `go test ./internal/passkey`, which registers and signs in with a software authenticator, and `task test-e2e -- e2e/auth.e2e.ts` in a browser |
 
 ## Raise the bundled FFmpeg version
 

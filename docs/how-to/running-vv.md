@@ -228,12 +228,28 @@ VVMDM has a single account, and until it exists the first person to reach the
 server can create it. Right after installing, before anyone else can reach the
 server, open VVMDM and choose the username and password on the setup screen.
 
+## Signing in with a passkey
+
+Add a passkey under **Settings → Account → Passkeys** with a name and the
+current password. The sign-in screen then shows **Sign in with a passkey** at
+that address, and the password keeps working everywhere.
+
+| Address VVMDM is opened at | Passkeys |
+| --- | --- |
+| `https://` with a domain name, such as through a [reverse proxy](#network-exposure) | Work |
+| `http://localhost:<port>` on the same computer | Work |
+| An IP address, or a domain name over `http://` | Refused by browsers; sign in with the password |
+
+A passkey works only at the domain it was added at, so add one for each domain
+and again after the domain changes. When a device is lost, sign in with the
+password, delete its passkey, and change the password to sign that device out.
+
 ## Changing the username or resetting the password
 
 While signed in, change the username or password under **Settings → Account**.
 Each change asks for the current password, and wrong attempts count toward the
 same limit as sign-in. A change signs out every other browser; the browser that
-made it stays signed in, and API tokens keep working.
+made it stays signed in, and API tokens and passkeys keep working.
 
 When the password is lost, reset it from a shell on the host instead. The
 commands read `MDM_DATA_DIR` alone, apply migrations, do not need `ffmpeg`,

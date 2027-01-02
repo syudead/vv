@@ -395,6 +395,8 @@ type Options struct {
 	// Nil Auth fails nonpublic/auth routes with 500 and never grants owner access.
 	Auth Authenticator
 
+	// Nil Passkeys fails the passkey routes with 500.
+	Passkeys  Passkeys
 	APITokens APITokens
 	Webhooks  Webhooks
 
@@ -474,6 +476,7 @@ type server struct {
 	events          *Events
 	logger          *slog.Logger
 	auth            Authenticator
+	passkeys        Passkeys
 	apiTokens       APITokens
 	webhooks        Webhooks
 	externalVideos  ExternalVideos
@@ -560,6 +563,7 @@ func NewRouter(opts Options) http.Handler {
 		events:                 opts.Events,
 		logger:                 logger,
 		auth:                   opts.Auth,
+		passkeys:               opts.Passkeys,
 		apiTokens:              opts.APITokens,
 		webhooks:               opts.Webhooks,
 		externalVideos:         opts.ExternalVideos,
@@ -688,7 +692,7 @@ func requiresPostJSONBody(path string) bool {
 	switch path {
 	case "/api/media-folders", "/api/scans", "/api/scans/rescan", "/api/tags", "/api/tags/batch", "/api/tags/impact", "/api/tag-kinds",
 		"/api/video-tags", "/api/video-tags/summary", "/api/video-edits", "/api/video-edits/summary",
-		"/api/video-bundles", "/api/version-candidates/dismiss", "/api/version-candidates/rejudge", "/api/virtual-videos", "/api/auth/setup", "/api/auth/login", "/api/api-tokens", "/api/webhooks", "/api/v1/video-tags",
+		"/api/video-bundles", "/api/version-candidates/dismiss", "/api/version-candidates/rejudge", "/api/virtual-videos", "/api/auth/setup", "/api/auth/login", "/api/auth/passkey", "/api/passkeys", "/api/passkeys/options", "/api/api-tokens", "/api/webhooks", "/api/v1/video-tags",
 		"/api/v1/video-display-names", "/api/v1/video-thumbnails", "/api/v1/tags/merge", "/api/v1/tags/rename",
 		"/api/v1/tags/synonyms", "/api/v1/tags/batch", "/api/onboarding/interests", "/api/playlists", "/api/groups", "/api/smart-folders", "/api/collections/delete",
 		"/api/organize/reorder", "/api/organize/group", "/api/organize/move", "/api/organize/bundle", "/api/organize/merge", "/api/organize/undo",
