@@ -26,26 +26,21 @@ func visibleLocationCondition(alias string, audience domain.Audience) string {
 	return registered + ` and ` + publicVideoCondition(alias)
 }
 
-// Lists, searches, counts and folder reads add the audience's folder scope to visibleLocationCondition; reads by id
+// Lists, searches, counts and folder reads add the media-folder switches to visibleLocationCondition; reads by id
 // keep visibleLocationCondition so an open video and writes to it still find it
 // (docs/design-docs/media-folder-switches.md).
 func listedLocationCondition(alias string, audience domain.Audience) string {
-	listed := scopedLocationCondition(alias, audience)
+	listed := listedFolderCondition(alias)
 	if audience.IsOwner() {
 		return listed
 	}
 	return listed + ` and ` + publicVideoCondition(alias)
 }
 
-// scopedLocationCondition is registeredLocationCondition under the audience's folder scope, without the role's
-// public rule; folders never overlap, so the scoped folder replaces the registered one. rule_equivalence_test.go compares
-// it with domain.Audience.ListsFolder.
-func scopedLocationCondition(alias string, audience domain.Audience) string {
-	scope := `mf.enabled = 1`
-	if ids, explicit := audience.ExcludedFolders(); explicit {
-		scope = `mf.id not in (` + domain.JoinIDs(ids) + `)`
-	}
-	return `exists (select 1 from media_folders mf where ` + inMediaFolderCondition(alias+`.path`) + ` and ` + scope + `)`
+// listedFolderCondition requires the path of alias to be under a switched-on media folder; folders never overlap, so
+// that folder replaces the registered one.
+func listedFolderCondition(alias string) string {
+	return `exists (select 1 from media_folders mf where ` + inMediaFolderCondition(alias+`.path`) + ` and mf.enabled = 1)`
 }
 
 // A file video needs a visible location; a projected virtual video has none and follows visibleVirtualCondition.
@@ -53,7 +48,7 @@ func visibleVideoCondition(alias string, audience domain.Audience) string {
 	return videoConditionWith(alias, audience, visibleLocationCondition)
 }
 
-// listedVideoCondition is visibleVideoCondition under the folder scope; a virtual video has no folder.
+// listedVideoCondition is visibleVideoCondition under the media-folder switches; a virtual video has no folder.
 func listedVideoCondition(alias string, audience domain.Audience) string {
 	return videoConditionWith(alias, audience, listedLocationCondition)
 }
@@ -69,7 +64,7 @@ func videoConditionWith(alias string, audience domain.Audience, location func(st
 		location("l", audience) + `) or ` + visibleVirtualCondition(alias+`.content_key`, audience) + `)`
 }
 
-// folderOffExpr is true for a file video visible to the audience with no location under its folder scope.
+// folderOffExpr is true for a file video visible to the audience with no location in a switched-on folder.
 func folderOffExpr(alias string, audience domain.Audience) string {
 	return `(not ` + listedVideoCondition(alias, audience) + `)`
 }

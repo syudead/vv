@@ -1,4 +1,4 @@
-import { lazy, type ReactNode, Suspense } from "react";
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router";
 
 import { useAudience } from "../auth/audience";
@@ -7,8 +7,6 @@ import { IMAGE_SEARCH_PATH } from "../library/imageSearch/imageSearchEntry";
 import { LIBRARY_PATH } from "../library/libraryPath";
 import LibraryPage from "../library/LibraryPage";
 import AppShell from "../shell/AppShell";
-import PeerNotice, { usePeerNoticeShown } from "../shell/PeerNotice";
-import { PeerProvider } from "../shell/PeerProvider";
 import { ScanNoticeProvider } from "../shell/ScanNoticeProvider";
 import ScanProgressIndicator from "../shell/ScanProgressIndicator";
 import BackgroundPausedIndicator from "../shell/BackgroundPausedIndicator";
@@ -137,12 +135,6 @@ const DesignSystemPage = import.meta.env.DEV
   ? lazy(() => import("../designSystem/DesignSystemPage"))
   : null;
 
-/** A shell page with the peer notice above it while the peer cannot be reached. */
-function ShellPage({ children }: { children: ReactNode }) {
-  const notice = usePeerNoticeShown();
-  return <AppShell notice={notice ? <PeerNotice /> : undefined}>{children}</AppShell>;
-}
-
 function AppRoutes() {
   const location = useLocation();
   const owner = useAudience() === "owner";
@@ -160,17 +152,17 @@ function AppRoutes() {
           <Route
             path={LIBRARY_PATH}
             element={
-              <ShellPage>
+              <AppShell>
                 <LibraryPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route
             path={IMAGE_SEARCH_PATH}
             element={
-              <ShellPage>
+              <AppShell>
                 <ImageSearchPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           {["/folders", "/folders/*"].map((path) => (
@@ -178,9 +170,9 @@ function AppRoutes() {
               key={path}
               path={path}
               element={
-                <ShellPage>
+                <AppShell>
                   <FolderPage />
-                </ShellPage>
+                </AppShell>
               }
             />
           ))}
@@ -189,146 +181,146 @@ function AppRoutes() {
               key={path}
               path={path}
               element={
-                <ShellPage>
+                <AppShell>
                   <SettingsPage />
-                </ShellPage>
+                </AppShell>
               }
             />
           ))}
           <Route
             path="/tags"
             element={
-              <ShellPage>
+              <AppShell>
                 <TagsPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route
             path="/tags/kinds"
             element={
-              <ShellPage>
+              <AppShell>
                 <TagKindsPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route
             path="/tags/rejected"
             element={
-              <ShellPage>
+              <AppShell>
                 <RejectedNamesPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route
             path="/tags/:id"
             element={
-              <ShellPage>
+              <AppShell>
                 <TagPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route
             path="/people"
             element={
-              <ShellPage>
+              <AppShell>
                 <PeoplePage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route
             path="/people/:id"
             element={
-              <ShellPage>
+              <AppShell>
                 <PersonPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route
             path="/organizations"
             element={
-              <ShellPage>
+              <AppShell>
                 <OrganizationsPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route
             path="/organizations/:id"
             element={
-              <ShellPage>
+              <AppShell>
                 <OrganizationPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route
             path="/history"
             element={
-              <ShellPage>
+              <AppShell>
                 <HistoryPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route
             path="/playlists"
             element={
-              <ShellPage>
+              <AppShell>
                 <PlaylistsPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route
             path="/playlists/:id"
             element={
-              <ShellPage>
+              <AppShell>
                 <PlaylistPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route
             path="/groups/:id"
             element={
-              <ShellPage>
+              <AppShell>
                 <GroupPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route
             path="/smart-folders"
             element={
-              <ShellPage>
+              <AppShell>
                 <SmartFolderListPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route
             path="/smart-folders/:id"
             element={
-              <ShellPage>
+              <AppShell>
                 <SmartFolderPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route
             path="/duplicates"
             element={
-              <ShellPage>
+              <AppShell>
                 <DuplicatesPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route
             path="/activity"
             element={
-              <ShellPage>
+              <AppShell>
                 <ActivityPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route
             path="/activity/:id"
             element={
-              <ShellPage>
+              <AppShell>
                 <ActivityDetailPage />
-              </ShellPage>
+              </AppShell>
             }
           />
           <Route path={ONBOARDING_PATH} element={<OnboardingPage />} />
@@ -358,9 +350,7 @@ function LibraryApp() {
       <ScanProvider>
         <BackgroundProvider>
           <ScanNoticeProvider>
-            <PeerProvider>
-              <AppRoutes />
-            </PeerProvider>
+            <AppRoutes />
           </ScanNoticeProvider>
         </BackgroundProvider>
       </ScanProvider>

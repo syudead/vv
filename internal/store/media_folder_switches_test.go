@@ -57,7 +57,7 @@ func switchedOffFolderFixture(t *testing.T) switchFixture {
 	if folder.Enabled || folder.Path != f.offDir || folder.Version != 1 {
 		t.Fatalf("SetMediaFolderEnabled = %+v、パスと版を変えずにオフであるべき", folder)
 	}
-	if want := []domain.Event{domain.MediaFoldersChanged{ViewOnly: true}}; !reflect.DeepEqual(recorder.events, want) {
+	if want := []domain.Event{domain.MediaFoldersChanged{}}; !reflect.DeepEqual(recorder.events, want) {
 		t.Fatalf("スイッチのイベント = %#v, want %#v", recorder.events, want)
 	}
 	db.PublishTo(nil)
@@ -204,71 +204,6 @@ func TestSwitchedOffFolderKeepsReadsByIDWritesAndIngest(t *testing.T) {
 	}
 }
 
-func TestExplicitExcludedFoldersReplaceTheSwitches(t *testing.T) {
-	f := switchedOffFolderFixture(t)
-	scoped := owner.WithExcludedFolders([]int64{f.onID})
-	if titles, total := listTitles(t, f.db, scoped, domain.VideoQuery{}); !slices.Equal(titles, []string{"cat off"}) || total != 1 {
-		t.Errorf("除外リストの一覧 = %v (total %d), want [cat off]", titles, total)
-	}
-	page, err := f.db.Library().ListLibrary(context.Background(), scoped, domain.VideoQuery{Limit: 10})
-	if err != nil || len(page.Items) != 1 || page.Items[0].Video == nil || page.Items[0].Video.ID != f.outID {
-		t.Errorf("除外リストのライブラリ = %+v, %v, want cat off だけ", page.Items, err)
-	}
-}
-
-// An explicit scope that lists the folders the switches list reads the stored group cards; another computes them.
-func TestExplicitScopeReadsStoredGroupsOnlyWhenItMatchesTheSwitches(t *testing.T) {
-	f := switchedOffFolderFixture(t)
-	group := createGroup(t, f.db, "both", domain.GroupAdd{VideoIDs: []int64{f.shown, f.outID}})
-	read := func(excluded int64) *domain.LibraryGroup {
-		t.Helper()
-		page, err := f.db.Library().ListLibrary(context.Background(), owner.WithExcludedFolders([]int64{excluded}), domain.VideoQuery{Limit: 10})
-		if err != nil || len(page.Items) != 1 || page.Items[0].Group == nil || page.Items[0].Group.ID != group {
-			t.Fatalf("items = %+v, %v, want the group", page.Items, err)
-		}
-		return page.Items[0].Group
-	}
-	if stored := read(f.offID); stored.Card == nil || !slices.Equal(stored.Card.VideoIDs, []int64{f.shown}) {
-		t.Errorf("scope matching the switches = %+v, want the stored card of [%d]", stored, f.shown)
-	}
-	if computed := read(f.onID); computed.Card != nil || !slices.Equal(memberIDs(*computed), []int64{f.outID}) {
-		t.Errorf("scope differing from the switches = %+v, want computed members [%d]", computed, f.outID)
-	}
-}
-
-// A peer's explicit scope also sets the vocabulary counts: this node's switched-off folder still counts for it.
-func TestExplicitExcludedFoldersCountTheVocabulary(t *testing.T) {
-	f := switchedOffFolderFixture(t)
-	ctx := context.Background()
-	scoped := owner.WithExcludedFolders(nil)
-	tag, err := f.db.Tags().CreateTag(ctx, "tag")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := f.db.Tags().AttachTagByID(ctx, []int64{f.shown, f.outID}, tag.ID); err != nil {
-		t.Fatal(err)
-	}
-	// A limited search also reads the exact match apart from the page.
-	tags, err := f.db.Tags().ListTags(ctx, scoped, domain.TagListQuery{Search: "tag", Limit: 10})
-	if err != nil || len(tags.Items) != 1 || tags.Items[0].VideoCount != 2 || tags.Exact == nil || tags.Exact.VideoCount != 2 {
-		t.Errorf("除外リストのタグの件数 = %+v (exact %+v), %v, want 2", tags.Items, tags.Exact, err)
-	}
-
-	person := createPerson(t, f.db, "P")
-	organization := createOrganization(t, f.db, "O", nil)
-	for position, key := range []string{"key-on", "key-off"} {
-		linkPeople(t, f.db, key, "performer", person.ID)
-		execSQL(t, f.db, `insert into video_work_organizations (content_key, role, position, organization_id) values (?, 'maker', ?, ?)`,
-			key, position, organization.ID)
-	}
-	for _, kind := range []domain.CreditKind{domain.CreditPerson, domain.CreditOrganization} {
-		page, err := f.db.Credits().List(ctx, scoped, kind, domain.CreditQuery{Limit: 10})
-		if err != nil || len(page.Items) != 1 || page.Items[0].VideoCount != 2 {
-			t.Errorf("除外リストの %s の件数 = %+v, %v, want 2", kind, page.Items, err)
-		}
-	}
-}
-
 func TestEveryFolderOffNamesTheEmptyLibrary(t *testing.T) {
 	f := switchedOffFolderFixture(t)
 	ctx := context.Background()
@@ -337,29 +272,6 @@ func TestPlaylistGroupKeepsSwitchedOffMembers(t *testing.T) {
 	}
 }
 
-// Stored group members follow this node's switches; an explicit scope computes a group's items under its own list.
-func TestExplicitExcludedFoldersReadGroupItems(t *testing.T) {
-	f := switchedOffFolderFixture(t)
-	child := createGroup(t, f.db, "child", domain.GroupAdd{VideoIDs: []int64{f.outID}})
-	parent := createGroup(t, f.db, "parent", domain.GroupAdd{VideoIDs: []int64{f.shown, f.outID}, GroupIDs: []int64{child}})
-	scoped := owner.WithExcludedFolders([]int64{f.onID})
-	page, err := f.db.Library().GroupItems(context.Background(), scoped, parent, "", 10, domain.VideoQuery{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var videos, groups []int64
-	for _, item := range page.Items {
-		if item.Video != nil {
-			videos = append(videos, item.Video.ID)
-		} else if item.Group != nil {
-			groups = append(groups, item.Group.ID)
-		}
-	}
-	if !slices.Equal(videos, []int64{f.outID}) || !slices.Equal(groups, []int64{child}) {
-		t.Errorf("除外リストのグループ項目 = 動画 %v グループ %v, want 動画 [%d] グループ [%d]", videos, groups, f.outID, child)
-	}
-}
-
 // A bundle whose representative's folder is off is listed through its on version, by its on version's names only.
 func TestBundleWithSwitchedOffRepresentative(t *testing.T) {
 	f := switchedOffFolderFixture(t)
@@ -384,7 +296,7 @@ func TestBundleWithSwitchedOffRepresentative(t *testing.T) {
 	}
 }
 
-// Adding, replacing and deleting a folder publish the folder change that peer-credential streams also receive.
+// Adding, replacing and deleting a folder publish the folder change.
 func TestFolderChangesPublishMediaFoldersChanged(t *testing.T) {
 	db, err := OpenMigratedForTest(t.TempDir())
 	if err != nil {

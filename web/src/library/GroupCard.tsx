@@ -1,5 +1,5 @@
 import { Check, Folder } from "lucide-react";
-import { memo, type MouseEvent, type ReactNode, useId } from "react";
+import { memo, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import type { LibraryGroup } from "../api/client";
@@ -8,7 +8,6 @@ import { useAudience } from "../auth/audience";
 import { formatRelative, t, type UiText } from "../i18n";
 import { cn } from "../lib/cn";
 import { formatBytes, formatDuration } from "../lib/format";
-import { isRemoteId } from "../lib/remoteId";
 import AddToGroupButton from "../groups/AddToGroupButton";
 import AddToPlaylistButton from "../playlists/AddToPlaylistButton";
 import FavoriteToggle from "../ui/FavoriteToggle";
@@ -24,7 +23,6 @@ import {
 import { groupPagePath, videoInGroupPath } from "../groups/groupPaths";
 import { type CardDragBinding, dragRowProps, RowDropMarks } from "../videoList/cardDrag";
 import FolderArt from "../videoList/FolderArt";
-import { ItemRemoteMark } from "../videoList/RemoteItemMark";
 import type { PreviewCoordinator } from "../videoList/usePreviewCoordination";
 import { useCollectionLink } from "../videoList/useCollectionLink";
 
@@ -285,8 +283,6 @@ function GroupCardFor<G extends LibraryGroup>(props: GroupCardProps<G>) {
   });
   const tagsRowNode = tagsRow?.(group);
   const showTagsRow = tagsRow !== undefined && groupHasTags(group);
-  const remote = isRemoteId(group.id);
-  const remoteId = useId();
 
   return (
     <article
@@ -309,7 +305,6 @@ function GroupCardFor<G extends LibraryGroup>(props: GroupCardProps<G>) {
 
       <Link
         {...linkProps}
-        aria-describedby={remote ? remoteId : undefined}
         onClick={(event) => {
           previewCoordinator?.reset();
           if (selectionMode && onSelect !== undefined) {
@@ -329,7 +324,6 @@ function GroupCardFor<G extends LibraryGroup>(props: GroupCardProps<G>) {
           ratio={ratio}
           face={
             <>
-              {remote && <ItemRemoteMark itemId={group.id} id={remoteId} />}
               <span>{countText}</span>
               {duration !== "" && <span>{duration}</span>}
             </>
@@ -362,8 +356,6 @@ function GroupRowFor<G extends LibraryGroup>(props: GroupCardProps<G>) {
   const { watchedCount, state, ratio, duration, label } = useGroupFacts(group);
   const owner = useAudience() === "owner";
   const cover = group.previews[0];
-  // Playlists stay on each node; the empty cell keeps the columns aligned.
-  const remote = isRemoteId(group.id);
 
   return (
     <TableRow
@@ -425,7 +417,7 @@ function GroupRowFor<G extends LibraryGroup>(props: GroupCardProps<G>) {
       )}
       {owner && (
         <TableCell className="hidden w-8 px-0 sm:table-cell">
-          {!remote && <GroupAddToPlaylist group={group} variant="row" />}
+          <GroupAddToPlaylist group={group} variant="row" />
         </TableCell>
       )}
       {owner && (
@@ -434,7 +426,6 @@ function GroupRowFor<G extends LibraryGroup>(props: GroupCardProps<G>) {
         </TableCell>
       )}
       <CollectionValueCells
-        itemId={group.id}
         state={state}
         watchedCount={watchedCount}
         videoCount={group.videoCount}
@@ -447,7 +438,6 @@ function GroupRowFor<G extends LibraryGroup>(props: GroupCardProps<G>) {
 }
 
 export function CollectionValueCells({
-  itemId,
   state,
   watchedCount,
   videoCount,
@@ -455,8 +445,6 @@ export function CollectionValueCells({
   sizeBytes,
   addedAt,
 }: {
-  /** The collection's id; a link's collection is marked. */
-  itemId: number;
   state: ReturnType<typeof useCollectionFacts>["state"];
   watchedCount: number;
   videoCount: number;
@@ -476,10 +464,7 @@ export function CollectionValueCells({
         {state === "inProgress" && t.library.group.progress(watchedCount, videoCount)}
       </TableCell>
       <TableCell className="w-list-number pr-4 text-right tabular-nums">
-        <span className="inline-flex items-center justify-end gap-1.5">
-          {isRemoteId(itemId) && <ItemRemoteMark itemId={itemId} />}
-          {duration}
-        </span>
+        {duration}
       </TableCell>
       <TableCell className="hidden w-list-number pr-4 md:table-cell" />
       <TableCell className="hidden w-list-number-wide pr-4 text-right text-muted-foreground tabular-nums md:table-cell">

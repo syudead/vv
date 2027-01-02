@@ -229,12 +229,12 @@ export function usePagedRows<R extends ListRow, Q extends PagedRowsQuery>(
     [],
   );
 
-  // Names held only by the peer enter or leave the list when it connects or drops; counts follow the switches.
+  // Counts follow the media-folder switches.
   useEffect(() => {
     const reloadShown = () => {
       if (pageRef.current !== undefined) void reload();
     };
-    return subscribeServerEvents({ peerItems: reloadShown, mediaFolders: reloadShown });
+    return subscribeServerEvents({ mediaFolders: reloadShown });
   }, [reload]);
 
   return {

@@ -3,8 +3,8 @@ import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "@playwright/test";
 
-import { mainNode, nodeEnv, nodeURL, serverBinary } from "./e2e/nodes";
 import { ownerStorageState } from "./e2e/owner-account";
+import { dataDir, serverBinary } from "./e2e/server";
 
 const webRoot = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(webRoot, "..");
@@ -55,14 +55,16 @@ export default defineConfig({
       use: { storageState: ownerStorageState },
     },
   ],
-  // The second node (e2e/nodes.ts) is not a web server here: the pairing spec stops it mid-test, which
-  // Playwright cannot do to a server it started.
   webServer: [
     {
       command: JSON.stringify(serverBinary),
       cwd: repoRoot,
-      env: nodeEnv(mainNode),
-      url: `${nodeURL(mainNode)}/api/health`,
+      env: {
+        MDM_ADDR: "127.0.0.1:18080",
+        MDM_DATA_DIR: dataDir,
+        MDM_LOG_LEVEL: "debug",
+      },
+      url: "http://127.0.0.1:18080/api/health",
       reuseExistingServer: false,
       timeout: 180_000,
     },
@@ -70,7 +72,7 @@ export default defineConfig({
       command: "npm run dev -- --host 127.0.0.1 --port 15173 --strictPort",
       cwd: webRoot,
       env: {
-        MDM_API_TARGET: nodeURL(mainNode),
+        MDM_API_TARGET: "http://127.0.0.1:18080",
       },
       url: "http://127.0.0.1:15173/settings",
       reuseExistingServer: false,

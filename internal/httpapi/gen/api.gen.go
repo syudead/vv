@@ -629,11 +629,9 @@ func (e ErrorCode) Valid() bool {
 
 // Defines values for ErrorReason.
 const (
-	ErrorReasonAlreadyPaired                 ErrorReason = "already_paired"
 	ErrorReasonApiTokenNameControlCharacters ErrorReason = "api_token_name_control_characters"
 	ErrorReasonApiTokenNameEmpty             ErrorReason = "api_token_name_empty"
 	ErrorReasonApiTokenNameTooLong           ErrorReason = "api_token_name_too_long"
-	ErrorReasonCertificateUntrusted          ErrorReason = "certificate_untrusted"
 	ErrorReasonContentChanged                ErrorReason = "content_changed"
 	ErrorReasonCrossOrigin                   ErrorReason = "cross_origin"
 	ErrorReasonDescriptionTooLong            ErrorReason = "description_too_long"
@@ -644,7 +642,6 @@ const (
 	ErrorReasonEncoderUnavailable            ErrorReason = "encoder_unavailable"
 	ErrorReasonExternalIdTaken               ErrorReason = "external_id_taken"
 	ErrorReasonFileUnavailable               ErrorReason = "file_unavailable"
-	ErrorReasonFingerprintChanged            ErrorReason = "fingerprint_changed"
 	ErrorReasonFolderNotFound                ErrorReason = "folder_not_found"
 	ErrorReasonGroupCycle                    ErrorReason = "group_cycle"
 	ErrorReasonGroupTargetNotFound           ErrorReason = "group_target_not_found"
@@ -653,8 +650,6 @@ const (
 	ErrorReasonImageSearchTooLong            ErrorReason = "image_search_too_long"
 	ErrorReasonImageSearchUninformative      ErrorReason = "image_search_uninformative"
 	ErrorReasonImageSearchUnreadable         ErrorReason = "image_search_unreadable"
-	ErrorReasonInvalidAddress                ErrorReason = "invalid_address"
-	ErrorReasonInvalidCode                   ErrorReason = "invalid_code"
 	ErrorReasonInvalidCursor                 ErrorReason = "invalid_cursor"
 	ErrorReasonInvalidFolderPath             ErrorReason = "invalid_folder_path"
 	ErrorReasonInvalidTitle                  ErrorReason = "invalid_title"
@@ -663,7 +658,6 @@ const (
 	ErrorReasonMergeSameOrganization         ErrorReason = "merge_same_organization"
 	ErrorReasonMergeSamePerson               ErrorReason = "merge_same_person"
 	ErrorReasonMergeSameTag                  ErrorReason = "merge_same_tag"
-	ErrorReasonMixedNodes                    ErrorReason = "mixed_nodes"
 	ErrorReasonMoveSameTag                   ErrorReason = "move_same_tag"
 	ErrorReasonNameIsSynonym                 ErrorReason = "name_is_synonym"
 	ErrorReasonNameIsTag                     ErrorReason = "name_is_tag"
@@ -671,21 +665,14 @@ const (
 	ErrorReasonNotBundled                    ErrorReason = "not_bundled"
 	ErrorReasonNotVirtual                    ErrorReason = "not_virtual"
 	ErrorReasonOpenNotLocal                  ErrorReason = "open_not_local"
-	ErrorReasonOrganizationNameTaken         ErrorReason = "organization_name_taken"
 	ErrorReasonOrganizationNotFound          ErrorReason = "organization_not_found"
 	ErrorReasonOrganizationParentCycle       ErrorReason = "organization_parent_cycle"
 	ErrorReasonPasswordLength                ErrorReason = "password_length"
-	ErrorReasonPeerLimit                     ErrorReason = "peer_limit"
-	ErrorReasonPeerNotAllowed                ErrorReason = "peer_not_allowed"
-	ErrorReasonPeerUnknown                   ErrorReason = "peer_unknown"
-	ErrorReasonPeerUnreachable               ErrorReason = "peer_unreachable"
 	ErrorReasonPersonImageInvalid            ErrorReason = "person_image_invalid"
 	ErrorReasonPersonImageNotFound           ErrorReason = "person_image_not_found"
 	ErrorReasonPersonImageTooLarge           ErrorReason = "person_image_too_large"
-	ErrorReasonPersonNameTaken               ErrorReason = "person_name_taken"
 	ErrorReasonPersonNotFound                ErrorReason = "person_not_found"
 	ErrorReasonProbeInfoMissing              ErrorReason = "probe_info_missing"
-	ErrorReasonProvisionalPersonRemote       ErrorReason = "provisional_person_remote"
 	ErrorReasonRelativeDirectoryPath         ErrorReason = "relative_directory_path"
 	ErrorReasonRepresentativeNotSelected     ErrorReason = "representative_not_selected"
 	ErrorReasonSearchTooLong                 ErrorReason = "search_too_long"
@@ -695,7 +682,6 @@ const (
 	ErrorReasonTagKindNotFound               ErrorReason = "tag_kind_not_found"
 	ErrorReasonTagNameControlCharacters      ErrorReason = "tag_name_control_characters"
 	ErrorReasonTagNameEmpty                  ErrorReason = "tag_name_empty"
-	ErrorReasonTagNameTaken                  ErrorReason = "tag_name_taken"
 	ErrorReasonTagNameTooLong                ErrorReason = "tag_name_too_long"
 	ErrorReasonThumbnailFrameUnavailable     ErrorReason = "thumbnail_frame_unavailable"
 	ErrorReasonThumbnailImageInvalid         ErrorReason = "thumbnail_image_invalid"
@@ -732,15 +718,11 @@ const (
 // Valid indicates whether the value is a known member of the ErrorReason enum.
 func (e ErrorReason) Valid() bool {
 	switch e {
-	case ErrorReasonAlreadyPaired:
-		return true
 	case ErrorReasonApiTokenNameControlCharacters:
 		return true
 	case ErrorReasonApiTokenNameEmpty:
 		return true
 	case ErrorReasonApiTokenNameTooLong:
-		return true
-	case ErrorReasonCertificateUntrusted:
 		return true
 	case ErrorReasonContentChanged:
 		return true
@@ -762,8 +744,6 @@ func (e ErrorReason) Valid() bool {
 		return true
 	case ErrorReasonFileUnavailable:
 		return true
-	case ErrorReasonFingerprintChanged:
-		return true
 	case ErrorReasonFolderNotFound:
 		return true
 	case ErrorReasonGroupCycle:
@@ -779,10 +759,6 @@ func (e ErrorReason) Valid() bool {
 	case ErrorReasonImageSearchUninformative:
 		return true
 	case ErrorReasonImageSearchUnreadable:
-		return true
-	case ErrorReasonInvalidAddress:
-		return true
-	case ErrorReasonInvalidCode:
 		return true
 	case ErrorReasonInvalidCursor:
 		return true
@@ -800,8 +776,6 @@ func (e ErrorReason) Valid() bool {
 		return true
 	case ErrorReasonMergeSameTag:
 		return true
-	case ErrorReasonMixedNodes:
-		return true
 	case ErrorReasonMoveSameTag:
 		return true
 	case ErrorReasonNameIsSynonym:
@@ -816,21 +790,11 @@ func (e ErrorReason) Valid() bool {
 		return true
 	case ErrorReasonOpenNotLocal:
 		return true
-	case ErrorReasonOrganizationNameTaken:
-		return true
 	case ErrorReasonOrganizationNotFound:
 		return true
 	case ErrorReasonOrganizationParentCycle:
 		return true
 	case ErrorReasonPasswordLength:
-		return true
-	case ErrorReasonPeerLimit:
-		return true
-	case ErrorReasonPeerNotAllowed:
-		return true
-	case ErrorReasonPeerUnknown:
-		return true
-	case ErrorReasonPeerUnreachable:
 		return true
 	case ErrorReasonPersonImageInvalid:
 		return true
@@ -838,13 +802,9 @@ func (e ErrorReason) Valid() bool {
 		return true
 	case ErrorReasonPersonImageTooLarge:
 		return true
-	case ErrorReasonPersonNameTaken:
-		return true
 	case ErrorReasonPersonNotFound:
 		return true
 	case ErrorReasonProbeInfoMissing:
-		return true
-	case ErrorReasonProvisionalPersonRemote:
 		return true
 	case ErrorReasonRelativeDirectoryPath:
 		return true
@@ -863,8 +823,6 @@ func (e ErrorReason) Valid() bool {
 	case ErrorReasonTagNameControlCharacters:
 		return true
 	case ErrorReasonTagNameEmpty:
-		return true
-	case ErrorReasonTagNameTaken:
 		return true
 	case ErrorReasonTagNameTooLong:
 		return true
@@ -1136,17 +1094,14 @@ func (e LibraryGroupWatchState) Valid() bool {
 
 // Defines values for LibraryItemKind.
 const (
-	LibraryItemKindGroup       LibraryItemKind = "group"
-	LibraryItemKindSmartFolder LibraryItemKind = "smartFolder"
-	LibraryItemKindVideo       LibraryItemKind = "video"
+	LibraryItemKindGroup LibraryItemKind = "group"
+	LibraryItemKindVideo LibraryItemKind = "video"
 )
 
 // Valid indicates whether the value is a known member of the LibraryItemKind enum.
 func (e LibraryItemKind) Valid() bool {
 	switch e {
 	case LibraryItemKindGroup:
-		return true
-	case LibraryItemKindSmartFolder:
 		return true
 	case LibraryItemKindVideo:
 		return true
@@ -1293,132 +1248,6 @@ func (e OrganizeRefKind) Valid() bool {
 	case OrganizeRefKindGroup:
 		return true
 	case OrganizeRefKindVideo:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for PeerLinkMediaFoldersReason.
-const (
-	PeerLinkMediaFoldersReasonCertificate PeerLinkMediaFoldersReason = "certificate"
-	PeerLinkMediaFoldersReasonNetwork     PeerLinkMediaFoldersReason = "network"
-)
-
-// Valid indicates whether the value is a known member of the PeerLinkMediaFoldersReason enum.
-func (e PeerLinkMediaFoldersReason) Valid() bool {
-	switch e {
-	case PeerLinkMediaFoldersReasonCertificate:
-		return true
-	case PeerLinkMediaFoldersReasonNetwork:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for PeerLinkMediaFoldersState.
-const (
-	PeerLinkMediaFoldersStateConnected   PeerLinkMediaFoldersState = "connected"
-	PeerLinkMediaFoldersStateRevoked     PeerLinkMediaFoldersState = "revoked"
-	PeerLinkMediaFoldersStateUnreachable PeerLinkMediaFoldersState = "unreachable"
-)
-
-// Valid indicates whether the value is a known member of the PeerLinkMediaFoldersState enum.
-func (e PeerLinkMediaFoldersState) Valid() bool {
-	switch e {
-	case PeerLinkMediaFoldersStateConnected:
-		return true
-	case PeerLinkMediaFoldersStateRevoked:
-		return true
-	case PeerLinkMediaFoldersStateUnreachable:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for PeerLinkStateReason.
-const (
-	PeerLinkStateReasonCertificate PeerLinkStateReason = "certificate"
-	PeerLinkStateReasonNetwork     PeerLinkStateReason = "network"
-)
-
-// Valid indicates whether the value is a known member of the PeerLinkStateReason enum.
-func (e PeerLinkStateReason) Valid() bool {
-	switch e {
-	case PeerLinkStateReasonCertificate:
-		return true
-	case PeerLinkStateReasonNetwork:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for PeerLinkStateState.
-const (
-	PeerLinkStateStateConnected   PeerLinkStateState = "connected"
-	PeerLinkStateStateRevoked     PeerLinkStateState = "revoked"
-	PeerLinkStateStateUnreachable PeerLinkStateState = "unreachable"
-)
-
-// Valid indicates whether the value is a known member of the PeerLinkStateState enum.
-func (e PeerLinkStateState) Valid() bool {
-	switch e {
-	case PeerLinkStateStateConnected:
-		return true
-	case PeerLinkStateStateRevoked:
-		return true
-	case PeerLinkStateStateUnreachable:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for PeerVocabularyRequestAction.
-const (
-	PeerVocabularyRequestActionDelete  PeerVocabularyRequestAction = "delete"
-	PeerVocabularyRequestActionMerge   PeerVocabularyRequestAction = "merge"
-	PeerVocabularyRequestActionPromote PeerVocabularyRequestAction = "promote"
-	PeerVocabularyRequestActionRename  PeerVocabularyRequestAction = "rename"
-	PeerVocabularyRequestActionUnname  PeerVocabularyRequestAction = "unname"
-)
-
-// Valid indicates whether the value is a known member of the PeerVocabularyRequestAction enum.
-func (e PeerVocabularyRequestAction) Valid() bool {
-	switch e {
-	case PeerVocabularyRequestActionDelete:
-		return true
-	case PeerVocabularyRequestActionMerge:
-		return true
-	case PeerVocabularyRequestActionPromote:
-		return true
-	case PeerVocabularyRequestActionRename:
-		return true
-	case PeerVocabularyRequestActionUnname:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for PeerVocabularyRequestKind.
-const (
-	PeerVocabularyRequestKindOrganization PeerVocabularyRequestKind = "organization"
-	PeerVocabularyRequestKindPerson       PeerVocabularyRequestKind = "person"
-	PeerVocabularyRequestKindTag          PeerVocabularyRequestKind = "tag"
-)
-
-// Valid indicates whether the value is a known member of the PeerVocabularyRequestKind enum.
-func (e PeerVocabularyRequestKind) Valid() bool {
-	switch e {
-	case PeerVocabularyRequestKindOrganization:
-		return true
-	case PeerVocabularyRequestKindPerson:
-		return true
-	case PeerVocabularyRequestKindTag:
 		return true
 	default:
 		return false
@@ -1764,30 +1593,6 @@ func (e SmartRuleRefKind) Valid() bool {
 	case SmartRuleRefKindTag:
 		return true
 	case SmartRuleRefKindTagKind:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for SmartRuleRefNameKind.
-const (
-	SmartRuleRefNameKindOrganization SmartRuleRefNameKind = "organization"
-	SmartRuleRefNameKindPerson       SmartRuleRefNameKind = "person"
-	SmartRuleRefNameKindTag          SmartRuleRefNameKind = "tag"
-	SmartRuleRefNameKindTagKind      SmartRuleRefNameKind = "tagKind"
-)
-
-// Valid indicates whether the value is a known member of the SmartRuleRefNameKind enum.
-func (e SmartRuleRefNameKind) Valid() bool {
-	switch e {
-	case SmartRuleRefNameKindOrganization:
-		return true
-	case SmartRuleRefNameKindPerson:
-		return true
-	case SmartRuleRefNameKindTag:
-		return true
-	case SmartRuleRefNameKindTagKind:
 		return true
 	default:
 		return false
@@ -2400,24 +2205,6 @@ func (e WorkPersonRole) Valid() bool {
 	}
 }
 
-// Defines values for ListGroupsParamsNode.
-const (
-	Local ListGroupsParamsNode = "local"
-	Peer  ListGroupsParamsNode = "peer"
-)
-
-// Valid indicates whether the value is a known member of the ListGroupsParamsNode enum.
-func (e ListGroupsParamsNode) Valid() bool {
-	switch e {
-	case Local:
-		return true
-	case Peer:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for ListVideosParamsKind.
 const (
 	ListVideosParamsKindAll     ListVideosParamsKind = "all"
@@ -2999,9 +2786,6 @@ type CollectionsDeleteResponse struct {
 
 	// DissolvedGroups Distinct requested groups that existed and were dissolved, including ones dissolved because an earlier requested group left them empty.
 	DissolvedGroups int `json:"dissolvedGroups"`
-
-	// Remote The read VVMDMs' part of an operation over a selection, present when the operation had a part there: ids at or above 2^40, or videos of a read VVMDM matching a smart folder. The local part is applied first, then each link's part in slot order; a part that is applied stays applied when a later one fails.
-	Remote *RemoteSelectionResult `json:"remote,omitempty"`
 }
 
 // CreateAPITokenRequest defines model for CreateAPITokenRequest.
@@ -3049,12 +2833,9 @@ type CreatedWebhook struct {
 	Webhook Webhook `json:"webhook"`
 }
 
-// CreditIdRef Write reference to one person or organization: id, or name alone in work information saved for the peer's video (an id at or above 2^40), which the peer resolves by name and creates when it lacks it. A name in any other save, or both or neither, returns 400 invalid_request.
+// CreditIdRef Write reference to one person or organization.
 type CreditIdRef struct {
-	Id *int64 `json:"id,omitempty"`
-
-	// Name A person or organization the peer may lack, so this node creates nothing for the peer's video.
-	Name *string `json:"name,omitempty"`
+	Id int64 `json:"id"`
 }
 
 // CreditInput Person or organization creation body; parentId and organizationProfile are organization-only and profile person-only.
@@ -3150,7 +2931,7 @@ type DisplayNameUpdate struct {
 	DisplayName string `json:"displayName"`
 }
 
-// EmptyReason Why a page has no item, set only on an empty page whose cause the screens name: all_folders_off when media folders exist and every one is switched off. Omitted otherwise, and in answers to a request whose folder scope is explicit.
+// EmptyReason Why a page has no item, set only on an empty page whose cause the screens name: all_folders_off when media folders exist and every one is switched off. Omitted otherwise.
 type EmptyReason string
 
 // EncoderAvailability defines model for EncoderAvailability.
@@ -3180,17 +2961,11 @@ type Error struct {
 	// Field JSON property path using dots and array indices, such as names[0].language, externalIds[1] or parentId; only for work_info_*, person_not_found, organization_not_found or external_id_taken.
 	Field *string `json:"field,omitempty"`
 
-	// Fingerprint Base64 SHA-256 of the certificate's SPKI; for certificate_untrusted and fingerprint_changed.
-	Fingerprint *string `json:"fingerprint,omitempty"`
-
 	// Limit Reason limit, included only for reasons whose contract specifies a limit.
 	Limit *int `json:"limit,omitempty"`
 
 	// Message English explanation for API clients and unknown-code fallback; the UI derives text from code and reason.
 	Message string `json:"message"`
-
-	// Peer The name of the read VVMDM that caused the error; for peer_unreachable and a read VVMDM's refusal of a rename, merge or deletion of a tag, person or organization.
-	Peer *string `json:"peer,omitempty"`
 
 	// Reason Specific reason within an error code, included only for cases listed in the contract. This schema is authoritative; task generate produces Go constants.
 	Reason *ErrorReason `json:"reason,omitempty"`
@@ -3653,14 +3428,11 @@ type LibraryGroup struct {
 // LibraryGroupWatchState unwatched if none have started, watched if all are complete, otherwise inProgress; owner responses only.
 type LibraryGroupWatchState string
 
-// LibraryItem One library item containing exactly one of video, group or smartFolder according to kind. GET /api/library no longer returns a smartFolder item; the kind remains only for compatibility with paired nodes on older releases, whose folder-led first page the merged list leaves out.
+// LibraryItem One library item containing exactly one of video or group according to kind.
 type LibraryItem struct {
 	// Group Group values aggregate visible descendant videos in playback order: depth-first through subgroups, deduplicating by first occurrence. Address groups by id; guest responses omit watchedCount, watchState, lastPlayedAt and favorite, and return empty tags.
 	Group *LibraryGroup   `json:"group,omitempty"`
 	Kind  LibraryItemKind `json:"kind"`
-
-	// SmartFolder Smart-folder summary used by library and child-folder items, without card values; fetch those using listSmartFolderCards.
-	SmartFolder *SmartFolderSummary `json:"smartFolder,omitempty"`
 
 	// Video Guest responses omit location, progress, probeError, fileTitle, displayName, thumbnailPositionMs, thumbnailImage, cardCredits and every workInfo field but description and urls, and return empty tags. A virtual video omits location, folder, fileTitle, durationMs, media fields, previewUrl, seekThumbnailUrl, versions and mediaInfo.
 	Video *Video `json:"video,omitempty"`
@@ -3671,7 +3443,7 @@ type LibraryItemKind string
 
 // LibraryPage defines model for LibraryPage.
 type LibraryPage struct {
-	// EmptyReason Why a page has no item, set only on an empty page whose cause the screens name: all_folders_off when media folders exist and every one is switched off. Omitted otherwise, and in answers to a request whose folder scope is explicit.
+	// EmptyReason Why a page has no item, set only on an empty page whose cause the screens name: all_folders_off when media folders exist and every one is switched off. Omitted otherwise.
 	EmptyReason *EmptyReason  `json:"emptyReason,omitempty"`
 	Items       []LibraryItem `json:"items"`
 
@@ -3680,9 +3452,6 @@ type LibraryPage struct {
 
 	// NextCursor Next-page cursor; omitted when no more results remain.
 	NextCursor *string `json:"nextCursor,omitempty"`
-
-	// PeerItems Per-item cursors, one per item in order; only in answers to the paired VVMDM's peer credential.
-	PeerItems *[]PeerListItem `json:"peerItems,omitempty"`
 
 	// Total Filtered item/card count, independent of pagination.
 	Total int `json:"total"`
@@ -3712,9 +3481,6 @@ type LibrarySmartFolder struct {
 
 	// ParentId Parent folder ID; omitted for top-level folders.
 	ParentId *int64 `json:"parentId,omitempty"`
-
-	// PeerRule Requests with the paired VVMDM's credential only, whatever the audience: what the paired VVMDM needs to add its own videos to this folder.
-	PeerRule *PeerSmartRule `json:"peerRule,omitempty"`
 
 	// Previews Up to four generated video thumbnails in order.
 	Previews  []FolderPreview `json:"previews"`
@@ -3746,7 +3512,7 @@ type LoginRequest struct {
 type MediaFolder struct {
 	CreatedAt time.Time `json:"createdAt"`
 
-	// Enabled False while the folder is switched off: its videos are left out of this node's lists, searches and counts.
+	// Enabled False while the folder is switched off: its videos are left out of lists, searches and counts.
 	Enabled   bool      `json:"enabled"`
 	Id        int64     `json:"id"`
 	Path      string    `json:"path"`
@@ -4369,264 +4135,6 @@ type OrganizeUndo struct {
 	Token string `json:"token"`
 }
 
-// PairPeerRequest defines model for PairPeerRequest.
-type PairPeerRequest struct {
-	// Address The other node's base URL, http or https, without a path
-	Address string `json:"address"`
-
-	// Code The code the other node's Pairing page shows
-	Code string `json:"code"`
-
-	// Fingerprint The SPKI fingerprint the owner confirmed after certificate_untrusted
-	Fingerprint *string `json:"fingerprint,omitempty"`
-}
-
-// PairingAnswer defines model for PairingAnswer.
-type PairingAnswer struct {
-	Node PeerNode `json:"node"`
-
-	// Secret What the sender presents to the receiver from then on: vvp_ and 43 base64url characters
-	Secret string `json:"secret"`
-}
-
-// PairingCode defines model for PairingCode.
-type PairingCode struct {
-	Code      string    `json:"code"`
-	ExpiresAt time.Time `json:"expiresAt"`
-}
-
-// PairingRequest The sender's identity; no address, because the receiver never connects to the sender.
-type PairingRequest struct {
-	Code string   `json:"code"`
-	Node PeerNode `json:"node"`
-}
-
-// PeerCertificateRequest defines model for PeerCertificateRequest.
-type PeerCertificateRequest struct {
-	// Fingerprint The fingerprint getPeer shows, base64 SHA-256 of the certificate's SPKI
-	Fingerprint string `json:"fingerprint"`
-}
-
-// PeerFolder One media folder of the read node as it answers its reader
-type PeerFolder struct {
-	Id      int64  `json:"id"`
-	Path    string `json:"path"`
-	Version int64  `json:"version"`
-}
-
-// PeerGrant The VVMDM that reads this one
-type PeerGrant struct {
-	// Name Its host name at pairing
-	Name     string    `json:"name"`
-	PairedAt time.Time `json:"pairedAt"`
-}
-
-// PeerHandshake defines model for PeerHandshake.
-type PeerHandshake struct {
-	Node PeerNode `json:"node"`
-}
-
-// PeerLinkMediaFolders defines model for PeerLinkMediaFolders.
-type PeerLinkMediaFolders struct {
-	// Folders In the link's id order
-	Folders []PeerMediaFolder `json:"folders"`
-
-	// Reason Present with unreachable
-	Reason *PeerLinkMediaFoldersReason `json:"reason,omitempty"`
-
-	// State The link's connection, as getPeer answers it
-	State PeerLinkMediaFoldersState `json:"state"`
-}
-
-// PeerLinkMediaFoldersReason Present with unreachable
-type PeerLinkMediaFoldersReason string
-
-// PeerLinkMediaFoldersState The link's connection, as getPeer answers it
-type PeerLinkMediaFoldersState string
-
-// PeerLinkState One VVMDM this node reads, with its connection. Guests receive slot, state and reason only.
-type PeerLinkState struct {
-	// Address Its base URL. Owner only.
-	Address *string `json:"address,omitempty"`
-
-	// Fingerprint With reason certificate: the SPKI fingerprint waiting for confirmation. Owner only.
-	Fingerprint *string `json:"fingerprint,omitempty"`
-
-	// Name Its host name at pairing. Owner only.
-	Name *string `json:"name,omitempty"`
-
-	// NodeId Its node id, the path parameter of the link's operations. Owner only.
-	NodeId *string `json:"nodeId,omitempty"`
-
-	// Pinned Whether a certificate fingerprint is pinned for it, so reason certificate means the certificate changed rather than one never trusted. Owner only.
-	Pinned *bool `json:"pinned,omitempty"`
-
-	// Reason Present with unreachable
-	Reason *PeerLinkStateReason `json:"reason,omitempty"`
-
-	// Slot The link's slot, 1 or more and never reused; its entities' ids in the screen API are their own ids plus slot times 2^40
-	Slot int64 `json:"slot"`
-
-	// State The connection to that VVMDM
-	State PeerLinkStateState `json:"state"`
-
-	// Version Its version last seen, shown for reference. Owner only.
-	Version *string `json:"version,omitempty"`
-}
-
-// PeerLinkStateReason Present with unreachable
-type PeerLinkStateReason string
-
-// PeerLinkStateState The connection to that VVMDM
-type PeerLinkStateState string
-
-// PeerListItem One listed item's place for merging lists of two paired VVMDMs.
-type PeerListItem struct {
-	// Cursor Cursor that continues the list after this item.
-	Cursor string `json:"cursor"`
-
-	// SortValue The item's value under the request's sort as the cursor encodes it; null sorts last.
-	SortValue *string `json:"sortValue"`
-}
-
-// PeerMediaFolder One media folder of a link in this node's snapshot, with the owner's switch on this node
-type PeerMediaFolder struct {
-	// Enabled False while switched off on this node: the link leaves its videos out of this node's reads
-	Enabled bool `json:"enabled"`
-
-	// Id The folder's id on the link
-	Id int64 `json:"id"`
-
-	// Path Its path on the link, as last listed
-	Path string `json:"path"`
-
-	// RefreshedAt When the snapshot was last reconciled with the link's listing
-	RefreshedAt time.Time `json:"refreshedAt"`
-}
-
-// PeerNode defines model for PeerNode.
-type PeerNode struct {
-	// Id Node id, a UUID created on first start
-	Id string `json:"id"`
-
-	// Name Host name
-	Name string `json:"name"`
-
-	// Version Release version, as getHealth reports it; shown for reference, never compared
-	Version string `json:"version"`
-}
-
-// PeerRelatedItem defines model for PeerRelatedItem.
-type PeerRelatedItem struct {
-	// Score The scorer's points in millionths
-	Score int64 `json:"score"`
-
-	// Video Guest responses omit location, progress, probeError, fileTitle, displayName, thumbnailPositionMs, thumbnailImage, cardCredits and every workInfo field but description and urls, and return empty tags. A virtual video omits location, folder, fileTitle, durationMs, media fields, previewUrl, seekThumbnailUrl, versions and mediaInfo.
-	Video Video `json:"video"`
-}
-
-// PeerRelatedPage defines model for PeerRelatedPage.
-type PeerRelatedPage struct {
-	Items []PeerRelatedItem `json:"items"`
-
-	// NextCursor Value for the next cursor; omitted at the end
-	NextCursor *string `json:"nextCursor,omitempty"`
-}
-
-// PeerRelatedRequest defines model for PeerRelatedRequest.
-type PeerRelatedRequest struct {
-	// Clues What the node holding a video sends so the other node can score its own videos against it; no directory.
-	Clues RelatedClues `json:"clues"`
-
-	// Cursor Previous `nextCursor`; omit to start at the beginning
-	Cursor *string `json:"cursor,omitempty"`
-
-	// Exclude This node's video ids to leave out: the open video and its group members when held here
-	Exclude *[]int64 `json:"exclude,omitempty"`
-	Limit   *int     `json:"limit,omitempty"`
-
-	// OpenVideoId The open video, in this node's ids, when this node holds it; omit when the caller holds it. It adds the same-directory clue for this node's videos in its directory
-	OpenVideoId *int64 `json:"openVideoId,omitempty"`
-}
-
-// PeerRuleCount defines model for PeerRuleCount.
-type PeerRuleCount struct {
-	// DurationMs Sum of known durations; omitted when none is known.
-	DurationMs *int64 `json:"durationMs,omitempty"`
-	SizeBytes  int64  `json:"sizeBytes"`
-	VideoCount int    `json:"videoCount"`
-}
-
-// PeerRuleCounts defines model for PeerRuleCounts.
-type PeerRuleCounts struct {
-	// Items In the order of rules.
-	Items []PeerRuleCount `json:"items"`
-}
-
-// PeerRuleCountsRequest defines model for PeerRuleCountsRequest.
-type PeerRuleCountsRequest struct {
-	Rules []SmartRuleByName `json:"rules"`
-}
-
-// PeerSmartRule Requests with the paired VVMDM's credential only, whatever the audience: what the paired VVMDM needs to add its own videos to this folder.
-type PeerSmartRule struct {
-	// Favorite Whether this folder's or an ancestor's rule has favorite; the paired VVMDM then matches its own favorites, as match.favorite also says.
-	Favorite bool `json:"favorite"`
-
-	// Match A smart folder's rule joined with its ancestors' rules into one, naming tags, kind, person and organization by canonical name, for the paired VVMDM to match its own videos. A name the node lacks matches no video; {} matches every video.
-	Match *SmartRuleByName `json:"match,omitempty"`
-
-	// Names getSmartFolder only, with sort: the entities of this folder's own rule with their names; a missing one is left out.
-	Names *[]SmartRuleRefName `json:"names,omitempty"`
-
-	// Sort Asc/Desc select direction. added uses added time; modified uses displayed-location mtime; created uses its birth time or mtime fallback; edited uses the last edit recorded in vv (updatedAt), or added time without one, and a group's latest member edit; title uses its natural title; duration uses video length; size uses its file size; played uses last playback; favorited uses favorite time (the group's for group items); random derives order from seed and video ID. Missing duration/playback/favorite values sort last in either direction; ties use ID. See docs/design-docs/catalog-organization.md.
-	Sort *VideoSort `json:"sort,omitempty"`
-}
-
-// PeerState Guests receive links in their guest shape only; owners also receive grant (while one reads this node) and node, this node's identity.
-type PeerState struct {
-	// Grant The VVMDM that reads this one
-	Grant *PeerGrant `json:"grant,omitempty"`
-
-	// Links The VVMDMs this node reads, in slot order; empty while it reads none
-	Links []PeerLinkState `json:"links"`
-	Node  *PeerNode       `json:"node,omitempty"`
-}
-
-// PeerVocabularyRequest defines model for PeerVocabularyRequest.
-type PeerVocabularyRequest struct {
-	// Action `unname` empties a person's names, making it provisional; it takes kind `person` only. `promote` makes `newName` the canonical name of the tag named `name` and keeps `name` as its synonym: a synonym `newName` of that tag swaps with `name`, and otherwise `newName` is added; a tag whose canonical name is `newName` and which holds `name` as a synonym, an earlier promote applied, returns `changed: false`; it takes kind `tag` only
-	Action PeerVocabularyRequestAction `json:"action"`
-
-	// Into The merge destination, created when absent; required for merge
-	Into *string                   `json:"into,omitempty"`
-	Kind PeerVocabularyRequestKind `json:"kind"`
-
-	// Name The current canonical name; required for rename, promote, delete and unname
-	Name *string `json:"name,omitempty"`
-
-	// NewName Required for rename and promote
-	NewName *string `json:"newName,omitempty"`
-
-	// Sources The names merged into `into`; required for merge
-	Sources *[]string `json:"sources,omitempty"`
-}
-
-// PeerVocabularyRequestAction `unname` empties a person's names, making it provisional; it takes kind `person` only. `promote` makes `newName` the canonical name of the tag named `name` and keeps `name` as its synonym: a synonym `newName` of that tag swaps with `name`, and otherwise `newName` is added; a tag whose canonical name is `newName` and which holds `name` as a synonym, an earlier promote applied, returns `changed: false`; it takes kind `tag` only
-type PeerVocabularyRequestAction string
-
-// PeerVocabularyRequestKind defines model for PeerVocabularyRequest.Kind.
-type PeerVocabularyRequestKind string
-
-// PeerVocabularyResult defines model for PeerVocabularyResult.
-type PeerVocabularyResult struct {
-	// Changed False when the entry is absent on this node, or no source of a merge is
-	Changed bool `json:"changed"`
-
-	// Skipped The merge sources absent on this node
-	Skipped []string `json:"skipped"`
-}
-
 // Person One person.
 type Person struct {
 	CreatedAt time.Time `json:"createdAt"`
@@ -4946,26 +4454,6 @@ type RejectedTagNameList struct {
 	Total int `json:"total"`
 }
 
-// RelatedClues What the node holding a video sends so the other node can score its own videos against it; no directory.
-type RelatedClues struct {
-	AddedAt     time.Time           `json:"addedAt"`
-	Fingerprint *RelatedFingerprint `json:"fingerprint,omitempty"`
-
-	// Tags Names of the video's confirmed, tentative and folder-name tags
-	Tags []string `json:"tags"`
-
-	// Words The words the scorer takes from the title and the file name
-	Words []string `json:"words"`
-}
-
-// RelatedFingerprint defines model for RelatedFingerprint.
-type RelatedFingerprint struct {
-	// Frames The encoded frame hashes, as stored
-	Frames     []byte `json:"frames"`
-	IntervalMs int64  `json:"intervalMs"`
-	Version    int    `json:"version"`
-}
-
 // RelatedGroup Reference video's group context from the group query; see docs/design-docs/catalog-organization.md. Members follow group playback order, public videos only for guests.
 type RelatedGroup struct {
 	// Id Group ID
@@ -5000,18 +4488,6 @@ type RelatedVideos struct {
 
 	// PrevId Previous group member, omitted at the first member, outside a group, or when cursor is supplied. Outside groups the UI uses the previously viewed video; this value need not appear in items.
 	PrevId *int64 `json:"prevId,omitempty"`
-}
-
-// RemoteSelectionResult The read VVMDMs' part of an operation over a selection, present when the operation had a part there: ids at or above 2^40, or videos of a read VVMDM matching a smart folder. The local part is applied first, then each link's part in slot order; a part that is applied stays applied when a later one fails.
-type RemoteSelectionResult struct {
-	// Applied Videos or collections changed on the read VVMDMs, summed.
-	Applied int `json:"applied"`
-
-	// FailedVideoIds Requested ids of the read VVMDMs that were not changed, in their remote ids; for collections, the group and smart-folder ids. Empty on success.
-	FailedVideoIds []int64 `json:"failedVideoIds"`
-
-	// Reason Specific reason within an error code, included only for cases listed in the contract. This schema is authoritative; task generate produces Go constants.
-	Reason *ErrorReason `json:"reason,omitempty"`
 }
 
 // RenameTagRequest defines model for RenameTagRequest.
@@ -5298,9 +4774,6 @@ type SmartFolderDetail struct {
 	// NextCursor Included only when more results remain; pass to listSmartFolderItems.
 	NextCursor *string `json:"nextCursor,omitempty"`
 
-	// PeerItems Requests with the paired VVMDM's credential only: one entry per video or group item, in order, after the child folders.
-	PeerItems *[]PeerListItem `json:"peerItems,omitempty"`
-
 	// Settings Folder filters and sort order; owner responses only.
 	Settings *SmartFolderSettings `json:"settings,omitempty"`
 
@@ -5333,9 +4806,6 @@ type SmartFolderItemPage struct {
 
 	// NextCursor Included only when more results remain.
 	NextCursor *string `json:"nextCursor,omitempty"`
-
-	// PeerItems Requests with the paired VVMDM's credential only: one entry per item, in order.
-	PeerItems *[]PeerListItem `json:"peerItems,omitempty"`
 }
 
 // SmartFolderList GET /api/smart-folders response.
@@ -5403,21 +4873,6 @@ type SmartRule struct {
 	WatchState *WatchState `json:"watchState,omitempty"`
 }
 
-// SmartRuleByName A smart folder's rule joined with its ancestors' rules into one, naming tags, kind, person and organization by canonical name, for the paired VVMDM to match its own videos. A name the node lacks matches no video; {} matches every video.
-type SmartRuleByName struct {
-	// Favorite Whether a matching video must be a favorite of the node that holds it.
-	Favorite         *bool   `json:"favorite,omitempty"`
-	OrganizationName *string `json:"organizationName,omitempty"`
-	PersonName       *string `json:"personName,omitempty"`
-
-	// Q Search input; the rules' inputs joined by spaces.
-	Q           *string `json:"q,omitempty"`
-	TagKindName *string `json:"tagKindName,omitempty"`
-
-	// TagNames Tags every matching video carries.
-	TagNames *[]string `json:"tagNames,omitempty"`
-}
-
 // SmartRuleRef Entities referenced by filters that no longer exist.
 type SmartRuleRef struct {
 	Id   int64            `json:"id"`
@@ -5426,16 +4881,6 @@ type SmartRuleRef struct {
 
 // SmartRuleRefKind defines model for SmartRuleRef.Kind.
 type SmartRuleRefKind string
-
-// SmartRuleRefName One entity a smart rule names, with its canonical name.
-type SmartRuleRefName struct {
-	Id   int64                `json:"id"`
-	Kind SmartRuleRefNameKind `json:"kind"`
-	Name string               `json:"name"`
-}
-
-// SmartRuleRefNameKind defines model for SmartRuleRefName.Kind.
-type SmartRuleRefNameKind string
 
 // StartRescanRequest defines model for StartRescanRequest.
 type StartRescanRequest struct {
@@ -5707,11 +5152,6 @@ type UpdateMediaFolderRequest struct {
 // UpdateNetworkSettingsRequest defines model for UpdateNetworkSettingsRequest.
 type UpdateNetworkSettingsRequest struct {
 	LanAccess bool `json:"lanAccess"`
-}
-
-// UpdatePeerAddressRequest defines model for UpdatePeerAddressRequest.
-type UpdatePeerAddressRequest struct {
-	Address string `json:"address"`
 }
 
 // UpdateTranscodingSettingsRequest defines model for UpdateTranscodingSettingsRequest.
@@ -6156,9 +5596,6 @@ type VideoEditResponse struct {
 	// Applied Number of resolved videos currently in the library that any part changed.
 	Applied int `json:"applied"`
 
-	// Remote The read VVMDMs' part of an operation over a selection, present when the operation had a part there: ids at or above 2^40, or videos of a read VVMDM matching a smart folder. The local part is applied first, then each link's part in slot order; a part that is applied stays applied when a later one fails.
-	Remote *RemoteSelectionResult `json:"remote,omitempty"`
-
 	// Tags The tags of tags.add as resolved, in request order without repeats.
 	Tags []TagRef `json:"tags"`
 }
@@ -6223,7 +5660,7 @@ type VideoLocation struct {
 
 // VideoPage defines model for VideoPage.
 type VideoPage struct {
-	// EmptyReason Why a page has no item, set only on an empty page whose cause the screens name: all_folders_off when media folders exist and every one is switched off. Omitted otherwise, and in answers to a request whose folder scope is explicit.
+	// EmptyReason Why a page has no item, set only on an empty page whose cause the screens name: all_folders_off when media folders exist and every one is switched off. Omitted otherwise.
 	EmptyReason *EmptyReason `json:"emptyReason,omitempty"`
 	Items       []Video      `json:"items"`
 
@@ -6232,9 +5669,6 @@ type VideoPage struct {
 
 	// NextCursor Next-page cursor; omitted when no more results remain.
 	NextCursor *string `json:"nextCursor,omitempty"`
-
-	// PeerItems Per-item cursors, one per item in order; only in answers to the paired VVMDM's peer credential.
-	PeerItems *[]PeerListItem `json:"peerItems,omitempty"`
 
 	// Total Total after applying query, favorite and listFolderVideos scope, independent of pagination.
 	Total int `json:"total"`
@@ -6306,9 +5740,6 @@ type VideoTagsResponse struct {
 	// Applied Number of resolved videos (videoIds plus smart-folder members) currently in the library.
 	Applied int `json:"applied"`
 
-	// Remote The read VVMDMs' part of an operation over a selection, present when the operation had a part there: ids at or above 2^40, or videos of a read VVMDM matching a smart folder. The local part is applied first, then each link's part in slot order; a part that is applied stays applied when a later one fails.
-	Remote *RemoteSelectionResult `json:"remote,omitempty"`
-
 	// Tag One assigned tag; name is always the original name.
 	Tag TagRef `json:"tag"`
 }
@@ -6375,9 +5806,6 @@ type VideoVisibilityRequest struct {
 type VideoVisibilityResponse struct {
 	// Applied Number of resolved videos (videoIds plus smart-folder members) currently in the library, including videos already in the requested state.
 	Applied int `json:"applied"`
-
-	// Remote The read VVMDMs' part of an operation over a selection, present when the operation had a part there: ids at or above 2^40, or videos of a read VVMDM matching a smart folder. The local part is applied first, then each link's part in slot order; a part that is applied stays applied when a later one fails.
-	Remote *RemoteSelectionResult `json:"remote,omitempty"`
 }
 
 // VirtualVideoCreate A title, a url or both; the title is required without a url.
@@ -6431,9 +5859,6 @@ type WatchHistoryPage struct {
 
 	// NextCursor Included only when more results remain.
 	NextCursor *string `json:"nextCursor,omitempty"`
-
-	// PeerItems Per-item cursors, one per item in order, with playedAt in Unix milliseconds as the sort value; only in answers to the paired VVMDM's peer credential.
-	PeerItems *[]PeerListItem `json:"peerItems,omitempty"`
 }
 
 // WatchState unwatched without a started position, watched when complete, otherwise inProgress.
@@ -6534,7 +5959,7 @@ type WorkOrganization struct {
 
 // WorkOrganizationInput defines model for WorkOrganizationInput.
 type WorkOrganizationInput struct {
-	// Organization Write reference to one person or organization: id, or name alone in work information saved for the peer's video (an id at or above 2^40), which the peer resolves by name and creates when it lacks it. A name in any other save, or both or neither, returns 400 invalid_request.
+	// Organization Write reference to one person or organization.
 	Organization CreditIdRef `json:"organization"`
 
 	// Role Organization role in a video.
@@ -6561,7 +5986,7 @@ type WorkPerson struct {
 
 // WorkPersonInput defines model for WorkPersonInput.
 type WorkPersonInput struct {
-	// Person Write reference to one person or organization: id, or name alone in work information saved for the peer's video (an id at or above 2^40), which the peer resolves by name and creates when it lacks it. A name in any other save, or both or neither, returns 400 invalid_request.
+	// Person Write reference to one person or organization.
 	Person CreditIdRef `json:"person"`
 
 	// Role Person role in a video.
@@ -6622,26 +6047,14 @@ type OrganizationFilter = int64
 // OrganizationId defines model for OrganizationId.
 type OrganizationId = int64
 
-// OrganizationNameFilter defines model for OrganizationNameFilter.
-type OrganizationNameFilter = string
-
 // OrganizationRoleFilter Organization role in a video.
 type OrganizationRoleFilter = WorkOrganizationRole
-
-// PeerLinkFolderId defines model for PeerLinkFolderId.
-type PeerLinkFolderId = int64
-
-// PeerLinkNodeId defines model for PeerLinkNodeId.
-type PeerLinkNodeId = string
 
 // PersonFilter defines model for PersonFilter.
 type PersonFilter = int64
 
 // PersonId defines model for PersonId.
 type PersonId = int64
-
-// PersonNameFilter defines model for PersonNameFilter.
-type PersonNameFilter = string
 
 // PersonRoleFilter Person role in a video.
 type PersonRoleFilter = WorkPersonRole
@@ -6663,12 +6076,6 @@ type TagKindFilter = int64
 
 // TagKindId defines model for TagKindId.
 type TagKindId = int64
-
-// TagKindNameFilter defines model for TagKindNameFilter.
-type TagKindNameFilter = string
-
-// TagNameFilter defines model for TagNameFilter.
-type TagNameFilter = []string
 
 // VideoGroupContext defines model for VideoGroupContext.
 type VideoGroupContext = int64
@@ -6702,9 +6109,6 @@ type InvalidRequest = Error
 
 // NotFound defines model for NotFound.
 type NotFound = Error
-
-// PeerUnreachable defines model for PeerUnreachable.
-type PeerUnreachable = Error
 
 // PersonImageTooLarge defines model for PersonImageTooLarge.
 type PersonImageTooLarge = Error
@@ -6789,7 +6193,7 @@ type ListFolderVideosParams struct {
 	// Person Positive person ID, matching videos associated in any role and ANDed with other filters including total. Unknown IDs return an empty list without errors or missing-ID reports. Invalid IDs return 400 invalid_request; guests return 400 invalid_request/guest_filter_not_allowed.
 	Person *PersonFilter `form:"person,omitempty" json:"person,omitempty"`
 
-	// PersonRole Keeps only videos linked to `person` in this role, including total. Requires `person` or `personName`; without either, or with an unknown role, returns 400 invalid_request. Guests return 400 invalid_request/guest_filter_not_allowed.
+	// PersonRole Keeps only videos linked to `person` in this role, including total. Requires `person`; without either, or with an unknown role, returns 400 invalid_request. Guests return 400 invalid_request/guest_filter_not_allowed.
 	PersonRole *PersonRoleFilter `form:"personRole,omitempty" json:"personRole,omitempty"`
 
 	// Organization Organization ID, matching any role; follows person filter semantics
@@ -6797,25 +6201,10 @@ type ListFolderVideosParams struct {
 
 	// TagKind Positive tag-kind ID, matching any manual or folder-derived tag of that kind, ANDed with other filters including total. Unknown IDs return an empty list without errors/reports. Invalid IDs return 400 invalid_request; guests return 400 invalid_request/guest_filter_not_allowed.
 	TagKind *TagKindFilter `form:"tagKind,omitempty" json:"tagKind,omitempty"`
-
-	// TagName One parameter per tag name (`tagName=a&tagName=b`), matching a tag by its name or a synonym, combined by AND with `tag`. At most 16 together with `tag`; more returns 400. A name no tag has matches no video. Guests return 400 invalid_request/guest_filter_not_allowed.
-	TagName *TagNameFilter `form:"tagName,omitempty" json:"tagName,omitempty"`
-
-	// TagKindName Tag-kind name; follows `tagKind` semantics, and a name no kind has matches no video.
-	TagKindName *TagKindNameFilter `form:"tagKindName,omitempty" json:"tagKindName,omitempty"`
-
-	// PersonName Canonical person name; follows `person` semantics for every person with that name, and `personRole` applies to it as to `person`. A name no person has matches no video.
-	PersonName *PersonNameFilter `form:"personName,omitempty" json:"personName,omitempty"`
-
-	// OrganizationName Canonical organization name; follows `organization` semantics for every organization with that name, and on `listVideos`, the only list that takes `organizationRole`, the role applies to it as to `organization`. A name no organization has matches no video.
-	OrganizationName *OrganizationNameFilter `form:"organizationName,omitempty" json:"organizationName,omitempty"`
 }
 
 // ListGroupsParams defines parameters for ListGroups.
 type ListGroupsParams struct {
-	// Node Node whose groups are listed: this one (local) or the paired VVMDM (peer). The picker sends the node of the selected videos.
-	Node *ListGroupsParamsNode `form:"node,omitempty" json:"node,omitempty"`
-
 	// Q Trimmed, case-insensitive name substring
 	Q *string `form:"q,omitempty" json:"q,omitempty"`
 
@@ -6825,9 +6214,6 @@ type ListGroupsParams struct {
 	// Limit Page size
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
-
-// ListGroupsParamsNode defines parameters for ListGroups.
-type ListGroupsParamsNode string
 
 // GetGroupParams defines parameters for GetGroup.
 type GetGroupParams struct {
@@ -6914,18 +6300,6 @@ type ListLibraryParams struct {
 
 	// WatchState Videos in this watch state, derived from playback positions as the cards' `watchState` is. Guests return 400 invalid_request/guest_filter_not_allowed.
 	WatchState *WatchStateFilter `form:"watchState,omitempty" json:"watchState,omitempty"`
-
-	// TagName One parameter per tag name (`tagName=a&tagName=b`), matching a tag by its name or a synonym, combined by AND with `tag`. At most 16 together with `tag`; more returns 400. A name no tag has matches no video. Guests return 400 invalid_request/guest_filter_not_allowed.
-	TagName *TagNameFilter `form:"tagName,omitempty" json:"tagName,omitempty"`
-
-	// TagKindName Tag-kind name; follows `tagKind` semantics, and a name no kind has matches no video.
-	TagKindName *TagKindNameFilter `form:"tagKindName,omitempty" json:"tagKindName,omitempty"`
-
-	// PersonName Canonical person name; follows `person` semantics for every person with that name, and `personRole` applies to it as to `person`. A name no person has matches no video.
-	PersonName *PersonNameFilter `form:"personName,omitempty" json:"personName,omitempty"`
-
-	// OrganizationName Canonical organization name; follows `organization` semantics for every organization with that name, and on `listVideos`, the only list that takes `organizationRole`, the role applies to it as to `organization`. A name no organization has matches no video.
-	OrganizationName *OrganizationNameFilter `form:"organizationName,omitempty" json:"organizationName,omitempty"`
 }
 
 // DeleteMediaFolderParams defines parameters for DeleteMediaFolder.
@@ -7127,13 +6501,13 @@ type ListVideosParams struct {
 	// Person Positive person ID, matching videos associated in any role and ANDed with other filters including total. Unknown IDs return an empty list without errors or missing-ID reports. Invalid IDs return 400 invalid_request; guests return 400 invalid_request/guest_filter_not_allowed.
 	Person *PersonFilter `form:"person,omitempty" json:"person,omitempty"`
 
-	// PersonRole Keeps only videos linked to `person` in this role, including total. Requires `person` or `personName`; without either, or with an unknown role, returns 400 invalid_request. Guests return 400 invalid_request/guest_filter_not_allowed.
+	// PersonRole Keeps only videos linked to `person` in this role, including total. Requires `person`; without either, or with an unknown role, returns 400 invalid_request. Guests return 400 invalid_request/guest_filter_not_allowed.
 	PersonRole *PersonRoleFilter `form:"personRole,omitempty" json:"personRole,omitempty"`
 
 	// Organization Organization ID, matching any role; follows person filter semantics
 	Organization *OrganizationFilter `form:"organization,omitempty" json:"organization,omitempty"`
 
-	// OrganizationRole Keeps only videos linked to `organization` in this role, including total. Requires `organization` or `organizationName`; without either, or with an unknown role, returns 400 invalid_request. Guests return 400 invalid_request/guest_filter_not_allowed.
+	// OrganizationRole Keeps only videos linked to `organization` in this role, including total. Requires `organization`; without either, or with an unknown role, returns 400 invalid_request. Guests return 400 invalid_request/guest_filter_not_allowed.
 	OrganizationRole *OrganizationRoleFilter `form:"organizationRole,omitempty" json:"organizationRole,omitempty"`
 
 	// TagKind Positive tag-kind ID, matching any manual or folder-derived tag of that kind, ANDed with other filters including total. Unknown IDs return an empty list without errors/reports. Invalid IDs return 400 invalid_request; guests return 400 invalid_request/guest_filter_not_allowed.
@@ -7153,18 +6527,6 @@ type ListVideosParams struct {
 
 	// WatchState Videos in this watch state, derived from playback positions as the cards' `watchState` is. Guests return 400 invalid_request/guest_filter_not_allowed.
 	WatchState *WatchStateFilter `form:"watchState,omitempty" json:"watchState,omitempty"`
-
-	// TagName One parameter per tag name (`tagName=a&tagName=b`), matching a tag by its name or a synonym, combined by AND with `tag`. At most 16 together with `tag`; more returns 400. A name no tag has matches no video. Guests return 400 invalid_request/guest_filter_not_allowed.
-	TagName *TagNameFilter `form:"tagName,omitempty" json:"tagName,omitempty"`
-
-	// TagKindName Tag-kind name; follows `tagKind` semantics, and a name no kind has matches no video.
-	TagKindName *TagKindNameFilter `form:"tagKindName,omitempty" json:"tagKindName,omitempty"`
-
-	// PersonName Canonical person name; follows `person` semantics for every person with that name, and `personRole` applies to it as to `person`. A name no person has matches no video.
-	PersonName *PersonNameFilter `form:"personName,omitempty" json:"personName,omitempty"`
-
-	// OrganizationName Canonical organization name; follows `organization` semantics for every organization with that name, and on `listVideos`, the only list that takes `organizationRole`, the role applies to it as to `organization`. A name no organization has matches no video.
-	OrganizationName *OrganizationNameFilter `form:"organizationName,omitempty" json:"organizationName,omitempty"`
 
 	// Kind Restrict to videos with a file (`file`) or virtual videos (`virtual`); `all` lists both.
 	Kind *ListVideosParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
@@ -7401,30 +6763,6 @@ type OrganizeReorderJSONRequestBody = OrganizeReorder
 
 // OrganizeUndoJSONRequestBody defines body for OrganizeUndo for application/json ContentType.
 type OrganizeUndoJSONRequestBody = OrganizeUndo
-
-// UpdatePeerAddressJSONRequestBody defines body for UpdatePeerAddress for application/json ContentType.
-type UpdatePeerAddressJSONRequestBody = UpdatePeerAddressRequest
-
-// ConfirmPeerCertificateJSONRequestBody defines body for ConfirmPeerCertificate for application/json ContentType.
-type ConfirmPeerCertificateJSONRequestBody = PeerCertificateRequest
-
-// SetPeerLinkMediaFolderEnabledJSONRequestBody defines body for SetPeerLinkMediaFolderEnabled for application/json ContentType.
-type SetPeerLinkMediaFolderEnabledJSONRequestBody = SetMediaFolderEnabledRequest
-
-// PairPeerJSONRequestBody defines body for PairPeer for application/json ContentType.
-type PairPeerJSONRequestBody = PairPeerRequest
-
-// AcceptPairingJSONRequestBody defines body for AcceptPairing for application/json ContentType.
-type AcceptPairingJSONRequestBody = PairingRequest
-
-// RankPeerRelatedJSONRequestBody defines body for RankPeerRelated for application/json ContentType.
-type RankPeerRelatedJSONRequestBody = PeerRelatedRequest
-
-// CountPeerRuleMatchesJSONRequestBody defines body for CountPeerRuleMatches for application/json ContentType.
-type CountPeerRuleMatchesJSONRequestBody = PeerRuleCountsRequest
-
-// ApplyPeerVocabularyJSONRequestBody defines body for ApplyPeerVocabulary for application/json ContentType.
-type ApplyPeerVocabularyJSONRequestBody = PeerVocabularyRequest
 
 // CreatePersonJSONRequestBody defines body for CreatePerson for application/json ContentType.
 type CreatePersonJSONRequestBody = CreditInput
@@ -7755,57 +7093,6 @@ type ServerInterface interface {
 	// OrganizeUndo Undo a drag operation
 	// (POST /api/organize/undo)
 	OrganizeUndo(w http.ResponseWriter, r *http.Request)
-	// GetPeer Return the pairing state
-	// (GET /api/peer)
-	GetPeer(w http.ResponseWriter, r *http.Request)
-	// IssuePairingCode Issue this node's pairing code
-	// (POST /api/peer/code)
-	IssuePairingCode(w http.ResponseWriter, r *http.Request)
-	// RevokePeerGrant Withdraw the reading VVMDM's access
-	// (DELETE /api/peer/grant)
-	RevokePeerGrant(w http.ResponseWriter, r *http.Request)
-	// PeerHandshake Return this node's identity to the reading node
-	// (GET /api/peer/handshake)
-	PeerHandshake(w http.ResponseWriter, r *http.Request)
-	// UnpairPeer Stop reading one VVMDM
-	// (DELETE /api/peer/links/{nodeId})
-	UnpairPeer(w http.ResponseWriter, r *http.Request, nodeId PeerLinkNodeId)
-	// UpdatePeerAddress Change a read node's address
-	// (PUT /api/peer/links/{nodeId}/address)
-	UpdatePeerAddress(w http.ResponseWriter, r *http.Request, nodeId PeerLinkNodeId)
-	// ConfirmPeerCertificate Trust a read node's changed certificate
-	// (POST /api/peer/links/{nodeId}/certificate)
-	ConfirmPeerCertificate(w http.ResponseWriter, r *http.Request, nodeId PeerLinkNodeId)
-	// ListPeerLinkMediaFolders List a read node's media folders with this node's switches
-	// (GET /api/peer/links/{nodeId}/media-folders)
-	ListPeerLinkMediaFolders(w http.ResponseWriter, r *http.Request, nodeId PeerLinkNodeId)
-	// SetPeerLinkMediaFolderEnabled Switch a read node's media folder on or off on this node
-	// (PUT /api/peer/links/{nodeId}/media-folders/{folderId}/enabled)
-	SetPeerLinkMediaFolderEnabled(w http.ResponseWriter, r *http.Request, nodeId PeerLinkNodeId, folderId PeerLinkFolderId)
-	// ListPeerMediaFolders List this node's media folders to the reading node
-	// (GET /api/peer/media-folders)
-	ListPeerMediaFolders(w http.ResponseWriter, r *http.Request)
-	// PairPeer Read the node whose code the owner typed
-	// (POST /api/peer/pair)
-	PairPeer(w http.ResponseWriter, r *http.Request)
-	// AcceptPairing Grant the sender read access to this node
-	// (POST /api/peer/pairings)
-	AcceptPairing(w http.ResponseWriter, r *http.Request)
-	// ForgetPeer Delete the grant of a reading node that unpaired
-	// (DELETE /api/peer/pairings/{nodeId})
-	ForgetPeer(w http.ResponseWriter, r *http.Request, nodeId string)
-	// RankPeerRelated Score this node's videos against a video of the other node
-	// (POST /api/peer/related)
-	RankPeerRelated(w http.ResponseWriter, r *http.Request)
-	// CountPeerRuleMatches Count this node's videos matching smart-folder rules given by name
-	// (POST /api/peer/rule-counts)
-	CountPeerRuleMatches(w http.ResponseWriter, r *http.Request)
-	// GetPeerRelatedClues Return the related-video clues of one video
-	// (GET /api/peer/videos/{id}/clues)
-	GetPeerRelatedClues(w http.ResponseWriter, r *http.Request, id VideoId)
-	// ApplyPeerVocabulary Rename, merge or delete a tag, person or organization, promote a tag's synonym, or unname a person, by name
-	// (POST /api/peer/vocabulary)
-	ApplyPeerVocabulary(w http.ResponseWriter, r *http.Request)
 	// ListPeople List people
 	// (GET /api/people)
 	ListPeople(w http.ResponseWriter, r *http.Request, params ListPeopleParams)
@@ -8904,58 +8191,6 @@ func (siw *ServerInterfaceWrapper) ListFolderVideos(w http.ResponseWriter, r *ht
 		return
 	}
 
-	// ------------- Optional query parameter "tagName" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "tagName", r.URL.Query(), &params.TagName, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tagName"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tagName", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "tagKindName" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "tagKindName", r.URL.Query(), &params.TagKindName, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tagKindName"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tagKindName", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "personName" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "personName", r.URL.Query(), &params.PersonName, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "personName"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "personName", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "organizationName" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "organizationName", r.URL.Query(), &params.OrganizationName, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "organizationName"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationName", Err: err})
-		}
-		return
-	}
-
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListFolderVideos(w, r, rootId, params)
 	}))
@@ -8975,19 +8210,6 @@ func (siw *ServerInterfaceWrapper) ListGroups(w http.ResponseWriter, r *http.Req
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListGroupsParams
-
-	// ------------- Optional query parameter "node" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "node", r.URL.Query(), &params.Node, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "node"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "node", Err: err})
-		}
-		return
-	}
 
 	// ------------- Optional query parameter "q" -------------
 
@@ -9651,58 +8873,6 @@ func (siw *ServerInterfaceWrapper) ListLibrary(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	// ------------- Optional query parameter "tagName" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "tagName", r.URL.Query(), &params.TagName, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tagName"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tagName", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "tagKindName" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "tagKindName", r.URL.Query(), &params.TagKindName, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tagKindName"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tagKindName", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "personName" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "personName", r.URL.Query(), &params.PersonName, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "personName"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "personName", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "organizationName" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "organizationName", r.URL.Query(), &params.OrganizationName, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "organizationName"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationName", Err: err})
-		}
-		return
-	}
-
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListLibrary(w, r, params)
 	}))
@@ -10316,337 +9486,6 @@ func (siw *ServerInterfaceWrapper) OrganizeUndo(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.OrganizeUndo(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// GetPeer operation middleware
-func (siw *ServerInterfaceWrapper) GetPeer(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetPeer(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// IssuePairingCode operation middleware
-func (siw *ServerInterfaceWrapper) IssuePairingCode(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.IssuePairingCode(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// RevokePeerGrant operation middleware
-func (siw *ServerInterfaceWrapper) RevokePeerGrant(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.RevokePeerGrant(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// PeerHandshake operation middleware
-func (siw *ServerInterfaceWrapper) PeerHandshake(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.PeerHandshake(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// UnpairPeer operation middleware
-func (siw *ServerInterfaceWrapper) UnpairPeer(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "nodeId" -------------
-	var nodeId PeerLinkNodeId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "nodeId", r.PathValue("nodeId"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "nodeId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.UnpairPeer(w, r, nodeId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// UpdatePeerAddress operation middleware
-func (siw *ServerInterfaceWrapper) UpdatePeerAddress(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "nodeId" -------------
-	var nodeId PeerLinkNodeId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "nodeId", r.PathValue("nodeId"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "nodeId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.UpdatePeerAddress(w, r, nodeId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ConfirmPeerCertificate operation middleware
-func (siw *ServerInterfaceWrapper) ConfirmPeerCertificate(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "nodeId" -------------
-	var nodeId PeerLinkNodeId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "nodeId", r.PathValue("nodeId"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "nodeId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ConfirmPeerCertificate(w, r, nodeId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ListPeerLinkMediaFolders operation middleware
-func (siw *ServerInterfaceWrapper) ListPeerLinkMediaFolders(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "nodeId" -------------
-	var nodeId PeerLinkNodeId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "nodeId", r.PathValue("nodeId"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "nodeId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListPeerLinkMediaFolders(w, r, nodeId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// SetPeerLinkMediaFolderEnabled operation middleware
-func (siw *ServerInterfaceWrapper) SetPeerLinkMediaFolderEnabled(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "nodeId" -------------
-	var nodeId PeerLinkNodeId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "nodeId", r.PathValue("nodeId"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "nodeId", Err: err})
-		return
-	}
-
-	// ------------- Path parameter "folderId" -------------
-	var folderId PeerLinkFolderId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "folderId", r.PathValue("folderId"), &folderId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "folderId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.SetPeerLinkMediaFolderEnabled(w, r, nodeId, folderId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ListPeerMediaFolders operation middleware
-func (siw *ServerInterfaceWrapper) ListPeerMediaFolders(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListPeerMediaFolders(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// PairPeer operation middleware
-func (siw *ServerInterfaceWrapper) PairPeer(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.PairPeer(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// AcceptPairing operation middleware
-func (siw *ServerInterfaceWrapper) AcceptPairing(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.AcceptPairing(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ForgetPeer operation middleware
-func (siw *ServerInterfaceWrapper) ForgetPeer(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "nodeId" -------------
-	var nodeId string
-
-	err = runtime.BindStyledParameterWithOptions("simple", "nodeId", r.PathValue("nodeId"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "nodeId", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ForgetPeer(w, r, nodeId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// RankPeerRelated operation middleware
-func (siw *ServerInterfaceWrapper) RankPeerRelated(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.RankPeerRelated(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// CountPeerRuleMatches operation middleware
-func (siw *ServerInterfaceWrapper) CountPeerRuleMatches(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.CountPeerRuleMatches(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// GetPeerRelatedClues operation middleware
-func (siw *ServerInterfaceWrapper) GetPeerRelatedClues(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "id" -------------
-	var id VideoId
-
-	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetPeerRelatedClues(w, r, id)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ApplyPeerVocabulary operation middleware
-func (siw *ServerInterfaceWrapper) ApplyPeerVocabulary(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ApplyPeerVocabulary(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -12766,58 +11605,6 @@ func (siw *ServerInterfaceWrapper) ListVideos(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	// ------------- Optional query parameter "tagName" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "tagName", r.URL.Query(), &params.TagName, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tagName"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tagName", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "tagKindName" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "tagKindName", r.URL.Query(), &params.TagKindName, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tagKindName"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tagKindName", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "personName" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "personName", r.URL.Query(), &params.PersonName, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "personName"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "personName", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "organizationName" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "organizationName", r.URL.Query(), &params.OrganizationName, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "organizationName"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationName", Err: err})
-		}
-		return
-	}
-
 	// ------------- Optional query parameter "kind" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -14373,23 +13160,6 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/webhooks", wrapper.CreateWebhook)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/webhooks/{id}", wrapper.DeleteWebhook)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/webhooks/{id}", wrapper.UpdateWebhook)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/peer", wrapper.GetPeer)
-	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/peer/links/{nodeId}", wrapper.UnpairPeer)
-	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/peer/grant", wrapper.RevokePeerGrant)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/peer/code", wrapper.IssuePairingCode)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/peer/pair", wrapper.PairPeer)
-	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/peer/links/{nodeId}/address", wrapper.UpdatePeerAddress)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/peer/links/{nodeId}/certificate", wrapper.ConfirmPeerCertificate)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/peer/links/{nodeId}/media-folders", wrapper.ListPeerLinkMediaFolders)
-	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/peer/links/{nodeId}/media-folders/{folderId}/enabled", wrapper.SetPeerLinkMediaFolderEnabled)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/peer/media-folders", wrapper.ListPeerMediaFolders)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/peer/pairings", wrapper.AcceptPairing)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/peer/handshake", wrapper.PeerHandshake)
-	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/peer/pairings/{nodeId}", wrapper.ForgetPeer)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/peer/related", wrapper.RankPeerRelated)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/peer/vocabulary", wrapper.ApplyPeerVocabulary)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/peer/videos/{id}/clues", wrapper.GetPeerRelatedClues)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/peer/rule-counts", wrapper.CountPeerRuleMatches)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/tags", wrapper.ListTags)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/tags", wrapper.CreateTag)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/tags/{id}", wrapper.DeleteTag)

@@ -599,9 +599,8 @@ work says `Waiting for resume` instead, with the same icon, colour and
 position: an Activity entry's status icon name and result, a pipeline's
 `Waiting · …` line and a waiting stage row; a waiting pair's automatic
 judgement on `Duplicates`; and a waiting stage under `Getting ready to play`
-for a video on this node, since the status does not cover a paired node's work.
-The screens read one flag from the provider (`useBackgroundPaused`), so a guest,
-who has no status, keeps the plain texts.
+for a video. The screens read one flag from the provider
+(`useBackgroundPaused`), so a guest, who has no status, keeps the plain texts.
 
 ### Cards
 
@@ -880,16 +879,15 @@ hash intact.
 The owner's `Smart folders` entry, after `Folders` and before `History`, opens
 `/smart-folders` and stays lit on the folder pages below it. The 56px rail
 square shows the short label `Smart` and keeps `Smart folders` as the link's
-accessible name; the drawer row shows the full label. The page lists
-the root smart folders in the name order of `GET /api/smart-folders` as the
-home's list-view rows without the check and group cells, with `New smart
-folder` opening the folder dialog with an empty rule. It reads the list again
-after a creation, on every `smartFolder` and `peerItems` event and on
-reconnection. A created root folder gets the focus on its new row; a folder
-created with a parent has no row there, so the page opens that folder's page
-with `/smart-folders` as its return target. `/smart-folders` is an owner-only
-path of the auth gate; the folder pages below it check their own folder for a
-guest.
+accessible name; the drawer row shows the full label. The page lists the root
+smart folders in the name order of `GET /api/smart-folders` as the home's
+list-view rows without the check and group cells, with `New smart folder`
+opening the folder dialog with an empty rule. It reads the list again after a
+creation, on every `smartFolder` event and on reconnection. A created root
+folder gets the focus on its new row; a folder created with a parent has no row
+there, so the page opens that folder's page with `/smart-folders` as its return
+target. `/smart-folders` is an owner-only path of the auth gate; the folder
+pages below it check their own folder for a guest.
 
 While the owner's onboarding step is not `done`, every route replaces itself
 with `/welcome`, the onboarding page outside the shell, and the owner's

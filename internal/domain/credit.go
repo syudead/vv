@@ -221,18 +221,6 @@ func respellDisplayName(names []CreditName, name string) []CreditName {
 	return out
 }
 
-// NormalizeCreditName normalizes one display name, which may not be blank, reporting errors at name.
-func NormalizeCreditName(name string) (string, error) {
-	normalized, err := normalizeWorkInfoText("name", name, CreditNameMaxLength, false)
-	if err != nil {
-		return "", err
-	}
-	if normalized == "" {
-		return "", invalidWorkInfo("name", WorkInfoEmpty, 0)
-	}
-	return normalized, nil
-}
-
 func normalizeCredit(kind CreditKind, input CreditInput, countNames bool) (CreditInput, error) {
 	names, err := normalizeCreditNames(kind, input.Names, countNames)
 	if err != nil {

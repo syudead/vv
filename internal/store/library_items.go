@@ -21,9 +21,6 @@ func matchConditions(spec listSpec) ([]string, []any) {
 		conditions = append(conditions, `videos.id in (select value from json_each(?))`)
 		args = append(args, spec.withinVideos)
 	}
-	if spec.matchNothing {
-		conditions = append(conditions, `0`)
-	}
 	userKey := spec.videoUserKey()
 	for _, level := range spec.levels() {
 		tags, tagArgs := tagConditions(level, userKey)
@@ -98,33 +95,21 @@ func workInfoConditions(spec listSpec, userKey string) ([]string, []any) {
 	var conditions []string
 	var args []any
 	// Unidentified content has no user data.
-	credit := func(table, alias, match string, value any, role string) {
+	credit := func(table, alias, column string, id int64, role string) {
 		extra := ""
-		args = append(args, value)
+		args = append(args, id)
 		if role != "" {
 			extra = ` and ` + alias + `.role = ?`
 			args = append(args, role)
 		}
 		conditions = append(conditions, `(videos.content_key <> '' and exists (select 1 from `+table+` `+alias+
-			` where `+alias+`.content_key = `+userKey+` and `+match+extra+`))`)
-	}
-	person := func(match string, value any) {
-		credit("video_work_people", "vp", match, value, string(spec.personRole))
-	}
-	organization := func(match string, value any) {
-		credit("video_work_organizations", "vo", match, value, string(spec.organizationRole))
+			` where `+alias+`.content_key = `+userKey+` and `+alias+`.`+column+` = ?`+extra+`))`)
 	}
 	if spec.personID != 0 {
-		person(`vp.person_id = ?`, spec.personID)
-	}
-	if spec.personName != "" {
-		person(creditNameCondition("vp.person_id", "people_names", "person_id"), spec.personName)
+		credit("video_work_people", "vp", "person_id", spec.personID, string(spec.personRole))
 	}
 	if spec.organizationID != 0 {
-		organization(`vo.organization_id = ?`, spec.organizationID)
-	}
-	if spec.organizationName != "" {
-		organization(creditNameCondition("vo.organization_id", "organization_names", "organization_id"), spec.organizationName)
+		credit("video_work_organizations", "vo", "organization_id", spec.organizationID, string(spec.organizationRole))
 	}
 	return conditions, args
 }
@@ -137,11 +122,9 @@ func tagConditions(spec listSpec, userKey string) ([]string, []any) {
 		conditions = append(conditions, videoHasTagCondition("videos", userKey))
 		args = append(args, tagID, tagID)
 	}
-	for _, kindID := range []int64{spec.tagKindID, spec.tagKindNameID} {
-		if kindID != 0 {
-			conditions = append(conditions, videoHasTagOfKindCondition("videos", userKey))
-			args = append(args, kindID, kindID)
-		}
+	if spec.tagKindID != 0 {
+		conditions = append(conditions, videoHasTagOfKindCondition("videos", userKey))
+		args = append(args, spec.tagKindID, spec.tagKindID)
 	}
 	return conditions, args
 }
@@ -263,7 +246,7 @@ func (s *LibraryStore) ListLibrary(ctx context.Context, audience domain.Audience
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	filters, err := resolveListFilters(ctx, tx, q)
+	tagIDs, missingTagIDs, err := existingTagIDs(ctx, tx, q.TagIDs)
 	if err != nil {
 		return domain.LibraryPage{}, err
 	}
@@ -271,11 +254,8 @@ func (s *LibraryStore) ListLibrary(ctx context.Context, audience domain.Audience
 	if err != nil {
 		return domain.LibraryPage{}, err
 	}
-	spec := filters.narrow(libraryListSpec(audience, q, filters.tagIDs))
-	// Stored group values follow this node's switches; a peer's explicit scope usually lists the same folders, and
-	// computing every group for it instead made each merged page several times slower.
-	_, explicit := audience.ExcludedFolders()
-	spec.storedCollections = audience.ListsAsSwitches(roots)
+	spec := libraryListSpec(audience, q, tagIDs)
+	spec.storedCollections = true
 	page, err := listLibraryPageTx(ctx, tx, spec)
 	if err != nil {
 		return domain.LibraryPage{}, err
@@ -283,11 +263,9 @@ func (s *LibraryStore) ListLibrary(ctx context.Context, audience domain.Audience
 	if err := tx.Commit(); err != nil {
 		return domain.LibraryPage{}, fmt.Errorf("cannot finish reading the list: %w", err)
 	}
-	page.MissingTagIDs = filters.missingTagIDs
+	page.MissingTagIDs = missingTagIDs
 	page.Roots = roots
-	if !explicit {
-		page.EmptyReason = domain.LibraryEmptyReason(len(page.Items), roots)
-	}
+	page.EmptyReason = domain.LibraryEmptyReason(len(page.Items), roots)
 	return page, nil
 }
 
@@ -367,13 +345,6 @@ func listLibraryPageTx(ctx context.Context, tx *sql.Tx, spec listSpec) (domain.L
 	page := domain.LibraryPage{Total: total, Limit: limit}
 	page.Items, page.NextCursor, err = libraryPageItems(ctx, tx, spec, order, keys, values, limit)
 	if err != nil {
-		return domain.LibraryPage{}, err
-	}
-	ids := make([]int64, len(page.Items))
-	for i := range ids {
-		ids[i] = keys[i].id
-	}
-	if page.ItemCursors, err = order.itemCursors(spec, values, ids); err != nil {
 		return domain.LibraryPage{}, err
 	}
 	return page, nil

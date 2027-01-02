@@ -94,15 +94,10 @@ const (
 	MergeSameOrganization        ErrorReason = "merge_same_organization"
 	MergeSamePerson              ErrorReason = "merge_same_person"
 	MergeSameTag                 ErrorReason = "merge_same_tag"
-	MixedNodes                   ErrorReason = "mixed_nodes"
 	NoScan                       ErrorReason = "no_scan"
 	OrganizationNotFound         ErrorReason = "organization_not_found"
 	OrganizationParentCycle      ErrorReason = "organization_parent_cycle"
-	PeerNotFound                 ErrorReason = "peer_not_found"
-	PeerUnreachable              ErrorReason = "peer_unreachable"
-	PeerUnsupported              ErrorReason = "peer_unsupported"
 	PersonNotFound               ErrorReason = "person_not_found"
-	ProvisionalPersonRemote      ErrorReason = "provisional_person_remote"
 	TagKindNameTaken             ErrorReason = "tag_kind_name_taken"
 	TagKindNotFound              ErrorReason = "tag_kind_not_found"
 	TagMergeRequired             ErrorReason = "tag_merge_required"
@@ -154,23 +149,13 @@ func (e ErrorReason) Valid() bool {
 		return true
 	case MergeSameTag:
 		return true
-	case MixedNodes:
-		return true
 	case NoScan:
 		return true
 	case OrganizationNotFound:
 		return true
 	case OrganizationParentCycle:
 		return true
-	case PeerNotFound:
-		return true
-	case PeerUnreachable:
-		return true
-	case PeerUnsupported:
-		return true
 	case PersonNotFound:
-		return true
-	case ProvisionalPersonRemote:
 		return true
 	case TagKindNameTaken:
 		return true
@@ -571,7 +556,7 @@ type Error struct {
 	// Code Machine-readable error code.
 	Code ErrorCode `json:"code"`
 
-	// Field Property path using JSON names and array indices, such as people[0].person.id, names[2].language, externalIds[1] or parentId. For bulk work-info updates, relative to the item workInfo; present only for work_info_*, person_not_found, organization_not_found, provisional_person_remote or external_id_taken.
+	// Field Property path using JSON names and array indices, such as people[0].person.id, names[2].language, externalIds[1] or parentId. For bulk work-info updates, relative to the item workInfo; present only for work_info_*, person_not_found, organization_not_found or external_id_taken.
 	Field *string `json:"field,omitempty"`
 
 	// Index Zero-based position in tags for tag-name errors, items for display-name/thumbnail/work-info operations, or videos otherwise.
@@ -788,19 +773,6 @@ type OrganizationProfilePatch struct {
 
 	// Location 1-200 code points.
 	Location *string `json:"location,omitempty"`
-}
-
-// Peer A VVMDM this one reads.
-type Peer struct {
-	// Connected Whether it answers now; its videos cannot be read or changed while false.
-	Connected bool   `json:"connected"`
-	Id        int64  `json:"id"`
-	Name      string `json:"name"`
-}
-
-// PeerList defines model for PeerList.
-type PeerList struct {
-	Items []Peer `json:"items"`
 }
 
 // Person One person.
@@ -1148,7 +1120,7 @@ type VideoDisplayNameChange struct {
 	// DisplayName Display name; null or whitespace-only clears it. No control characters; at most 200 code points after normalization.
 	DisplayName *string `json:"displayName"`
 
-	// Video Exactly one of id, contentKey or path. Paths match current locations under registered folders byte-for-byte without normalization. An id of a read VVMDM's video changes the video there; contentKey and path always name this VVMDM's own. One request names the videos of one VVMDM only; otherwise mixed_nodes.
+	// Video Exactly one of id, contentKey or path. Paths match current locations under registered folders byte-for-byte without normalization.
 	Video VideoRef `json:"video"`
 }
 
@@ -1185,7 +1157,7 @@ type VideoImageRequest struct {
 	// Image The image file in standard Base64.
 	Image string `json:"image"`
 
-	// Video Exactly one of id, contentKey or path. Paths match current locations under registered folders byte-for-byte without normalization. An id of a read VVMDM's video changes the video there; contentKey and path always name this VVMDM's own. One request names the videos of one VVMDM only; otherwise mixed_nodes.
+	// Video Exactly one of id, contentKey or path. Paths match current locations under registered folders byte-for-byte without normalization.
 	Video VideoRef `json:"video"`
 }
 
@@ -1197,7 +1169,7 @@ type VideoImageResponse struct {
 	Video VideoTagsVideo `json:"video"`
 }
 
-// VideoRef Exactly one of id, contentKey or path. Paths match current locations under registered folders byte-for-byte without normalization. An id of a read VVMDM's video changes the video there; contentKey and path always name this VVMDM's own. One request names the videos of one VVMDM only; otherwise mixed_nodes.
+// VideoRef Exactly one of id, contentKey or path. Paths match current locations under registered folders byte-for-byte without normalization.
 type VideoRef struct {
 	ContentKey *string `json:"contentKey,omitempty"`
 	Id         *int64  `json:"id,omitempty"`
@@ -1249,7 +1221,7 @@ type VideoThumbnailChange struct {
 	// PositionMs Thumbnail position in milliseconds, nonnegative and below duration; null restores the automatic position.
 	PositionMs *int64 `json:"positionMs"`
 
-	// Video Exactly one of id, contentKey or path. Paths match current locations under registered folders byte-for-byte without normalization. An id of a read VVMDM's video changes the video there; contentKey and path always name this VVMDM's own. One request names the videos of one VVMDM only; otherwise mixed_nodes.
+	// Video Exactly one of id, contentKey or path. Paths match current locations under registered folders byte-for-byte without normalization.
 	Video VideoRef `json:"video"`
 }
 
@@ -1274,7 +1246,7 @@ type VideoThumbnailsResponse struct {
 
 // VideoWorkInfoChange defines model for VideoWorkInfoChange.
 type VideoWorkInfoChange struct {
-	// Video Exactly one of id, contentKey or path. Paths match current locations under registered folders byte-for-byte without normalization. An id of a read VVMDM's video changes the video there; contentKey and path always name this VVMDM's own. One request names the videos of one VVMDM only; otherwise mixed_nodes.
+	// Video Exactly one of id, contentKey or path. Paths match current locations under registered folders byte-for-byte without normalization.
 	Video VideoRef `json:"video"`
 
 	// WorkInfo Work information update with the UI WorkInfoInput properties and validation rules: each property present replaces that property, null or an empty value clears it, and a list replaces the whole list. Omitted properties stay.
@@ -1412,9 +1384,6 @@ type CreditQuery = string
 // CreditSource defines model for CreditSource.
 type CreditSource = string
 
-// PeerId defines model for PeerId.
-type PeerId = int64
-
 // CreditDeleteInvalid Same error shape as the UI API, with the additional index field.
 type CreditDeleteInvalid = Error
 
@@ -1441,12 +1410,6 @@ type ImageRefused = Error
 
 // Internal Same error shape as the UI API, with the additional index field.
 type Internal = Error
-
-// PeerMissing Same error shape as the UI API, with the additional index field.
-type PeerMissing = Error
-
-// PeerUnavailable Same error shape as the UI API, with the additional index field.
-type PeerUnavailable = Error
 
 // ReframeInvalid Same error shape as the UI API, with the additional index field.
 type ReframeInvalid = Error
@@ -1553,10 +1516,7 @@ type ListRejectedTagNamesParams struct {
 
 // ListVideosParams defines parameters for ListVideos.
 type ListVideosParams struct {
-	// Peer `id` of a read VVMDM from GET /peers; omit for this VVMDM's own videos.
-	Peer *PeerId `form:"peer,omitempty" json:"peer,omitempty"`
-
-	// Cursor Opaque `nextCursor` from the previous response, with the same `peer`; omit to start at the beginning.
+	// Cursor Opaque `nextCursor` from the previous response; omit to start at the beginning.
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 
 	// Limit Page size; out-of-range values return `400 invalid_request`.
@@ -1565,8 +1525,6 @@ type ListVideosParams struct {
 
 // LookupVideoParams defines parameters for LookupVideo.
 type LookupVideoParams struct {
-	// Peer `id` of a read VVMDM from GET /peers; omit for this VVMDM's own videos.
-	Peer       *PeerId `form:"peer,omitempty" json:"peer,omitempty"`
 	Id         *int64  `form:"id,omitempty" json:"id,omitempty"`
 	ContentKey *string `form:"contentKey,omitempty" json:"contentKey,omitempty"`
 
@@ -1666,9 +1624,6 @@ type ServerInterface interface {
 	// UpdateOrganization Update an organization
 	// (POST /organizations/update)
 	UpdateOrganization(w http.ResponseWriter, r *http.Request)
-	// ListPeers List the VVMDMs this one reads
-	// (GET /peers)
-	ListPeers(w http.ResponseWriter, r *http.Request)
 	// ListPeople List people or look up one by external ID
 	// (GET /people)
 	ListPeople(w http.ResponseWriter, r *http.Request, params ListPeopleParams)
@@ -1956,20 +1911,6 @@ func (siw *ServerInterfaceWrapper) UpdateOrganization(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateOrganization(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ListPeers operation middleware
-func (siw *ServerInterfaceWrapper) ListPeers(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListPeers(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2603,19 +2544,6 @@ func (siw *ServerInterfaceWrapper) ListVideos(w http.ResponseWriter, r *http.Req
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListVideosParams
 
-	// ------------- Optional query parameter "peer" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "peer", r.URL.Query(), &params.Peer, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "peer"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "peer", Err: err})
-		}
-		return
-	}
-
 	// ------------- Optional query parameter "cursor" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -2661,19 +2589,6 @@ func (siw *ServerInterfaceWrapper) LookupVideo(w http.ResponseWriter, r *http.Re
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params LookupVideoParams
-
-	// ------------- Optional query parameter "peer" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "peer", r.URL.Query(), &params.Peer, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "peer"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "peer", Err: err})
-		}
-		return
-	}
 
 	// ------------- Optional query parameter "id" -------------
 
@@ -2847,7 +2762,6 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/videos", wrapper.ListVideos)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/videos/lookup", wrapper.LookupVideo)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/peers", wrapper.ListPeers)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/video-tags", wrapper.UpdateVideoTags)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/video-display-names", wrapper.UpdateVideoDisplayNames)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/video-thumbnails", wrapper.UpdateVideoThumbnails)

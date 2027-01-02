@@ -1002,18 +1002,15 @@ func TestSessionLedgerRevokeBeforeServeRefusesRequest(t *testing.T) {
 	}
 }
 
-// A logout cookie value is attacker-chosen, so it must not reach peer or API-token requests by naming their key.
+// A logout cookie value is attacker-chosen, so it must not reach API-token requests by naming their key.
 func TestSessionLedgerRevokeSessionReachesOnlySessionRequests(t *testing.T) {
 	ledger := newSessionLedger(time.Hour, slog.Default())
-	_, peer, releasePeer := ledger.openWith(context.Background(), httptest.NewRecorder(), peerLedgerKey, nil)
-	defer releasePeer()
-	_, token, releaseToken := ledger.openWith(context.Background(), httptest.NewRecorder(), apiTokenLedgerKey(1), nil)
-	defer releaseToken()
+	_, token, release := ledger.openWith(context.Background(), httptest.NewRecorder(), apiTokenLedgerKey(1), nil)
+	defer release()
 
-	ledger.revokeSession(peerLedgerKey)
 	ledger.revokeSession(apiTokenLedgerKey(1))
-	if peer.revoked() || token.revoked() {
-		t.Fatalf("Cookie の値で別の資格の要求が打ち切られた: peer = %v, api token = %v", peer.revoked(), token.revoked())
+	if token.revoked() {
+		t.Fatal("Cookie の値で API トークンの要求が打ち切られた")
 	}
 }
 

@@ -37,7 +37,7 @@ func (s *server) ListRootFolders(w http.ResponseWriter, r *http.Request) {
 	folders := make([]gen.RootFolder, 0, len(roots))
 	for _, root := range roots {
 		// A switched-off root leaves the page instead of staying as an empty card.
-		if !audience.ListsFolder(root) {
+		if !root.Enabled {
 			continue
 		}
 		folder, visible, err := s.rootFolder(r.Context(), audience, root)
@@ -50,9 +50,6 @@ func (s *server) ListRootFolders(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	sortRootFolders(folders)
-	if s.readsPeer(r.Context()) {
-		folders = s.withPeerRoots(r, folders)
-	}
 	w.Header().Set("Cache-Control", cacheNoStore)
 	writeJSON(w, http.StatusOK, gen.RootFolderListing{Folders: folders}, s.logger)
 }
@@ -83,15 +80,11 @@ func (s *server) rootFolder(ctx context.Context, audience domain.Audience, root 
 
 func sortRootFolders(folders []gen.RootFolder) {
 	slices.SortStableFunc(folders, func(a, b gen.RootFolder) int {
-		return domain.CompareFolders(a.Name, valueOrEmpty(a.RootPath), b.Name, valueOrEmpty(b.RootPath))
+		return domain.CompareFolders(a.Name, valueOrZero(a.RootPath), b.Name, valueOrZero(b.RootPath))
 	})
 }
 
 func (s *server) GetFolder(w http.ResponseWriter, r *http.Request, rootID gen.FolderRootId, params gen.GetFolderParams) {
-	if domain.IsRemoteID(rootID) {
-		s.forwardRemoteFolder(w, r, rootID, "", r.URL.Query(), rewriteAs(rewriteRemoteFolderListing))
-		return
-	}
 	root, rel, ok := s.resolveFolderRoot(w, r, rootID, params.Path)
 	if !ok {
 		return
@@ -130,10 +123,6 @@ func (s *server) GetFolder(w http.ResponseWriter, r *http.Request, rootID gen.Fo
 
 // Folder absence takes precedence over scope/query validation and always yields 404.
 func (s *server) ListFolderVideos(w http.ResponseWriter, r *http.Request, rootID gen.FolderRootId, params gen.ListFolderVideosParams) {
-	if domain.IsRemoteID(rootID) {
-		s.listRemoteFolderVideos(w, r, rootID, params)
-		return
-	}
 	roots, root, rel, ok := s.resolveFolderRootIn(w, r, rootID, params.Path)
 	if !ok {
 		return
@@ -186,8 +175,6 @@ func folderVideoQueryParams(params gen.ListFolderVideosParams) videoQueryParams 
 		query: params.Query, sort: params.Sort, seed: params.Seed, cursor: params.Cursor,
 		limit: params.Limit, tag: params.Tag, favorite: params.Favorite, person: params.Person,
 		organization: params.Organization, tagKind: params.TagKind, personRole: params.PersonRole,
-		tagName: params.TagName, tagKindName: params.TagKindName, personName: params.PersonName,
-		organizationName: params.OrganizationName,
 	}
 }
 

@@ -182,8 +182,8 @@ says which record it was. The feature follows the subject: `work_info` for a
 video, `credits` for a person or an organization, `tags` for a tag or a tag
 kind. The entries are written by the store role that makes the change
 ([`internal/store/record_activity.go`](../../internal/store/record_activity.go),
-and `recordOwnerVideoActivity` for videos), so a screen, `/api/v1`, `/mcp` and a
-change passed on by a paired node all record it.
+and `recordOwnerVideoActivity` for videos), so a screen, `/api/v1` and `/mcp`
+all record it.
 
 | Kind            | Written when                                                                                                          | `detail`                       |
 | --------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
@@ -206,8 +206,7 @@ merge and deletion of virtual videos write no entry.
 marks the request context (`domain.WithActivitySource`) and the store reads it
 when it writes an `owner` entry, so no store method takes the source as an
 argument and work detached with `context.WithoutCancel` keeps it: the imports
-of a scan the API started carry it too. A change the reading node's external
-API forwards here has the source as well, marked by the peer boundary. A `rule` or `ai` entry never has a
+of a scan the API started carry it too. A `rule` or `ai` entry never has a
 source. Entries written before this column existed have none. The screen adds
 `via API` to the result phrase and to the detail's decider.
 

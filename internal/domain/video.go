@@ -234,7 +234,7 @@ type MediaFolder struct {
 	ID      int64
 	Path    string
 	Version int64
-	// Enabled is the folder's switch; off leaves its videos out of this node's reads, not out of scans.
+	// Enabled is the folder's switch; off leaves its videos out of reads, not out of scans.
 	Enabled   bool
 	CreatedAt time.Time
 	UpdatedAt time.Time

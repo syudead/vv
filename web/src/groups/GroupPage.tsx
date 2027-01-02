@@ -41,7 +41,6 @@ import { ListPage } from "../ui/patterns/list-page";
 import { LoadMoreRow } from "../ui/patterns/load-more-row";
 import { LoadingState } from "../ui/patterns/loading-state";
 import { PageHeader } from "../ui/patterns/page-header";
-import { RemoteCountLine } from "../videoList/RemoteItemMark";
 import { useCollectionCriteria } from "../videoList/useCollectionCriteria";
 import { NoMatches } from "../videoList/states";
 import { Button } from "../ui/shadcn/button";
@@ -411,7 +410,6 @@ function GroupScreen({ id, trail }: { id: number | null; trail: readonly number[
             onTagRemoved={refresh}
             onBundled={afterBulk}
             onCollectionsDeleted={afterBulk}
-            onRetain={selection.retain}
             removeFromGroup={{
               count: removable.length,
               pending: edits.removingSelected,
@@ -590,11 +588,7 @@ function GroupHeader({
             {group.name}
           </span>
         }
-        count={
-          <RemoteCountLine itemId={id}>
-            {t.groups.detail.count(group.videoCount, formatDuration(group.durationMs))}
-          </RemoteCountLine>
-        }
+        count={t.groups.detail.count(group.videoCount, formatDuration(group.durationMs))}
         description={group.folder !== undefined && <FolderLine folder={group.folder} />}
         actions={
           <>

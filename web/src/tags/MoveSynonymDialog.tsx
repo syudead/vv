@@ -11,10 +11,7 @@ import type { TagRecord } from "./useTagRecord";
 
 const text = t.tags.page.moveDialog;
 
-/**
- * Moves one synonym to a tag this node holds: a move names its target by id, and a tag only the paired
- * VVMDM holds answers 404.
- */
+/** Moves one synonym to another tag. */
 export function MoveSynonymDialog({
   tag,
   name,
@@ -28,7 +25,7 @@ export function MoveSynonymDialog({
 }) {
   const toast = useToast();
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const choice = useTagTarget(tag.id, true);
+  const choice = useTagTarget(tag.id);
   const { target } = choice;
   const { busy, run, setTag } = record;
   const pending = busy === "move";

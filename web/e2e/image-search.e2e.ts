@@ -10,7 +10,7 @@ import {
   type TestInfo,
 } from "@playwright/test";
 
-import { mainNode } from "./nodes";
+import { dataDir } from "./server";
 
 // The image search on the real stack: generated footage, the real index job, hashing, ffmpeg and a browser drop
 // on the library search field, which opens the search's own screen at /image-search. Every query is a moment between keyframes that the current matching finds; a
@@ -203,9 +203,9 @@ async function dropTaken(target: Locator, file: Query): Promise<boolean> {
   );
 }
 
-/** What the search uploads area in the main node's data directory holds; a search empties it when it ends. */
+/** What the search uploads area in the data directory holds; a search empties it when it ends. */
 function leftUploads(): string[] {
-  const uploads = path.join(mainNode.dataDir, "search-uploads");
+  const uploads = path.join(dataDir, "search-uploads");
   return existsSync(uploads) ? readdirSync(uploads) : [];
 }
 

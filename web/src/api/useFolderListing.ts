@@ -116,13 +116,12 @@ function useFolderData<T>(
 
   const reload = useCallback(() => setGeneration((value) => value + 1), []);
   const refresh = useCallback(() => setQuietGeneration((value) => value + 1), []);
-  // The peer's roots and folders enter or leave when it connects or drops, and a folder's when it is switched.
-  // A guest listens only where the page's video list already streams, so the guest roots page opens no stream.
+  // A folder's videos enter or leave when it is switched. A guest listens only where the page's video list already streams, so the guest roots page opens no stream.
   const owner = useAudience() === "owner";
   useEffect(() => {
-    if (owner)
-      return subscribeServerEvents({ peerItems: refresh, mediaFolders: refresh });
-    return guestStream ? subscribeServerEvents({ mediaFolders: refresh }) : undefined;
+    return owner || guestStream
+      ? subscribeServerEvents({ mediaFolders: refresh })
+      : undefined;
   }, [owner, guestStream, refresh]);
   const update = useCallback(
     (change: (data: T) => T) =>

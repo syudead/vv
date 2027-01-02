@@ -156,7 +156,7 @@ func (r *reportFake) Read(_ context.Context, audience domain.Audience, work *dom
 func TestBackgroundPauseStatusCarriesTheReport(t *testing.T) {
 	report := &reportFake{}
 	pause := NewBackgroundPause(BackgroundPauseOptions{Report: report, Paused: true, Logger: discardLogger()})
-	audience := domain.AudienceOwner.WithExcludedFolders([]int64{3})
+	audience := domain.AudienceOwner
 
 	status, err := pause.Status(context.Background(), audience)
 	if err != nil {

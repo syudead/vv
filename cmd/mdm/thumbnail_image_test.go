@@ -98,8 +98,7 @@ func newThumbnailImageFixture(t *testing.T) *thumbnailImageFixture {
 		Index: db.Library(), Ingest: db.Ingest(), Files: artifactStore, Logger: logger,
 	})
 	handler := httpapi.NewRouter(httpapi.Options{
-		Vocabulary: newVocabularyChanges(db),
-		Videos:     db.Library(), Playback: db.Playback(), Catalog: catalog, Artifacts: artifactStore,
+		Videos: db.Library(), Playback: db.Playback(), Catalog: catalog, Artifacts: artifactStore,
 		MediaFolders: db.Settings(), Files: mediafs.New(), ThumbnailPicker: ingest, ThumbnailUploads: ingest,
 		Assets: fstest.MapFS{}, Logger: logger, Auth: ownerAuth{},
 	})

@@ -133,10 +133,6 @@ export interface RequestFailedDetails {
   tagName?: string;
   /** Server field path, such as code or dates[0].date. */
   field?: string;
-  /** Base64 SHA-256 of a certificate's SPKI; for certificate_untrusted and fingerprint_changed. */
-  fingerprint?: string;
-  /** The name of the read VVMDM that is not connected or that refused. */
-  peer?: string;
 }
 
 /** Localize known error codes; use the server's English message only for unknown codes. Preserve status and code, or an empty code for non-JSON bodies. */
@@ -147,8 +143,6 @@ export class RequestFailed extends Error {
   readonly limit: number | undefined;
   readonly tagName: string | undefined;
   readonly field: string | undefined;
-  readonly fingerprint: string | undefined;
-  readonly peer: string | undefined;
 
   constructor(
     status: number,
@@ -164,8 +158,6 @@ export class RequestFailed extends Error {
     this.limit = details.limit;
     this.tagName = details.tagName;
     this.field = details.field;
-    this.fingerprint = details.fingerprint;
-    this.peer = details.peer;
   }
 }
 
@@ -241,10 +233,6 @@ export async function readJson<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
-function optionalString(value: unknown): string | undefined {
-  return typeof value === "string" ? value : undefined;
-}
-
 export async function toRequestFailed(response: Response): Promise<RequestFailed> {
   let body: Partial<ApiError> | null = null;
   try {
@@ -264,8 +252,6 @@ export async function toRequestFailed(response: Response): Promise<RequestFailed
       limit: typeof body.limit === "number" ? body.limit : undefined,
       tagName: typeof body.tagName === "string" ? body.tagName : undefined,
       field: typeof body.field === "string" ? body.field : undefined,
-      fingerprint: optionalString(body.fingerprint),
-      peer: optionalString(body.peer),
     },
   );
 }
@@ -1000,7 +986,7 @@ export async function updateMediaFolder(
   return updated;
 }
 
-/** Switch a folder's videos into or out of this node's lists; allowed during a scan. */
+/** Switch a folder's videos into or out of the lists; allowed during a scan. */
 export async function setMediaFolderEnabled(
   id: number,
   enabled: boolean,

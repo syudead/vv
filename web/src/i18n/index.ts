@@ -1,4 +1,4 @@
-export { errorReasonText, errorText, probeErrorText, scanErrorText } from "./errors";
+export { errorText, probeErrorText, scanErrorText } from "./errors";
 export {
   formatDate,
   formatDateTime,

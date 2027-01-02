@@ -84,7 +84,6 @@ screen in `web/src` is built from. Read an item from `web/` with
 | `query-results-page-example` | Block         | Copy to start a query results page                                           |
 | `radio-group`                | Component     | Pick one of a few visible options                                            |
 | `rate-ring`                  | vv component  | A rate of 100 as a ring with its whole percent, at a result row's start      |
-| `remote-mark`                | vv component  | The mark of an item the paired VVMDM holds, naming it in a tooltip           |
 | `record-card`                | vv component  | One named record as a fixed-height card in a `card-grid size="record"`       |
 | `record-editor-page`         | Page skeleton | Organize one record: its names, its properties and the operations on it      |
 | `record-editor-page-example` | Block         | Copy to start a record editor page                                           |

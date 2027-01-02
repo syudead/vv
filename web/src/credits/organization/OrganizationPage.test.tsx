@@ -43,22 +43,11 @@ const server = {
   logoFailure: null as string | null,
   /** Who is gone when the merge answers: the target alone, or both organizations. */
   mergeMissing: null as "target" | "both" | null,
-  /** The video count the list sums for Studio across connected links, or null to leave it out. */
-  linkedCount: null as number | null,
-  /** The id the list shows Studio with. */
-  listedId: 5,
-  /** The id the page is opened by, which the answers may not carry. */
-  routeId: 5,
 };
-
-/** A link's id of its entity `id`, as the server offsets it. */
-function remote(slot: number, id: number): number {
-  return slot * 2 ** 40 + id;
-}
 
 /** Answers the page's writes as the server does; null for a read. */
 function respondToWrite(method: string, url: URL): Response | null {
-  const path = `/api/organizations/${String(server.routeId)}`;
+  const path = "/api/organizations/5";
   if (method === "PUT" && url.pathname === "/api/favorites") {
     return jsonResponse({ videoIds: [], groupIds: [] });
   }
@@ -85,20 +74,7 @@ function respondToWrite(method: string, url: URL): Response | null {
 }
 
 function respond(url: URL): Response {
-  const path = `/api/organizations/${String(server.routeId)}`;
-  if (
-    url.pathname === "/api/organizations" &&
-    url.searchParams.get("q") === "Studio" &&
-    server.organization !== null &&
-    server.linkedCount !== null
-  ) {
-    const listed = {
-      ...server.organization,
-      id: server.listedId,
-      videoCount: server.linkedCount,
-    };
-    return jsonResponse({ items: [listed], total: 1, totalAll: 1 });
-  }
+  const path = "/api/organizations/5";
   if (url.pathname === "/api/organizations") {
     return jsonResponse({
       items: server.others,
@@ -146,9 +122,6 @@ beforeEach(() => {
   server.others = [];
   server.logoFailure = null;
   server.mergeMissing = null;
-  server.linkedCount = null;
-  server.listedId = 5;
-  server.routeId = 5;
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>((input, init) => {
@@ -194,9 +167,7 @@ function renderPage(search = "") {
   return render(
     <TooltipProvider>
       <ToastProvider>
-        <MemoryRouter
-          initialEntries={[`/organizations/${String(server.routeId)}${search}`]}
-        >
+        <MemoryRouter initialEntries={[`/organizations/5${search}`]}>
           <Routes>
             <Route path="/organizations/:id" element={<OrganizationPage />} />
             <Route path="/organizations" element={<p>Organizations list</p>} />
@@ -508,111 +479,5 @@ describe("OrganizationPage", () => {
     expect(location()).toBe("/organizations");
     expect(screen.getByText('Deleted "Studio"')).toBeTruthy();
     expect(server.writes.map((write) => write.method)).toEqual(["DELETE"]);
-  });
-
-  it("confirms a delete with the videos the list counts across connected links", async () => {
-    const user = userEvent.setup();
-    server.organization = organization({ videoCount: 0 });
-    server.linkedCount = 3;
-    renderPage();
-    await chooseMore(user, "Delete");
-    const dialog = await screen.findByRole("alertdialog", { name: 'Delete "Studio"?' });
-
-    expect(
-      within(dialog).getByText(/"Studio" will be removed from 3 videos\./),
-    ).toBeTruthy();
-  });
-
-  it("addresses a remote organization by the route's id when its read answers with this node's id", async () => {
-    const user = userEvent.setup();
-    server.routeId = remote(1, 5);
-    server.organization = organization({ imageRevision: 1 });
-    renderPage();
-    const route = `/organizations/${String(server.routeId)}`;
-
-    const logo = await screen.findByRole("img", { name: "Logo of Studio" });
-    expect(logo.getAttribute("src")).toBe(`/api${route}/image?v=1`);
-    for (const edit of screen.getAllByRole("link", { name: "Edit" })) {
-      expect(edit.getAttribute("href")).toBe(`${route}/edit`);
-    }
-    expect(href("Show in library")).toBe(`/?organization=${String(server.routeId)}`);
-    expect(await screen.findByRole("link", { name: /Video 1/ })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Add to favorites" }));
-    await screen.findByRole("button", { name: "Remove from favorites" });
-    await user.click(screen.getByRole("button", { name: "Change logo" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Upload an image…" }));
-    const dialog = await screen.findByRole("dialog", { name: "Upload a logo" });
-    await user.upload(
-      within(dialog).getByTestId("image-upload-input"),
-      new File(["png"], "logo.png", { type: "image/png" }),
-    );
-    await waitFor(() =>
-      expect(
-        screen.getByRole("img", { name: "Logo of Studio" }).getAttribute("src"),
-      ).toBe(`/api${route}/image?v=3`),
-    );
-    await chooseMore(user, "Delete");
-    const confirm = await screen.findByRole("alertdialog", { name: 'Delete "Studio"?' });
-    await user.click(within(confirm).getByRole("button", { name: "Delete" }));
-
-    expect(await screen.findByText("Organizations list")).toBeTruthy();
-    expect(server.writes.map((write) => `${write.method} ${write.url.pathname}`)).toEqual(
-      ["PUT /api/favorites", `PUT /api${route}/image`, `DELETE /api${route}`],
-    );
-    expect(JSON.parse(String(server.writes[0]?.body))).toMatchObject({
-      organizationIds: [server.routeId],
-    });
-    expect(server.requests.some((url) => url.pathname === `/api${route}/children`)).toBe(
-      true,
-    );
-    const shelves = server.requests.filter((url) => url.pathname === "/api/videos");
-    expect(new Set(shelves.map((url) => url.searchParams.get("organization")))).toEqual(
-      new Set([String(server.routeId)]),
-    );
-  });
-
-  it("confirms a later link's organization with the count the list shows under the first link's id", async () => {
-    const user = userEvent.setup();
-    server.routeId = remote(2, 5);
-    server.organization = organization({ id: server.routeId, videoCount: 1 });
-    server.listedId = remote(1, 7);
-    server.linkedCount = 21;
-    renderPage();
-    await chooseMore(user, "Delete");
-    const dialog = await screen.findByRole("alertdialog", { name: 'Delete "Studio"?' });
-
-    expect(
-      within(dialog).getByText(/"Studio" will be removed from 21 videos\./),
-    ).toBeTruthy();
-  });
-
-  it("leaves this node's videos out of a remote organization's count, which its delete keeps", async () => {
-    const user = userEvent.setup();
-    server.routeId = remote(1, 5);
-    server.organization = organization({ videoCount: 1 });
-    server.others = [organization({ id: 5, videoCount: 20 })];
-    server.linkedCount = 21;
-    renderPage();
-    await chooseMore(user, "Delete");
-    const dialog = await screen.findByRole("alertdialog", { name: 'Delete "Studio"?' });
-
-    expect(
-      within(dialog).getByText(/"Studio" will be removed from 1 video\./),
-    ).toBeTruthy();
-  });
-
-  it("warns of the videos the list counts across connected links before a merge", async () => {
-    const user = userEvent.setup();
-    server.organization = organization({ videoCount: 0 });
-    server.linkedCount = 3;
-    server.others = [organization({ id: 8, name: "Agency" })];
-    renderPage();
-    await chooseMore(user, "Merge into another organization…");
-    const dialog = await screen.findByRole("dialog", { name: 'Merge "Studio"' });
-    await user.click(await within(dialog).findByRole("option", { name: /Agency/ }));
-
-    expect(
-      within(dialog).getByText(/^The 3 videos with "Studio" get "Agency"/),
-    ).toBeTruthy();
   });
 });

@@ -342,7 +342,7 @@ func locateClaimedJob(ctx context.Context, conn *sql.Conn, job *domain.Job, row 
 func availableLocationCondition(alias string, unavailable []int64) string {
 	var excluded string
 	if len(unavailable) > 0 {
-		excluded = ` and mf.id not in (` + domain.JoinIDs(unavailable) + `)`
+		excluded = ` and mf.id not in (` + joinIDs(unavailable) + `)`
 	}
 	return `exists (select 1 from media_folders mf where ` + inMediaFolderCondition(alias+`.path`) + excluded + `)`
 }
@@ -359,7 +359,7 @@ func onRootsCondition(pathExpr string, roots []int64) string {
 	if roots == nil {
 		return ""
 	}
-	return ` and exists (select 1 from media_folders mf where mf.id in (` + domain.JoinIDs(roots) + `) and ` +
+	return ` and exists (select 1 from media_folders mf where mf.id in (` + joinIDs(roots) + `) and ` +
 		inMediaFolderCondition(pathExpr) + `)`
 }
 
@@ -780,4 +780,13 @@ func (s *IngestStore) RequeueRunningJobs(ctx context.Context) (int64, error) {
 		return 0, fmt.Errorf("cannot requeue interrupted jobs: %w", err)
 	}
 	return affected, nil
+}
+
+// joinIDs writes ids comma-separated in their order, for an SQL list.
+func joinIDs(ids []int64) string {
+	parts := make([]string, len(ids))
+	for i, id := range ids {
+		parts[i] = fmt.Sprint(id)
+	}
+	return strings.Join(parts, ",")
 }

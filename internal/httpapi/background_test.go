@@ -134,27 +134,26 @@ func TestBackgroundWorkIsOwnerOnly(t *testing.T) {
 	}
 }
 
-// The switch concerns the owner's screens only: a guest or the paired node's stream never receives it.
+// The switch concerns the owner's screens only: a guest never receives it.
 func TestBackgroundEventsAreForTheOwnersScreens(t *testing.T) {
 	events := NewEvents()
 	sub, unsubscribe := events.subscribe()
 	defer unsubscribe()
 	server := &server{}
 	for _, tc := range []struct {
-		guest, peer bool
-		want        string
+		guest bool
+		want  string
 	}{
 		{want: "event: background\ndata: {}\n\n"},
 		{guest: true},
-		{peer: true},
 	} {
 		events.BackgroundChanged()
 		response := httptest.NewRecorder()
-		if err := server.writePendingEvents(context.Background(), response, sub, tc.guest, tc.peer); err != nil {
+		if err := server.writePendingEvents(context.Background(), response, sub, tc.guest); err != nil {
 			t.Fatal(err)
 		}
 		if response.Body.String() != tc.want {
-			t.Fatalf("guest %t, peer %t: %q, want %q", tc.guest, tc.peer, response.Body.String(), tc.want)
+			t.Fatalf("guest %t: %q, want %q", tc.guest, response.Body.String(), tc.want)
 		}
 	}
 }

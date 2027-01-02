@@ -28,10 +28,7 @@ function render(entry: Entry, details: ErrorDetails): UiText {
  */
 export function errorText(error: unknown): UiText {
   if (error instanceof RequestFailed) {
-    if (error.peer === undefined) return requestText(error);
-    // A read VVMDM's failure names that VVMDM where the error shows (Error.peer).
-    if (error.reason === "peer_unreachable") return t.errors.peerUnreachable(error.peer);
-    return t.errors.onPeer(error.peer, requestText(error));
+    return requestText(error);
   }
   if (error instanceof NetworkFailed) return t.errors.unreachable;
   return t.errors.unexpected;
@@ -48,12 +45,6 @@ function requestText(error: RequestFailed): UiText {
   // Show server messages only as a fallback for unknown codes.
   if (error.code !== "" && error.message !== "") return asUiText(error.message);
   return t.errors.requestFailed(error.status);
-}
-
-/** A reason reported inside a successful answer, such as an operation's remote part. */
-export function errorReasonText(reason: string): UiText {
-  const entry = lookup(t.errors.reason, reason);
-  return entry === undefined ? t.errors.unexpected : render(entry, {});
 }
 
 /** Ignore freeform probeError; legacy records without a code get a generic summary. */

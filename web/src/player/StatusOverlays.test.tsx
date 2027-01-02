@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 
 import type { ProbeErrorCode, Video } from "../api/client";
 import { enablePseudoLocale, expectCatalogTextOnly } from "../i18n/pseudo";
-import { remoteIdOffset } from "../lib/remoteId";
 import { PausedBackground } from "../testing/background";
 import { ProcessingStages, ReadFailure } from "./StatusOverlays";
 
@@ -108,11 +107,7 @@ describe("ProcessingStages", () => {
     return screen.getByText("Thumbnail").nextElementSibling?.textContent;
   }
 
-  it("says a waiting stage waits for resume while this node is paused", () => {
+  it("says a waiting stage waits for resume while background work is paused", () => {
     expect(thumbnailStageState(preparing)).toBe("Waiting for resume");
-  });
-
-  it("keeps the plain waiting text for a paired node's video", () => {
-    expect(thumbnailStageState({ ...preparing, id: remoteIdOffset + 7 })).toBe("Waiting");
   });
 });

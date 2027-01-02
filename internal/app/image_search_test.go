@@ -78,7 +78,7 @@ func TestImageSearchCollapsesBundleMembersToTheListedVideo(t *testing.T) {
 	search := NewImageSearch(ImageSearchOptions{Index: index, Media: ImageSearchMedia{
 		HashImage: func(image.Image) domain.FrameHash { return domain.FrameHash{Hash: queryHash} },
 	}})
-	audience := domain.AudienceOwner.WithExcludedFolders([]int64{4})
+	audience := domain.AudienceOwner
 
 	result, err := search.Search(context.Background(), audience, bytes.NewReader(testPNG(t, 8, 6)), noOnlyFileCheck)
 	if err != nil {

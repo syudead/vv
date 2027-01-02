@@ -29,9 +29,6 @@ const candidates: Organization[] = [
 
 const server = {
   organization: (): Response => jsonResponse(studio),
-  // A peer's Studio, read by its offset id, answers with the id of this node's Studio.
-  peerOrganization: (): Response =>
-    jsonResponse({ ...studio, profile: { location: "Kyoto" } }),
   patch: vi.fn<(body: unknown) => Response>(),
   patched: [] as string[],
 };
@@ -104,8 +101,6 @@ describe("OrganizationEditPage", () => {
         }
         if (url.pathname === "/api/organizations/5")
           return Promise.resolve(server.organization());
-        if (url.pathname === "/api/organizations/9")
-          return Promise.resolve(server.peerOrganization());
         if (url.pathname === "/api/organizations")
           return Promise.resolve(
             jsonResponse({ items: [studio, ...candidates], total: 3, totalAll: 3 }),
@@ -225,22 +220,6 @@ describe("OrganizationEditPage", () => {
     await user.click(screen.getByRole("button", { name: "History back" }));
     expect(await screen.findByText("organization page")).toBeDefined();
     expect(where()).toBe("/organizations/5");
-  });
-
-  it("読んだ団体の id が URL と違っても、表示した URL の団体へ保存して、その団体ページへ戻る", async () => {
-    await opened(["/organizations", "/organizations/9/edit"]);
-    const location = screen.getByRole<HTMLInputElement>("textbox", { name: "Location" });
-    expect(location.value).toBe("Kyoto");
-    const user = userEvent.setup();
-    await user.clear(location);
-    await user.click(screen.getByRole("button", { name: "Save" }));
-
-    expect(await screen.findByText("organization page")).toBeDefined();
-    expect(where()).toBe("/organizations/9");
-    expect(server.patched).toEqual(["/api/organizations/9"]);
-    expect(server.patch.mock.calls).toEqual([
-      [{ organizationProfile: { location: null } }],
-    ]);
   });
 
   it("団体ページの Edit から開くと、保存で履歴を戻り、編集ページを履歴に残さない", async () => {

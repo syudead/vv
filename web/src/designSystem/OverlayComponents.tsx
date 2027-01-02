@@ -95,7 +95,6 @@ import { KindMark } from "../ui/KindMark";
 import { KindToggleGroup } from "../ui/KindToggleGroup";
 import { RateRing } from "../ui/RateRing";
 import { RecordCard, type RecordCardProps } from "../ui/RecordCard";
-import RemoteMark from "../ui/RemoteMark";
 import { TallyStrip } from "../ui/TallyStrip";
 import TentativeMark from "../ui/TentativeMark";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/shadcn/tooltip";
@@ -768,10 +767,7 @@ function VvComponents() {
           <State label={o.states.selected}>
             <VideoThumbnail selected className="w-card-0 max-w-full">
               <div className="size-full bg-linear-to-br from-secondary to-muted" />
-              <VideoThumbnailDuration>
-                <RemoteMark label={o.thumbnail.remote} />
-                {o.thumbnail.duration}
-              </VideoThumbnailDuration>
+              <VideoThumbnailDuration>{o.thumbnail.duration}</VideoThumbnailDuration>
             </VideoThumbnail>
           </State>
           <State label={o.states.disabled}>

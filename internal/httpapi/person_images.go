@@ -38,9 +38,6 @@ func (s *server) getCreditImage(w http.ResponseWriter, r *http.Request, api cred
 		return
 	}
 	image, err := s.personImages.CreditImage(r.Context(), api.kind, id)
-	if errors.Is(err, domain.ErrPersonImageNotFound) {
-		image, err = s.linkedCreditImage(r.Context(), api.kind, id)
-	}
 	if err != nil {
 		s.creditImageError(w, api, err)
 		return
@@ -95,7 +92,6 @@ func (s *server) uploadCreditImage(w http.ResponseWriter, r *http.Request, api c
 		s.creditImageError(w, api, err)
 		return
 	}
-	s.shareCreditImage(r.Context(), api.kind, credit)
 	s.writeCreditBody(w, http.StatusOK, api.one(credit))
 }
 
@@ -116,7 +112,6 @@ func (s *server) deleteCreditImage(w http.ResponseWriter, r *http.Request, api c
 		s.creditImageError(w, api, err)
 		return
 	}
-	s.shareCreditImage(r.Context(), api.kind, credit)
 	s.writeCreditBody(w, http.StatusOK, api.one(credit))
 }
 

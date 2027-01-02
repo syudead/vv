@@ -170,8 +170,6 @@ export const server = {
   videoRequests: [] as URLSearchParams[],
   /** The videos the tag page's row reads, whatever the request. */
   videos: [] as Video[],
-  /** The first page's `exact`, as a merged list can give a tag holding the name as a synonym. */
-  pageExact: null as Tag | null,
 };
 
 /** Deleting a kind preserves its tags without a kind; unrelated routes return undefined. */
@@ -435,9 +433,6 @@ export function install() {
         params.set("limit", String(server.pageLimitOverride));
       }
       const body = fail ? null : pageOf(server.tags, params);
-      if (body !== null && server.pageExact !== null && !params.has("cursor")) {
-        Object.assign(body, { exact: structuredClone(server.pageExact) });
-      }
       const respond = () => (body === null ? failed() : jsonResponse(body));
       if (hold.getsFrom !== null && server.getCalls >= hold.getsFrom) {
         return new Promise((resolve, reject) => {
@@ -935,7 +930,6 @@ export function setUpTagsPageServer() {
     server.synonymOps = [];
     server.videoRequests = [];
     server.videos = [];
-    server.pageExact = null;
     server.tags = [
       tag({ id: 1, name: "旅行" }),
       tag({ id: 2, name: "Anime", synonyms: ["アニメ"], videoCount: 3 }),

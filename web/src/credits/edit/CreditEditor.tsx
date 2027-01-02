@@ -26,10 +26,7 @@ const text = t.credits.personEdit;
 /** What a kind's form receives once the record is read. */
 export interface CreditFormProps<T extends Credit> {
   credit: T;
-  /**
-   * The route's id, where the save goes: a remote record read by its offset id answers with the id
-   * of this node's record of its name, whose profile the form does not show.
-   */
+  /** The route's id, where the save goes. */
   id: number;
   onLeave: () => void;
   onSaved: (credit: T) => void;

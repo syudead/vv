@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { listTagPage, maxTagPageLimit, type Tag } from "../api/tags";
 import { errorText, t, type UiText } from "../i18n";
 import { foldForMatch } from "../lib/foldForMatch";
-import { isRemoteId } from "../lib/remoteId";
 import type { TagChoice } from "../ui/TagCommand";
 
 const targetCandidateLimit = 8;
@@ -61,40 +60,10 @@ function buildTargetOptions(
   return { tags: shown, options, exactOption };
 }
 
-/**
- * Page through the tags matching q until `enough` of them, counting the exact match, pass keep or the
- * matches run out; `kept` holds the passing items in server order.
- */
-export async function collectTags(
-  q: string,
-  limit: number,
-  keep: (tag: Tag) => boolean,
-  enough: number,
-  signal?: AbortSignal,
-): Promise<{ kept: Tag[]; exact: Tag | null }> {
-  const kept: Tag[] = [];
-  let exact: Tag | null = null;
-  let cursor: string | undefined;
-  const found = () =>
-    kept.length +
-    (exact !== null && keep(exact) && !kept.some((tag) => tag.id === exact?.id) ? 1 : 0);
-  do {
-    const page = await listTagPage({ q, limit, cursor }, signal);
-    exact ??= page.exact ?? null;
-    kept.push(...page.items.filter(keep));
-    cursor = page.nextCursor;
-  } while (found() < enough && cursor !== undefined && cursor !== "");
-  return { kept, exact };
-}
-
-/**
- * Search every server tag for a merge or move target, exact matches first. `excluded` tags never
- * show; `localOnly` also leaves out tags only the paired VVMDM holds, which a move cannot name.
- */
+/** Search every server tag for a merge or move target, exact matches first. `excluded` tags never show. */
 export function useTagTargetSearch(
   value: string,
   excluded: ReadonlySet<number>,
-  localOnly = false,
 ): TagTargetOptions & { searching: boolean; searchError: UiText | null } {
   const [candidates, setCandidates] = useState<readonly Tag[]>([]);
   const [exactCandidate, setExactCandidate] = useState<Tag | null>(null);
@@ -107,13 +76,11 @@ export function useTagTargetSearch(
     const controller = new AbortController();
     setSearching(true);
     setSearchError(null);
-    // Remote tags a move leaves out can fill whole pages, so read on until enough local ones show.
-    const keep = (tag: Tag) => !(localOnly && isRemoteId(tag.id));
-    collectTags(value.trim(), requestLimit, keep, requestLimit, controller.signal)
-      .then(({ kept, exact }) => {
+    listTagPage({ q: value.trim(), limit: requestLimit }, controller.signal)
+      .then((page) => {
         if (controller.signal.aborted) return;
-        setCandidates(kept);
-        setExactCandidate(exact);
+        setCandidates(page.items);
+        setExactCandidate(page.exact ?? null);
         setSearching(false);
       })
       .catch((failure: unknown) => {
@@ -122,10 +89,9 @@ export function useTagTargetSearch(
         setSearching(false);
       });
     return () => controller.abort();
-  }, [value, requestLimit, localOnly]);
+  }, [value, requestLimit]);
 
-  const allowed = (tag: Tag) =>
-    !excluded.has(tag.id) && !(localOnly && isRemoteId(tag.id));
+  const allowed = (tag: Tag) => !excluded.has(tag.id);
   return {
     ...buildTargetOptions(candidates, exactCandidate, allowed, value),
     searching,

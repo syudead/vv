@@ -342,7 +342,7 @@ func TestSubscribeEventsForwardsBackgroundChanges(t *testing.T) {
 	subscribeEvents(bus, eventSubscribers{Background: func() { changed.Add(1) }})
 
 	bus.Publish(domain.BackgroundChanged{}, domain.JobsQueued{Kinds: []domain.JobKind{domain.JobVersionJudge}},
-		domain.ProcessingChanged{}, domain.ScanChanged{}, domain.MediaFoldersChanged{ViewOnly: true},
+		domain.ProcessingChanged{}, domain.ScanChanged{}, domain.MediaFoldersChanged{},
 		domain.VideoIngestChanged{VideoID: 1})
 	// Close delivers every pending event before it returns.
 	bus.Close()

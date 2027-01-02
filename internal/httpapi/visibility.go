@@ -39,34 +39,20 @@ func (s *server) UpdateVideoVisibility(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, "Visibility storage is not configured.", nil)
 		return
 	}
-	sel, ok := s.resolveSelection(w, r, body.VideoIds, body.SmartFolderIds, maxVideoTagsIDs)
+	videoIDs, ok := s.resolveVideoTargets(w, r, body.VideoIds, body.SmartFolderIds, maxVideoTagsIDs)
 	if !ok {
 		return
 	}
 
-	var out gen.VideoVisibilityResponse
-	if len(sel.local) > 0 {
-		keys, err := s.switchVisibility(r.Context(), public, func(ctx context.Context) ([]string, error) {
-			return s.visibility.SetVideosPublic(ctx, sel.local, public)
-		})
-		if err != nil {
-			s.internalError(w, "Could not change the visibility.", err)
-			return
-		}
-		out.Applied = len(keys)
+	keys, err := s.switchVisibility(r.Context(), public, func(ctx context.Context) ([]string, error) {
+		return s.visibility.SetVideosPublic(ctx, videoIDs, public)
+	})
+	if err != nil {
+		s.internalError(w, "Could not change the visibility.", err)
+		return
 	}
-	for _, link := range sel.links {
-		ids, folders := link.peerTargets()
-		var answer gen.VideoVisibilityResponse
-		err := s.peerCall(r, link.slot, http.MethodPut, "/api/video-visibility", nil,
-			gen.VideoVisibilityRequest{VideoIds: ids, SmartFolderIds: folders, Public: public}, &answer)
-		part := s.remoteSelectionResult(link.slot, answer.Applied, link.peer, err)
-		out.Applied += part.Applied
-		addRemoteResult(&out.Remote, part)
-	}
-
 	w.Header().Set("Cache-Control", cacheNoStore)
-	writeJSON(w, http.StatusOK, out, s.logger)
+	writeJSON(w, http.StatusOK, gen.VideoVisibilityResponse{Applied: len(keys)}, s.logger)
 }
 
 // switchVisibility runs commit, which returns the content keys of the changed videos, and ends their guest

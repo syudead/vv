@@ -23,39 +23,20 @@ func (s *server) SummarizeVideoEdits(w http.ResponseWriter, r *http.Request) {
 	if !s.readJSONBody(w, r, &body) || !s.videoEditsConfigured(w) {
 		return
 	}
-	sel, ok := s.resolveSelection(w, r, body.VideoIds, body.SmartFolderIds, maxVideoTagsIDs)
+	videoIDs, ok := s.resolveVideoTargets(w, r, body.VideoIds, body.SmartFolderIds, maxVideoTagsIDs)
 	if !ok {
 		return
 	}
-	var summary domain.VideoEditSummary
-	if len(sel.local) > 0 {
-		var err error
-		if summary, err = s.videoEdits.Summary(r.Context(), sel.local); err != nil {
-			s.internalError(w, "Could not load the edit summary.", err)
-			return
-		}
-	}
-	join, err := s.selectionJoin(r.Context(), sel)
+	summary, err := s.videoEdits.Summary(r.Context(), videoIDs)
 	if err != nil {
 		s.internalError(w, "Could not load the edit summary.", err)
 		return
-	}
-	for _, link := range sel.links {
-		var peer gen.VideoEditSummary
-		if !s.peerSelectionRead(r, "/api/video-edits/summary", link, &peer) {
-			continue
-		}
-		rewriteRemoteEditSummary(&peer, join.InSlot(link.slot))
-		part := editSummary(peer)
-		join.Hold(part)
-		summary = domain.MergeVideoEditSummaries(summary, part)
 	}
 	w.Header().Set("Cache-Control", cacheNoStore)
 	writeJSON(w, http.StatusOK, toAPIVideoEditSummary(summary), s.logger)
 }
 
-// ApplyVideoEdits validates the whole edit before resolving smart folders, and ends guest streams of videos it makes
-// private. The local part is applied before the links' parts, and stays when one fails.
+// ApplyVideoEdits validates the whole edit before resolving smart folders, and ends guest streams of videos it makes private.
 func (s *server) ApplyVideoEdits(w http.ResponseWriter, r *http.Request) {
 	var body gen.VideoEditRequest
 	if !s.readJSONBody(w, r, &body) {
@@ -73,35 +54,24 @@ func (s *server) ApplyVideoEdits(w http.ResponseWriter, r *http.Request) {
 	if !s.videoEditsConfigured(w) {
 		return
 	}
-	sel, ok := s.resolveSelection(w, r, body.VideoIds, body.SmartFolderIds, maxVideoTagsIDs)
+	videoIDs, ok := s.resolveVideoTargets(w, r, body.VideoIds, body.SmartFolderIds, maxVideoTagsIDs)
 	if !ok {
 		return
 	}
-	parts, ok := s.splitVideoEdit(w, r, edit, sel)
-	if !ok {
+	result, err := s.applyVideoEdit(r.Context(), videoIDs, edit)
+	if err != nil {
+		s.writeVideoEditError(w, err)
 		return
 	}
-	out := gen.VideoEditResponse{Tags: []gen.TagRef{}}
-	if parts.local != nil {
-		result, err := s.applyVideoEdit(r.Context(), sel.local, *parts.local)
-		if err != nil {
-			s.writeVideoEditError(w, err)
-			return
-		}
-		out.Applied = result.Applied
-		for _, ref := range result.Tags {
-			out.Tags = append(out.Tags, toAPITagRef(ref))
-		}
+	tags := make([]gen.TagRef, 0, len(result.Tags))
+	for _, ref := range result.Tags {
+		tags = append(tags, toAPITagRef(ref))
 	}
-	s.editOnPeer(r, parts, &out)
 	w.Header().Set("Cache-Control", cacheNoStore)
-	writeJSON(w, http.StatusOK, out, s.logger)
+	writeJSON(w, http.StatusOK, gen.VideoEditResponse{Applied: result.Applied, Tags: tags}, s.logger)
 }
 
 func (s *server) applyVideoEdit(ctx context.Context, videoIDs []int64, edit domain.VideoEdit) (domain.VideoEditResult, error) {
-	if namesNewTags(edit.TagsAdd) {
-		defer s.holdTagNames()()
-	}
 	if edit.Public == nil {
 		return s.videoEdits.Apply(ctx, videoIDs, edit)
 	}

@@ -299,37 +299,6 @@ describe("VideoDetailsEditor", () => {
     });
   });
 
-  it("相手の動画では新しい名前をこのノードに作らず、名前のまま送る", async () => {
-    const remote = 2 ** 40 + 7;
-    const local = fetchMock.getMockImplementation()!;
-    fetchMock.mockImplementation((input, init) => {
-      const url = String(input);
-      if (url === `/api/videos/${String(remote)}` && (init?.method ?? "GET") === "GET")
-        return Promise.resolve(json({ ...video, id: remote }));
-      if (url === `/api/videos/${String(remote)}/details`)
-        return Promise.resolve(server.details(JSON.parse(String(init?.body))));
-      return local(input, init);
-    });
-    renderEditor(`/videos/${String(remote)}/edit`);
-    const user = userEvent.setup();
-    await user.type(
-      await screen.findByRole("combobox", { name: "Add a performer" }),
-      "Eve",
-    );
-    await user.click(await screen.findByRole("option", { name: 'Create "Eve"' }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(server.details).toHaveBeenCalledTimes(1));
-    expect(server.createPerson).not.toHaveBeenCalled();
-    expect(server.details.mock.calls[0]![0]).toMatchObject({
-      workInfo: {
-        people: [
-          { role: "performer", person: { id: 1 } },
-          { role: "performer", person: { name: "Eve" } },
-        ],
-      },
-    });
-  });
-
   it("作れた後に PUT が失敗したら数を添えて出し、もう一度の Save は PUT だけを送る", async () => {
     server.createPerson.mockImplementation(() => json(person(5, "Eve"), 201));
     server.details.mockImplementation(() =>

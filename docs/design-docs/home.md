@@ -23,7 +23,7 @@ flowchart LR
   owner -->|yes| read[GET /api/smart-folders]
   read --> keep[Keep favorite folders]
   keep --> band[Band above the list]
-  band -->|smartFolder, peerItems, reconnection| read
+  band -->|smartFolder, reconnection| read
 ```
 
 The band is read and drawn only for the owner while the criteria list smart
@@ -31,8 +31,7 @@ folders: `Favorites only`, the sort and the zoom keep it, and any other filter
 or a search removes it. Guests get neither the read nor the band. With no
 favorite folder the band is not drawn and the list starts at the top of the
 body. The whole list is read again on every `smartFolder` event, which a
-favorite change raises for every folder, on every `peerItems` event, since the
-list merges each connected link's folders, and on reconnection; the band is
+favorite change raises for every folder, and on reconnection; the band is
 rewritten in place, never from the event's ids. While the first read is pending
 nothing is drawn, because the band may turn out absent; a failed read shows its
 heading and link over an `ErrorState` with Retry.

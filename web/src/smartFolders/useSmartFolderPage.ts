@@ -110,12 +110,11 @@ export function useSmartFolderPage(
 
   useEffect(() => {
     // Subscribe before reading so changes after the snapshot are not lost.
-    // The peer's matches enter or leave the folder when it connects or drops, and a folder's when it is switched.
+    // A media folder's videos enter or leave the smart folder when it is switched.
     const refreshReady = () => {
       if (stateRef.current.kind === "ready") refresh();
     };
     const unsubscribe = subscribeServerEvents({
-      peerItems: refreshReady,
       mediaFolders: refreshReady,
       smartFolder: (ids) => {
         if (id !== null && ids.includes(id) && stateRef.current.kind !== "gone") {
