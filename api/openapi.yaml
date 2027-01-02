@@ -6620,6 +6620,7 @@ components:
         urls:
           type: [array, "null"]
           x-omitempty: true
+          description: "Absolute HTTP(S) URLs in order, unique. More than the accepted count returns 400 work_info_too_many with that count as limit."
           items:
             type: string
         externalIds:
@@ -6730,7 +6731,7 @@ components:
           description: "1-5,000 code points; line breaks are kept."
         links:
           type: array
-          description: "HTTP(S) URLs in order, at most 20 and unique; omitted when empty."
+          description: "HTTP(S) URLs in order, unique; omitted when empty."
           items:
             type: string
 
@@ -6795,7 +6796,7 @@ components:
         links:
           type: [array, "null"]
           x-omitempty: true
-          description: "HTTP(S) URLs in order, at most 20 and unique; omitted when empty."
+          description: "HTTP(S) URLs in order, unique. More than the accepted count returns 400 work_info_too_many with that count as limit."
           items:
             type: string
 
@@ -6861,7 +6862,7 @@ components:
           description: "1-5,000 code points; line breaks are kept."
         links:
           type: array
-          description: "HTTP(S) URLs in order, at most 100 and unique; omitted when empty."
+          description: "HTTP(S) URLs in order, unique; omitted when empty."
           items:
             type: string
 
@@ -6889,7 +6890,7 @@ components:
         links:
           type: [array, "null"]
           x-omitempty: true
-          description: "HTTP(S) URLs in order, at most 100 and unique."
+          description: "HTTP(S) URLs in order, unique. More than the accepted count returns 400 work_info_too_many with that count as limit."
           items:
             type: string
 

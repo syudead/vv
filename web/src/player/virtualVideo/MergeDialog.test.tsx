@@ -178,7 +178,7 @@ describe("MergeDialog", () => {
     ],
     [
       failure(409, "conflict", "too_many_urls"),
-      "The two videos have more than 20 links together. Remove some and try again.",
+      "The two videos have too many links together. Remove some and try again.",
     ],
     [
       failure(404, "not_found", "video_not_found"),

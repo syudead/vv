@@ -17,6 +17,7 @@ func TestMergeWorkInfoLimits(t *testing.T) {
 		}
 		return out
 	}
+	maxLinks := WorkInfoLimits.URLsMaxCount
 	for _, tc := range []struct {
 		name          string
 		file, virtual WorkInfo
@@ -24,8 +25,8 @@ func TestMergeWorkInfoLimits(t *testing.T) {
 	}{
 		{"説明がちょうど上限", WorkInfo{Description: strings.Repeat("あ", 5_000)}, WorkInfo{Description: strings.Repeat("い", 4_998)}, nil},
 		{"説明が上限を 1 超える", WorkInfo{Description: strings.Repeat("あ", 5_000)}, WorkInfo{Description: strings.Repeat("い", 4_999)}, ErrMergedDescriptionTooLong},
-		{"重なるリンクを除いてちょうど 20", WorkInfo{URLs: links(0, 15)}, WorkInfo{URLs: links(10, 10)}, nil},
-		{"リンクが 21", WorkInfo{URLs: links(0, 15)}, WorkInfo{URLs: links(10, 11)}, ErrMergedTooManyURLs},
+		{"重なるリンクを除いてちょうど上限", WorkInfo{URLs: links(0, maxLinks-1)}, WorkInfo{URLs: links(1, maxLinks-1)}, nil},
+		{"リンクが上限を 1 超える", WorkInfo{URLs: links(0, maxLinks-1)}, WorkInfo{URLs: links(1, maxLinks)}, ErrMergedTooManyURLs},
 	} {
 		if _, err := MergeWorkInfo(tc.file, tc.virtual); !errors.Is(err, tc.want) {
 			t.Errorf("%s: err = %v, want %v", tc.name, err, tc.want)

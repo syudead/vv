@@ -374,7 +374,7 @@ const errorReasons = {
   description_too_long:
     "The two descriptions together are too long. Shorten one and try again.",
   too_many_urls:
-    "The two videos have more than 20 links together. Remove some and try again.",
+    "The two videos have too many links together. Remove some and try again.",
   peer_unknown: "The other VVMDM no longer knows this one.",
   peer_not_allowed: "The other VVMDM can't use this operation.",
   invalid_address:
@@ -2342,7 +2342,7 @@ export const en = {
         submitting: "Merging…",
         tooLong: "The two descriptions together are too long. Shorten one and try again.",
         tooManyUrls:
-          "The two videos have more than 20 links together. Remove some and try again.",
+          "The two videos have too many links together. Remove some and try again.",
         changed: "One of the videos changed in another tab. Reload and try again.",
         gone: "One of the videos is no longer in the library.",
         failed: (reason: string) => `Couldn't merge: ${reason}`,

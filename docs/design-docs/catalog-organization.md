@@ -59,9 +59,10 @@ that move tags and playlist and group items, and applies these rules.
 
 The public flag is not carried, so a merge never publishes a file the owner
 did not publish. A combined description over the work-information limit or
-more than 20 links rejects the merge and changes nothing, so the owner
-shortens one side instead of losing text. A merge has no undo, which would
-keep the virtual key alive as a bundle keeps absorbed keys.
+more links than one video holds (`WorkInfoLimits.URLsMaxCount`) rejects the
+merge and changes nothing, so the owner shortens one side instead of losing
+text. A merge has no undo, which would keep the virtual key alive as a bundle
+keeps absorbed keys.
 
 | Read | Value for a virtual video |
 | --- | --- |

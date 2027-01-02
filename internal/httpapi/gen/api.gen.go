@@ -4259,7 +4259,7 @@ type OrganizationProfile struct {
 	// Examples: 1990, 1990-05, 1990-05-17
 	FoundedDate *string `json:"foundedDate,omitempty"`
 
-	// Links HTTP(S) URLs in order, at most 100 and unique; omitted when empty.
+	// Links HTTP(S) URLs in order, unique; omitted when empty.
 	Links *[]string `json:"links,omitempty"`
 
 	// Location 1-200 code points.
@@ -4277,7 +4277,7 @@ type OrganizationProfilePatch struct {
 	// FoundedDate YYYY, YYYY-MM or YYYY-MM-DD, not after today in UTC.
 	FoundedDate *string `json:"foundedDate,omitempty"`
 
-	// Links HTTP(S) URLs in order, at most 100 and unique.
+	// Links HTTP(S) URLs in order, unique. More than the accepted count returns 400 work_info_too_many with that count as limit.
 	Links *[]string `json:"links,omitempty"`
 
 	// Location 1-200 code points.
@@ -4719,7 +4719,7 @@ type PersonProfile struct {
 	// HipsCm 30-300.
 	HipsCm *int `json:"hipsCm,omitempty"`
 
-	// Links HTTP(S) URLs in order, at most 20 and unique; omitted when empty.
+	// Links HTTP(S) URLs in order, unique; omitted when empty.
 	Links *[]string `json:"links,omitempty"`
 
 	// WaistCm 30-300.
@@ -4772,7 +4772,7 @@ type PersonProfilePatch struct {
 	// HipsCm 30-300.
 	HipsCm *int `json:"hipsCm,omitempty"`
 
-	// Links HTTP(S) URLs in order, at most 20 and unique; omitted when empty.
+	// Links HTTP(S) URLs in order, unique. More than the accepted count returns 400 work_info_too_many with that count as limit.
 	Links *[]string `json:"links,omitempty"`
 
 	// WaistCm 30-300.
@@ -6518,7 +6518,9 @@ type WorkInfoInput struct {
 	ExternalIds   *[]ExternalId            `json:"externalIds,omitempty"`
 	Organizations *[]WorkOrganizationInput `json:"organizations,omitempty"`
 	People        *[]WorkPersonInput       `json:"people,omitempty"`
-	Urls          *[]string                `json:"urls,omitempty"`
+
+	// Urls Absolute HTTP(S) URLs in order, unique. More than the accepted count returns 400 work_info_too_many with that count as limit.
+	Urls *[]string `json:"urls,omitempty"`
 }
 
 // WorkOrganization defines model for WorkOrganization.
