@@ -14,6 +14,7 @@ import {
   UsernameField,
 } from "./CredentialScreen";
 import { assignPage } from "./pageNavigation";
+import PasskeyLoginButton from "./PasskeyLoginButton";
 
 function loginFailureMessage(error: unknown): UiText {
   if (error instanceof LoginThrottled && error.retryAfterSeconds !== null) {
@@ -35,6 +36,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [throttled, setThrottled] = useState(false);
+  const [passkeyPending, setPasskeyPending] = useState(false);
   const [failure, setFailure] = useState<UiText | null>(null);
   // Prevent duplicate Enter submissions before React rerenders.
   const busy = useRef(false);
@@ -86,20 +88,28 @@ export default function LoginPage() {
       description={t.auth.login.description}
       onSubmit={() => void submit()}
       submit={
-        <Button
-          type="submit"
-          disabled={submitting || throttled}
-          aria-busy={submitting}
-          aria-describedby={warning}
-        >
-          {submitting && (
-            <LoaderCircle
-              className="animate-spin motion-reduce:animate-none"
-              aria-hidden="true"
-            />
-          )}
-          {submitting ? t.auth.login.submitting : t.auth.login.submit}
-        </Button>
+        <div className="flex flex-col gap-3">
+          <Button
+            type="submit"
+            disabled={submitting || throttled || passkeyPending}
+            aria-busy={submitting}
+            aria-describedby={warning}
+          >
+            {submitting && (
+              <LoaderCircle
+                className="animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+            )}
+            {submitting ? t.auth.login.submitting : t.auth.login.submit}
+          </Button>
+          <PasskeyLoginButton
+            next={next}
+            disabled={submitting}
+            onPendingChange={setPasskeyPending}
+            onFailure={setFailure}
+          />
+        </div>
       }
     >
       <UsernameField

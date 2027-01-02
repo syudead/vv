@@ -35,7 +35,7 @@ const pages: [string, string, string[]][] = [
   ["/settings/conversion", "Video conversion", ["Encoder"]],
   ["/settings/network", "Network", ["Local network"]],
   ["/settings/pairing", "Pairing", ["Read another VVMDM", "VVMDMs that read this one"]],
-  ["/settings/account", "Account", ["Account"]],
+  ["/settings/account", "Account", ["Account", "Passkeys"]],
   ["/settings/api", "API", ["API tokens", "Webhooks"]],
 ];
 

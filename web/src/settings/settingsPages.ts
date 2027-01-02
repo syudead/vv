@@ -18,6 +18,7 @@ export type SettingsSectionId =
   | "network"
   | "pairing"
   | "account"
+  | "passkeys"
   | "api-tokens"
   | "webhooks";
 
@@ -43,7 +44,7 @@ export const settingsPages: readonly SettingsPageEntry[] = [
   { slug: "conversion", sections: ["transcoding"], anchors: [] },
   { slug: "network", sections: ["network"], anchors: [] },
   { slug: "pairing", sections: ["pairing"], anchors: [] },
-  { slug: "account", sections: ["account"], anchors: [] },
+  { slug: "account", sections: ["account", "passkeys"], anchors: [] },
   { slug: "api", sections: ["api-tokens", "webhooks"], anchors: [] },
 ];
 

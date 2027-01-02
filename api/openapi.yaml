@@ -113,6 +113,69 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+  /api/auth/passkey:
+    get:
+      operationId: getPasskeyLogin
+      summary: "Return whether a passkey can sign in here"
+      description: "True only when a passkey is registered for the domain this request was sent to."
+      security: []
+      responses:
+        "200":
+          description: "Passkey sign-in at this address"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasskeyLogin"
+    post:
+      operationId: finishPasskeyLogin
+      summary: "Sign in with a passkey"
+      description: "Takes the browser's response to the options of `beginPasskeyLogin`. An unknown passkey, a failed verification, and a ceremony that expired after 5 minutes, was already used or began at another address all return `401 invalid_credentials`. Handles `next` as `login` does. Does not count toward the sign-in attempt limit."
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasskeyLoginRequest"
+      responses:
+        "200":
+          description: "Signed in"
+          headers:
+            Set-Cookie:
+              $ref: "#/components/headers/SessionSetCookie"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthRedirect"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          description: "The passkey was not accepted (`invalid_credentials`)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/auth/passkey/options:
+    post:
+      operationId: beginPasskeyLogin
+      summary: "Begin a passkey sign-in"
+      description: "No request body. Returns 400 invalid_request at an address where browsers refuse passkeys: an IP address, a single-label name or plain HTTP other than localhost."
+      security: []
+      responses:
+        "200":
+          description: "Options for navigator.credentials.get"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasskeyCeremony"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
   /api/auth/session:
     get:
       operationId: getAuthSession
@@ -1685,6 +1748,94 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/VersionJudgingSettings"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/passkeys:
+    get:
+      operationId: listPasskeys
+      summary: "List the registered passkeys"
+      description: "Newest first, for every domain. Never returns the credential ID or the public key."
+      responses:
+        "200":
+          description: "Passkey list"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasskeyList"
+    post:
+      operationId: finishPasskeyRegistration
+      summary: "Register a passkey"
+      description: "Takes the browser's response to the options of `beginPasskeyRegistration`, in the same session. A response that does not verify, and a ceremony that expired after 5 minutes, was already used or began elsewhere return 400 invalid_request."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasskeyRegistrationRequest"
+      responses:
+        "201":
+          description: "Registered passkey"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Passkey"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/passkeys/options:
+    post:
+      operationId: beginPasskeyRegistration
+      summary: "Begin registering a passkey"
+      description: "Accepts at most 8 KiB. Requires the current password, which shares the sign-in attempt limit. Returns 400 invalid_request for an invalid name and at an address where browsers refuse passkeys."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasskeyOptionsRequest"
+      responses:
+        "200":
+          description: "Options for navigator.credentials.create"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasskeyCeremony"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "403":
+          description: "Wrong current password (`invalid_credentials`) or a cross-origin request (`forbidden`)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "Too many attempts (`login_throttled`); the password was not checked"
+          headers:
+            Retry-After:
+              description: "Seconds until another attempt is allowed"
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/passkeys/{id}:
+    delete:
+      operationId: deletePasskey
+      summary: "Delete a passkey"
+      description: "It can no longer sign in; sessions it started stay. Unknown IDs also return 204."
+      parameters:
+        - $ref: "#/components/parameters/PasskeyId"
+      responses:
+        "204":
+          description: "Deleted"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "403":
@@ -5011,6 +5162,15 @@ components:
         type: integer
         format: int64
         minimum: 1
+    PasskeyId:
+      name: id
+      in: path
+      required: true
+      description: "Passkey ID"
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
     APITokenId:
       name: id
       in: path
@@ -5851,6 +6011,100 @@ components:
           description: New smart folders; excludes interests whose matching root folder already existed.
           items:
             $ref: "#/components/schemas/SmartFolderSummary"
+
+    PasskeyLogin:
+      type: object
+      required: [available]
+      additionalProperties: false
+      properties:
+        available:
+          type: boolean
+
+    PasskeyCeremony:
+      type: object
+      required: [ceremonyId, options]
+      additionalProperties: false
+      properties:
+        ceremonyId:
+          type: string
+          description: "Names this ceremony once, for 5 minutes."
+        options:
+          type: object
+          additionalProperties: true
+          description: "WebAuthn options JSON for `PublicKeyCredential.parseCreationOptionsFromJSON` or `parseRequestOptionsFromJSON`."
+
+    PasskeyLoginRequest:
+      type: object
+      required: [ceremonyId, credential]
+      additionalProperties: false
+      properties:
+        ceremonyId:
+          type: string
+          description: "The `ceremonyId` returned with the options."
+        credential:
+          type: object
+          additionalProperties: true
+          description: "`PublicKeyCredential.toJSON()` of the browser's response."
+        next:
+          type: string
+          description: "Candidate redirect after sign-in"
+
+    PasskeyOptionsRequest:
+      type: object
+      required: [name, currentPassword]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          description: "1-100 characters after trimming, without control characters; duplicates allowed."
+        currentPassword:
+          type: string
+
+    PasskeyRegistrationRequest:
+      type: object
+      required: [ceremonyId, credential]
+      additionalProperties: false
+      properties:
+        ceremonyId:
+          type: string
+          description: "The `ceremonyId` returned with the options."
+        credential:
+          type: object
+          additionalProperties: true
+          description: "`PublicKeyCredential.toJSON()` of the browser's response."
+
+    Passkey:
+      type: object
+      required: [id, name, domain, createdAt, lastUsedAt]
+      additionalProperties: false
+      properties:
+        id:
+          x-vv-entity: passkey
+          type: integer
+          format: int64
+        name:
+          type: string
+        domain:
+          type: string
+          description: "The only domain the passkey signs in at."
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: [string, "null"]
+          format: date-time
+          description: "Last sign-in; null if unused."
+
+    PasskeyList:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          description: "Creation time descending."
+          items:
+            $ref: "#/components/schemas/Passkey"
 
     APIToken:
       type: object

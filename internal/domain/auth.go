@@ -43,6 +43,14 @@ type Account struct {
 	Version int64
 }
 
+// NewSession is a session to add for the account version that was authenticated.
+type NewSession struct {
+	Token          string
+	AccountVersion int64
+	// ReplaceToken names the browser's previous session to delete; empty keeps every session.
+	ReplaceToken string
+}
+
 // ValidateUsername accepts 1–128 code points without controls or surrounding whitespace, preserving case and normalization; length failures wrap ErrInvalidUsername in ErrUsernameLength.
 func ValidateUsername(username string) error {
 	if !utf8.ValidString(username) {

@@ -9,6 +9,8 @@ visibility boundary.
 
 ```mermaid
 flowchart LR
+  password[Password] --> browser
+  passkey[Passkey] --> browser
   browser[Browser session] --> http[HTTP boundary]
   external[Bearer token] --> http
   peer[Peer credential] --> http
@@ -35,7 +37,42 @@ that made the change stays signed in. The host-side `mdm account` commands
 remain for a lost password.
 
 The application owns setup and login throttling; `internal/password` owns
-hashing, and `internal/store` owns the account, sessions and tokens.
+hashing, `internal/passkey` owns WebAuthn verification, and `internal/store`
+owns the account, sessions, passkeys and tokens.
+
+## Passkeys
+
+A passkey signs the owner in beside the password, never instead of it: the
+password is the way back in when a passkey is lost and the only way in at an
+address where browsers refuse passkeys. Registering and signing in are each a
+ceremony of two requests around the browser's own dialog.
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant V as VVMDM
+  participant A as Authenticator
+  B->>V: Ask for options
+  V-->>B: Ceremony id and challenge
+  B->>A: Create or sign
+  A-->>B: Response
+  B->>V: Ceremony id and response
+  V-->>B: Passkey or session
+```
+
+| Decision | Reason |
+| --- | --- |
+| The domain and origin come from the request's `Host` and scheme, with no setting | The browser signs the real origin into the response, and each passkey is stored with its domain, so a forged `Host` names a domain with no passkey |
+| Registering asks for the current password under the sign-in throttle | A passkey outlives the session that adds it, so a borrowed session must not be enough |
+| Signing in with a passkey skips the throttle | A signature cannot be guessed, and a passkey deleted here but kept on a device must not lock out the password |
+| User verification (fingerprint, face or PIN) is required | The passkey replaces the password rather than adding to it |
+| Passkeys survive a password or username change | Each is an independent secret, as an API token is |
+| The user handle is random | Authenticators replace a passkey with the same domain and handle, so two VVMDMs on `localhost` would overwrite each other's |
+| A signature count that does not advance is refused | It shows a copied key; synced passkeys report no count and pass |
+
+A ceremony is held in memory, is used once, and expires after 5 minutes; a
+restart in between makes the browser start again. Deleting a passkey keeps the
+sessions it started, which a password change ends.
 
 ## Visibility at the data boundary
 

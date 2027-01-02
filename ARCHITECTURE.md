@@ -70,7 +70,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | Domain | `internal/domain` | Value types and pure rules, including the business rules the store enforces | `net/http`, `database/sql`, `os`, `os/exec`, the SQLite driver, any other `internal/*` package |
 | Application | `internal/app` | The use cases (scans, auto-import, ingest, catalog, media folders, encoder choice, authentication, duplicate judging) | `net/http`, `database/sql`, `os/exec`, the SQLite driver, any adapter |
-| Adapters | `internal/httpapi`, `store`, `media`, `artifacts`, `mediafs`, `opener`, `scanner`, `watcher`, `jobs`, `password`, `peer`, `webhook` | Talking to the outside world | Each other and `internal/app` |
+| Adapters | `internal/httpapi`, `store`, `media`, `artifacts`, `mediafs`, `opener`, `scanner`, `watcher`, `jobs`, `password`, `passkey`, `peer`, `webhook` | Talking to the outside world | Each other and `internal/app` |
 | Beside the adapters | `internal/eventbus`, `internal/desktop` | In-process event delivery; the desktop app's OS side | Imported by `cmd/mdm` only |
 
 `internal/app` reaches storage, `ffmpeg` and generated files only through
@@ -249,6 +249,7 @@ and stops when its context ends.
 | `internal/app` (`Webhooks`), `internal/store` (`WebhookStore`), `internal/webhook` | Telling the owner's registered receivers which videos of the external API's list were added, updated or removed, with signed requests and bounded retries | [webhooks.md](docs/design-docs/webhooks.md) |
 | `internal/opener` | Opening a video in the server PC's default app, loopback requests only | [Screen API](api/openapi.yaml) |
 | `internal/password` | Argon2id hashing in PHC strings | [authentication.md](docs/design-docs/authentication.md) |
+| `internal/passkey` | WebAuthn registration and sign-in verification | [authentication.md](docs/design-docs/authentication.md#passkeys) |
 | `internal/app` (`Auth`) | Setup, login throttling, sessions and API tokens | [authentication.md](docs/design-docs/authentication.md), [external-api.md](docs/how-to/external-api.md) |
 | `internal/eventbus` | In-process delivery of domain events | [process-lifecycle.md](docs/design-docs/process-lifecycle.md) |
 | `internal/desktop` | The desktop app's window, dialogs and data folders | [windows-app.md](docs/design-docs/windows-app.md) |

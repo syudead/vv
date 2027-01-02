@@ -59,6 +59,9 @@ type PasswordHasher interface {
 type AuthOptions struct {
 	Store  AuthStore
 	Hasher PasswordHasher
+	// Passkeys and PasskeyVerifier serve only the passkey use cases.
+	Passkeys        PasskeyStore
+	PasskeyVerifier PasskeyVerifier
 	// Nil uses time.Now.
 	Now func() time.Time
 	// Nil uses crypto/rand.Reader for session and API token entropy.
@@ -80,6 +83,10 @@ type Auth struct {
 	// Bound concurrent Argon2id computations.
 	verifySlots chan struct{}
 	throttle    *loginThrottle
+
+	passkeys   PasskeyStore
+	verifier   PasskeyVerifier
+	ceremonies passkeyCeremonies
 }
 
 func NewAuth(opts AuthOptions) *Auth {
@@ -91,6 +98,9 @@ func NewAuth(opts AuthOptions) *Auth {
 		verifyWait:  opts.VerifyWait,
 		verifySlots: make(chan struct{}, maxConcurrentVerifies),
 		throttle:    newLoginThrottle(opts.MaxThrottleSources),
+		passkeys:    opts.Passkeys,
+		verifier:    opts.PasskeyVerifier,
+		ceremonies:  passkeyCeremonies{limit: maxPasskeyCeremonies, pending: map[string]passkeyCeremony{}},
 	}
 	if a.now == nil {
 		a.now = time.Now
@@ -226,17 +236,20 @@ func (a *Auth) Login(ctx context.Context, req LoginRequest) (Session, error) {
 		return Session{}, err
 	}
 	now := a.now()
-	// Deleting an invalid prior session is harmless because it was already unusable.
-	replace := ""
-	if validTokenFormat(req.CurrentToken) {
-		replace = req.CurrentToken
-	}
-	if err := a.store.AddSession(ctx, token, account.Version, replace, now); err != nil {
+	if err := a.store.AddSession(ctx, token, account.Version, replaceableToken(req.CurrentToken), now); err != nil {
 		a.throttle.cancel(source)
 		return Session{}, err
 	}
 	a.throttle.succeed(source)
 	return Session{Token: token, ExpiresAt: sessionExpiry(now)}, nil
+}
+
+// replaceableToken drops malformed tokens; deleting an invalid prior session is harmless because it was already unusable.
+func replaceableToken(token string) string {
+	if !validTokenFormat(token) {
+		return ""
+	}
+	return token
 }
 
 // Username returns ErrAccountNotConfigured before setup.
@@ -270,59 +283,62 @@ func (a *Auth) ChangeCredentials(ctx context.Context, req CredentialChange) (Ses
 			return Session{}, err
 		}
 	}
-	source := throttleKey(req.Source)
+	var session Session
+	err := a.throttled(req.Source, func() error {
+		var err error
+		session, err = a.replaceCredentials(ctx, req)
+		return err
+	})
+	return session, err
+}
+
+// throttled runs a password check under the login throttle; only ErrInvalidCredentials counts as a failed attempt.
+func (a *Auth) throttled(from netip.Addr, check func() error) error {
+	source := throttleKey(from)
 	if retryAfter, ok := a.throttle.reserve(source, a.now()); !ok {
-		return Session{}, &ThrottledError{RetryAfter: retryAfter}
+		return &ThrottledError{RetryAfter: retryAfter}
 	}
-	session, counted, err := a.replaceCredentials(ctx, req)
+	err := check()
 	switch {
 	case err == nil:
 		a.throttle.succeed(source)
-	case counted:
+	case errors.Is(err, domain.ErrInvalidCredentials):
 		a.throttle.fail(source, a.now())
 	default:
 		a.throttle.cancel(source)
 	}
-	return session, err
+	return err
 }
 
-// replaceCredentials reports counted when the error is a wrong current password.
-func (a *Auth) replaceCredentials(ctx context.Context, req CredentialChange) (Session, bool, error) {
+func (a *Auth) replaceCredentials(ctx context.Context, req CredentialChange) (Session, error) {
 	account, err := a.store.Account(ctx)
 	if err != nil {
-		return Session{}, false, err
+		return Session{}, err
 	}
 	if err := a.acquireVerifySlot(ctx, a.verifyWait); err != nil {
-		return Session{}, false, err
+		return Session{}, err
 	}
 	hash, err := a.verifyAndHash(req, account.PasswordHash)
 	a.releaseVerifySlot()
-	if errors.Is(err, domain.ErrInvalidCredentials) {
-		return Session{}, true, err
-	}
 	if err != nil {
-		return Session{}, false, err
+		return Session{}, err
 	}
 
 	token, err := a.newSessionToken()
 	if err != nil {
-		return Session{}, false, err
+		return Session{}, err
 	}
 	now := a.now()
 	if err := a.store.ReplaceCredentials(ctx, req.SessionToken, req.Username, hash, token, now); err != nil {
-		return Session{}, false, err
+		return Session{}, err
 	}
-	return Session{Token: token, ExpiresAt: sessionExpiry(now)}, false, nil
+	return Session{Token: token, ExpiresAt: sessionExpiry(now)}, nil
 }
 
 // verifyAndHash returns the hash to store: the current one unless a new password is given.
 func (a *Auth) verifyAndHash(req CredentialChange, currentHash string) (string, error) {
-	matched, err := a.hasher.Verify(req.CurrentPassword, currentHash)
-	if err != nil {
-		return "", fmt.Errorf("cannot verify the password: %w", err)
-	}
-	if !matched {
-		return "", domain.ErrInvalidCredentials
+	if err := a.matchPassword(req.CurrentPassword, currentHash); err != nil {
+		return "", err
 	}
 	if req.NewPassword == "" {
 		return currentHash, nil
@@ -332,6 +348,18 @@ func (a *Auth) verifyAndHash(req CredentialChange, currentHash string) (string, 
 		return "", fmt.Errorf("cannot hash the password: %w", err)
 	}
 	return hash, nil
+}
+
+// matchPassword returns ErrInvalidCredentials for a wrong password; the caller holds a verify slot.
+func (a *Auth) matchPassword(password, hash string) error {
+	matched, err := a.hasher.Verify(password, hash)
+	if err != nil {
+		return fmt.Errorf("cannot verify the password: %w", err)
+	}
+	if !matched {
+		return domain.ErrInvalidCredentials
+	}
+	return nil
 }
 
 // CheckSession rejects malformed tokens without storage access; storage errors must not masquerade

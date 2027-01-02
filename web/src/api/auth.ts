@@ -18,7 +18,7 @@ export class LoginThrottled extends RequestFailed {
   }
 }
 
-function postJSON(path: string, body: unknown): Promise<Response> {
+export function postJSON(path: string, body: unknown): Promise<Response> {
   return sendRequest(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -26,9 +26,19 @@ function postJSON(path: string, body: unknown): Promise<Response> {
   });
 }
 
-async function redirectFrom(response: Response): Promise<AuthRedirect> {
+export async function redirectFrom(response: Response): Promise<AuthRedirect> {
   if (!response.ok) throw await toRequestFailed(response);
   return (await response.json()) as AuthRedirect;
+}
+
+/** Read a 429, whose Retry-After says how long to wait. */
+export async function throttledFailure(response: Response): Promise<LoginThrottled> {
+  const failed = await toRequestFailed(response);
+  const retryAfter = Number.parseInt(response.headers.get("Retry-After") ?? "", 10);
+  return new LoginThrottled(
+    failed.message,
+    Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
+  );
 }
 
 /** Owners receive a server-validated redirectTo for next; clients must not validate redirects independently. */
@@ -57,14 +67,7 @@ export async function login(
 ): Promise<AuthRedirect> {
   const body = next === undefined ? { username, password } : { username, password, next };
   const response = await postJSON("/api/auth/login", body);
-  if (response.status === 429) {
-    const failed = await toRequestFailed(response);
-    const retryAfter = Number.parseInt(response.headers.get("Retry-After") ?? "", 10);
-    throw new LoginThrottled(
-      failed.message,
-      Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
-    );
-  }
+  if (response.status === 429) throw await throttledFailure(response);
   return redirectFrom(response);
 }
 

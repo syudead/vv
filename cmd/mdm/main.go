@@ -416,6 +416,7 @@ func run(opts runOptions) error {
 		Assets:          web.Dist(),
 		Logger:          logger,
 		Auth:            httpAuthenticator,
+		Passkeys:        httpAuthenticator,
 		APITokens:       apiTokens,
 		Webhooks:        webhooks,
 		Pairing:         pairing,
