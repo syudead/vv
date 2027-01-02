@@ -269,9 +269,10 @@ func (t *mcpTools) register(server *mcp.Server) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "set_video_image",
 		Description: "Set a video's cover image from a file's Base64 text (POST /api/v1/video-images): a PNG, JPEG or " +
-			"still WebP. The image replaces the thumbnail; update_video_thumbnails with positionMs null returns to a " +
+			"still WebP. fit fill (default) crops it to the thumbnail's frame; whole shows all of it over a dark " +
+			"blurred copy. The image replaces the thumbnail; update_video_thumbnails with positionMs null returns to a " +
 			"frame of the video.",
-		InputSchema: inputSchemaFor[extgen.VideoImageRequest]("set_video_image"),
+		InputSchema: videoImageInputSchema(),
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: true},
 	}, t.post("/video-images"))
 
@@ -340,6 +341,15 @@ func withListInputLimits(schema *jsonschema.Schema, defaultLimit int, sorts ...a
 	if q := schema.Properties["q"]; q != nil {
 		maxLength := maxQueryLength
 		q.MaxLength = &maxLength
+	}
+	return schema
+}
+
+func videoImageInputSchema() *jsonschema.Schema {
+	schema := inputSchemaFor[extgen.VideoImageRequest]("set_video_image")
+	if fit := schema.Properties["fit"]; fit != nil {
+		fit.Enum = []any{string(domain.ThumbnailFill), string(domain.ThumbnailWhole)}
+		fit.Default = json.RawMessage(strconv.Quote(string(domain.ThumbnailFill)))
 	}
 	return schema
 }

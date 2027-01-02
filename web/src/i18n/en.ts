@@ -374,7 +374,7 @@ const errorReasons = {
   description_too_long:
     "The two descriptions together are too long. Shorten one and try again.",
   too_many_urls:
-    "The two videos have more than 20 links together. Remove some and try again.",
+    "The two videos have too many links together. Remove some and try again.",
   image_search_unreadable:
     "The file isn't a PNG, JPEG or still WebP image or a video of at least a second, or it can't be read.",
   image_search_uninformative: "The file is too plain to search by.",
@@ -2299,7 +2299,7 @@ export const en = {
         submitting: "Merging…",
         tooLong: "The two descriptions together are too long. Shorten one and try again.",
         tooManyUrls:
-          "The two videos have more than 20 links together. Remove some and try again.",
+          "The two videos have too many links together. Remove some and try again.",
         changed: "One of the videos changed in another tab. Reload and try again.",
         gone: "One of the videos is no longer in the library.",
         failed: (reason: string) => `Couldn't merge: ${reason}`,

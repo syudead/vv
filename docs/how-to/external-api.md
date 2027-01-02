@@ -575,11 +575,11 @@ item only regenerates it at the same position.
 ## Set the cover image
 
 `POST /api/v1/video-images` puts an image in place of a video's thumbnail,
-fitted to the thumbnail's shape.
+fitted to the thumbnail's shape as `fit` says.
 
 ```sh
 jq -n --rawfile image <(base64 -w0 cover.jpg) \
-  '{ video: { contentKey: "…" }, image: $image }' |
+  '{ video: { contentKey: "…" }, image: $image, fit: "whole" }' |
   curl -X POST -H "Authorization: Bearer $TOKEN" \
     -H "Content-Type: application/json" -d @- "$BASE/api/v1/video-images"
 ```
@@ -588,6 +588,9 @@ jq -n --rawfile image <(base64 -w0 cover.jpg) \
   120 megapixels, whose Base64 fits in the 32 MiB body (a file of about
   24 MiB). Anything else returns `400` with `image_invalid`, or
   `image_too_large` and the pixel count as `limit`.
+- `fit` is optional. `fill`, the default, crops the centred image to the
+  frame. `whole` shows all of the image, as the screen's `Whole image` does,
+  and fills the rest of the frame with a dark blurred copy of it.
 - One request sets one video; an unknown video returns `404`
   (`video_not_found`).
 - `hasImage` in the list tells whether a video has such an image. Remove it by
@@ -641,7 +644,7 @@ The fields follow these rules; the full list is in
 | `dates[]` | `kind` is `release`, `recorded` or `published`, one per kind; `date` is `YYYY`, `YYYY-MM` or `YYYY-MM-DD` |
 | `people[]` | `role` is `performer`, `director`, `photographer` or `streamer`; `person.id` exists; up to 100 per role |
 | `organizations[]` | `role` is `maker` or `label`; `organization.id` exists; up to 20 per role |
-| `urls[]` | Up to 20 absolute `http` or `https` URLs of at most 2,048 characters, no repeats |
+| `urls[]` | Absolute `http` or `https` URLs of at most 2,048 characters, no repeats; the `limit` of `work_info_too_many` is the accepted count |
 | `externalIds[]` | Up to 20; `source` at most 50 characters, `value` at most 200, no repeats |
 
 No string may contain control characters. A broken rule returns `400` with a
@@ -682,7 +685,7 @@ update.
   the ranges are in [People: profiles](../design-docs/people.md#what-a-valid-profile-is).
   `profile` sent for an organization is `400` (`invalid_request`).
 - An organization's profile is sent as `organizationProfile` and returned as
-  `profile`: `foundedDate`, `dissolvedDate`, `location`, `bio` and up to 100
+  `profile`: `foundedDate`, `dissolvedDate`, `location`, `bio` and
   `links`, with the same rules and `field: organizationProfile.<name>`.
 - `POST …/image` with `{ id, image }` sets the entity's image, scaled down to
   at most 800 px on its long side, or removes it with `image: null`. The formats

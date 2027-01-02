@@ -212,7 +212,7 @@ paths:
     post:
       operationId: setVideoImage
       summary: "Set a video's cover image"
-      description: "Fit the image to the thumbnail's frame and replace the video's thumbnail with it. A PNG, JPEG or still WebP of at most 120 megapixels is accepted; the Base64 text must fit in the 32 MiB body. POST /video-thumbnails with positionMs null returns to a frame of the video. Advances updatedAt even when the same image is sent again."
+      description: "Fit the image to the thumbnail's frame as `fit` says and replace the video's thumbnail with it. A PNG, JPEG or still WebP of at most 120 megapixels is accepted; the Base64 text must fit in the 32 MiB body. POST /video-thumbnails with positionMs null returns to a frame of the video. Advances updatedAt even when the same image is sent again."
       requestBody:
         required: true
         content:
@@ -1890,6 +1890,11 @@ components:
         image:
           type: string
           description: "The image file in standard Base64."
+        fit:
+          type: string
+          enum: [fill, whole]
+          default: fill
+          description: "How an image of another shape than the frame is placed. fill crops the centred image to the frame; whole shows all of it and fills the rest of the frame with a dark blurred copy. A video of unknown size keeps the image's own shape either way."
 
     VideoImageResponse:
       type: object
@@ -2233,6 +2238,7 @@ components:
         urls:
           type: [array, "null"]
           x-omitempty: true
+          description: "Absolute HTTP(S) URLs in order, unique. More than the accepted count returns 400 work_info_too_many with that count as limit."
           items:
             type: string
         externalIds:
@@ -2325,7 +2331,7 @@ components:
           description: "1-5,000 code points; line breaks are kept."
         links:
           type: array
-          description: "HTTP(S) URLs in order, at most 20 and unique; omitted when empty."
+          description: "HTTP(S) URLs in order, unique; omitted when empty."
           items:
             type: string
 
@@ -2390,7 +2396,7 @@ components:
         links:
           type: [array, "null"]
           x-omitempty: true
-          description: "HTTP(S) URLs in order, at most 20 and unique; omitted when empty."
+          description: "HTTP(S) URLs in order, unique. More than the accepted count returns 400 work_info_too_many with that count as limit."
           items:
             type: string
 
@@ -2459,7 +2465,7 @@ components:
           description: "1-5,000 code points; line breaks are kept."
         links:
           type: array
-          description: "HTTP(S) URLs in order, at most 100 and unique; omitted when empty."
+          description: "HTTP(S) URLs in order, unique; omitted when empty."
           items:
             type: string
 
@@ -2487,7 +2493,7 @@ components:
         links:
           type: [array, "null"]
           x-omitempty: true
-          description: "HTTP(S) URLs in order, at most 100 and unique."
+          description: "HTTP(S) URLs in order, unique. More than the accepted count returns 400 work_info_too_many with that count as limit."
           items:
             type: string
 

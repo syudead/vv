@@ -27,12 +27,12 @@ func newThumbnailUploadBuffers() *semaphore.Weighted {
 	return semaphore.NewWeighted(thumbnailUploadBufferBudget)
 }
 
-// The post-body timeout includes gate/lock waits and two adjustments of up to sixty seconds each.
+// The post-body timeout includes gate/lock waits and three adjustments of up to sixty seconds each.
 const thumbnailUploadTimeout = 5 * time.Minute
 
 type ThumbnailUploads interface {
 	// UploadThumbnailImage compares the initial content key and leaves storage unchanged on size, format, content-change, or adjustment failures.
-	UploadThumbnailImage(ctx context.Context, videoID int64, contentKey string, image []byte) (domain.Video, error)
+	UploadThumbnailImage(ctx context.Context, videoID int64, contentKey string, image []byte, fit domain.ThumbnailFit) (domain.Video, error)
 }
 
 // Return only after the thumbnail is published.
@@ -65,7 +65,8 @@ func (s *server) UploadThumbnailImage(w http.ResponseWriter, r *http.Request, id
 	// After receiving the body, finish validation/application even if the page leaves.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), thumbnailUploadTimeout)
 	defer cancel()
-	saved, err := s.thumbnailUploads.UploadThumbnailImage(ctx, video.ID, video.ContentKey, image)
+	// The page sends its own composition at the frame's aspect.
+	saved, err := s.thumbnailUploads.UploadThumbnailImage(ctx, video.ID, video.ContentKey, image, domain.ThumbnailFill)
 	if err != nil {
 		s.thumbnailUploadError(w, err)
 		return

@@ -350,6 +350,24 @@ func (e TagSynonymsRequestAction) Valid() bool {
 	}
 }
 
+// Defines values for VideoImageRequestFit.
+const (
+	Fill  VideoImageRequestFit = "fill"
+	Whole VideoImageRequestFit = "whole"
+)
+
+// Valid indicates whether the value is a known member of the VideoImageRequestFit enum.
+func (e VideoImageRequestFit) Valid() bool {
+	switch e {
+	case Fill:
+		return true
+	case Whole:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for VideoTagsRequestAction.
 const (
 	VideoTagsRequestActionAdd     VideoTagsRequestAction = "add"
@@ -732,7 +750,7 @@ type OrganizationProfile struct {
 	// Examples: 1990, 1990-05, 1990-05-17
 	FoundedDate *string `json:"foundedDate,omitempty"`
 
-	// Links HTTP(S) URLs in order, at most 100 and unique; omitted when empty.
+	// Links HTTP(S) URLs in order, unique; omitted when empty.
 	Links *[]string `json:"links,omitempty"`
 
 	// Location 1-200 code points.
@@ -750,7 +768,7 @@ type OrganizationProfilePatch struct {
 	// FoundedDate YYYY, YYYY-MM or YYYY-MM-DD, not after today in UTC.
 	FoundedDate *string `json:"foundedDate,omitempty"`
 
-	// Links HTTP(S) URLs in order, at most 100 and unique.
+	// Links HTTP(S) URLs in order, unique. More than the accepted count returns 400 work_info_too_many with that count as limit.
 	Links *[]string `json:"links,omitempty"`
 
 	// Location 1-200 code points.
@@ -858,7 +876,7 @@ type PersonProfile struct {
 	// HipsCm 30-300.
 	HipsCm *int `json:"hipsCm,omitempty"`
 
-	// Links HTTP(S) URLs in order, at most 20 and unique; omitted when empty.
+	// Links HTTP(S) URLs in order, unique; omitted when empty.
 	Links *[]string `json:"links,omitempty"`
 
 	// WaistCm 30-300.
@@ -911,7 +929,7 @@ type PersonProfilePatch struct {
 	// HipsCm 30-300.
 	HipsCm *int `json:"hipsCm,omitempty"`
 
-	// Links HTTP(S) URLs in order, at most 20 and unique; omitted when empty.
+	// Links HTTP(S) URLs in order, unique. More than the accepted count returns 400 work_info_too_many with that count as limit.
 	Links *[]string `json:"links,omitempty"`
 
 	// WaistCm 30-300.
@@ -1133,12 +1151,18 @@ type VideoDisplayNamesResponse struct {
 
 // VideoImageRequest defines model for VideoImageRequest.
 type VideoImageRequest struct {
+	// Fit How an image of another shape than the frame is placed. fill crops the centred image to the frame; whole shows all of it and fills the rest of the frame with a dark blurred copy. A video of unknown size keeps the image's own shape either way.
+	Fit *VideoImageRequestFit `json:"fit,omitempty"`
+
 	// Image The image file in standard Base64.
 	Image string `json:"image"`
 
 	// Video Exactly one of id, contentKey or path. Paths match current locations under registered folders byte-for-byte without normalization.
 	Video VideoRef `json:"video"`
 }
+
+// VideoImageRequestFit How an image of another shape than the frame is placed. fill crops the centred image to the frame; whole shows all of it and fills the rest of the frame with a dark blurred copy. A video of unknown size keeps the image's own shape either way.
+type VideoImageRequestFit string
 
 // VideoImageResponse defines model for VideoImageResponse.
 type VideoImageResponse struct {
@@ -1295,7 +1319,9 @@ type WorkInfoInput struct {
 	ExternalIds   *[]ExternalId            `json:"externalIds,omitempty"`
 	Organizations *[]WorkOrganizationInput `json:"organizations,omitempty"`
 	People        *[]WorkPersonInput       `json:"people,omitempty"`
-	Urls          *[]string                `json:"urls,omitempty"`
+
+	// Urls Absolute HTTP(S) URLs in order, unique. More than the accepted count returns 400 work_info_too_many with that count as limit.
+	Urls *[]string `json:"urls,omitempty"`
 }
 
 // WorkOrganization defines model for WorkOrganization.

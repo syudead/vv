@@ -521,6 +521,18 @@ func (f *fakeGenerator) FitThumbnailSource(_ context.Context, image []byte, _ fl
 	return append([]byte("source:"), image...), nil
 }
 
+// Prefix composed bytes with whole:.
+func (f *fakeGenerator) ComposeWholeImage(_ context.Context, image []byte, aspect float64) ([]byte, error) {
+	f.record("compose")
+	f.mu.Lock()
+	f.aspects = append(f.aspects, aspect)
+	f.mu.Unlock()
+	if f.fitErr != nil {
+		return nil, f.fitErr
+	}
+	return append([]byte("whole:"), image...), nil
+}
+
 // Prefix fitted bytes with fitted:; the gate name includes the image.
 func (f *fakeGenerator) FitThumbnailImage(_ context.Context, image []byte, aspect float64) ([]byte, error) {
 	f.record("fit")

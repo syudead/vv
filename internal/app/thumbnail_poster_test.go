@@ -44,7 +44,7 @@ func TestThumbnailImagesPublishTheirSourceAsPoster(t *testing.T) {
 		generator := &fakeGenerator{thumbnailDir: t.TempDir()}
 		ingest, _ := newTestIngest(newFakeIngestStore(video), generator)
 
-		if _, err := ingest.ApplyThumbnailImage(context.Background(), video.ID, "a", []byte("edited"), domain.ThumbnailImageUploaded); err != nil {
+		if _, err := ingest.ApplyThumbnailImage(context.Background(), video.ID, "a", []byte("edited"), domain.ThumbnailImageUploaded, domain.ThumbnailFill); err != nil {
 			t.Fatal(err)
 		}
 		if got := string(generator.posters["a"]); got != "source:edited" {

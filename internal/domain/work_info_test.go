@@ -60,7 +60,7 @@ func TestNormalizeWorkInfoRefusesEachRule(t *testing.T) {
 		{name: "host の無い URL", input: WorkInfo{URLs: []string{"https:///a"}}, field: "urls[0]", problem: WorkInfoInvalidURL},
 		{name: "長すぎる URL", input: WorkInfo{URLs: []string{"https://example.com/" + strings.Repeat("a", 2_048)}}, field: "urls[0]", problem: WorkInfoTooLong, limit: 2_048},
 		{name: "同じ URL", input: WorkInfo{URLs: []string{"https://example.com/a", "", " https://example.com/a "}}, field: "urls[2]", problem: WorkInfoDuplicate},
-		{name: "URL が多すぎる", input: WorkInfo{URLs: urls}, field: "urls", problem: WorkInfoTooMany, limit: 20},
+		{name: "URL が多すぎる", input: WorkInfo{URLs: urls}, field: "urls", problem: WorkInfoTooMany, limit: WorkInfoLimits.URLsMaxCount},
 		{name: "source だけ空", input: WorkInfo{ExternalIDs: []ExternalID{{Source: "", Value: "1"}}}, field: "externalIds[0].source", problem: WorkInfoEmpty},
 		{name: "同じ外部 ID", input: WorkInfo{ExternalIDs: []ExternalID{{Source: "s", Value: "1"}, {Source: "s", Value: "1"}}}, field: "externalIds[1]", problem: WorkInfoDuplicate},
 		{name: "外部 ID が多すぎる", input: WorkInfo{ExternalIDs: externalIDs}, field: "externalIds", problem: WorkInfoTooMany, limit: 20},
